@@ -2,6 +2,39 @@
 
 Format ringkas per fase. Tanggal memakai ISO (YYYY-MM-DD).
 
+## 2026-11-21 — Merek menggantikan kategori populer
+
+### Changed
+- Section “Kategori populer” pada `/products` diganti menjadi grid Merek dari collection `brands`.
+- Setiap tile merek membuka daftar produk berdasarkan relasi merek; filter kategori tetap tersedia pada katalog.
+- Grid merek memakai kolom adaptif dengan lebar minimum dan tile selebar sel agar layout tetap rata pada mobile, tablet, dan desktop.
+
+## 2026-11-21 — Judul kategori tampil utuh
+
+### Fixed
+- Nama pada tile Kategori pilihan tidak lagi dibatasi dua baris; teks panjang membungkus penuh tanpa terpotong.
+- Grid desktop dikurangi dari delapan menjadi empat kolom agar judul terbaca mendatar dan kata tidak terpecah.
+
+## 2026-11-21 — Search dan navbar diperbesar
+
+### Changed
+- Search mengisi sisa lebar header desktop, memakai tinggi 3rem, focus ring jelas, dan dropdown selebar input.
+- Navbar desktop dirapikan dengan tinggi konsisten, area klik lebih besar, active underline, serta tagline hanya pada layar lebar agar menu tidak berhimpitan.
+- Trigger menu mobile mendapat ikon dan target sentuh lebih besar; search mobile tetap satu baris penuh.
+
+## 2026-11-21 — Footer katalog terstruktur
+
+### Changed
+- Footer publik memakai susunan responsif empat kolom: identitas, ASATECH, Bantuan dan Dukungan, serta Katalog.
+- Area copyright dipisahkan seperti footer storefront; kontak dan sosial tetap tidak dirender sampai data resmi tersedia.
+- Footer menampilkan metode pembayaran terkonfirmasi BCA, Mandiri, BNI, BRI, dan GoPay serta layanan pengiriman SiCepat, KiriminAja, JNE, dan J&T Express.
+
+## 2026-11-21 — Placeholder foto paket CCTV
+
+### Added
+- Kartu paket CCTV memiliki area media 4:3 dengan placeholder kamera SVG, label “Foto segera hadir”, dan label aksesibel spesifik per paket.
+- `CctvPackageCard` menerima `image` dan `imageAlt` opsional agar foto aktual dapat dipasang tanpa mengubah layout.
+
 ## 2026-11-12 — Paket pemasangan CCTV di beranda
 
 ### Added

@@ -100,12 +100,10 @@ const { title, href, count, icon = null } = Astro.props;
 	}
 
 	.category-tile__body strong {
-		display: -webkit-box;
-		overflow: hidden;
 		font-size: var(--text-sm);
 		line-height: 1.35;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
+		overflow-wrap: normal;
+		word-break: normal;
 	}
 
 	.category-tile__body span {

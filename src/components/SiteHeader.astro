@@ -59,7 +59,7 @@ function isActive(url: string): boolean {
 		</div>
 
 		<details class="nav-disclosure">
-			<summary class="btn btn--secondary btn--sm">Menu</summary>
+			<summary class="btn btn--secondary btn--sm"><span aria-hidden="true">☰</span> Menu</summary>
 			<nav class="nav-disclosure__panel" aria-label="Navigasi seluler">
 				<a href="/products" aria-current={isActive("/products") ? "page" : undefined}>Katalog produk</a>
 				{
@@ -167,13 +167,46 @@ function isActive(url: string): boolean {
 
 	.site-search {
 		min-width: 0;
+		--emdash-search-bg: var(--color-surface);
+		--emdash-search-text: var(--color-ink);
+		--emdash-search-muted: var(--color-muted);
+		--emdash-search-border: var(--color-border);
+		--emdash-search-border-focus: var(--color-accent);
+		--emdash-search-hover: var(--color-surface-muted);
+		--emdash-search-highlight: var(--color-accent-hover);
+	}
+
+	.site-search :global(.emdash-live-search) {
+		display: block;
+		width: 100%;
+	}
+
+	.site-search :global(.emdash-live-search-input) {
+		height: 3rem;
+		padding: 0 var(--space-5);
+		background: var(--color-surface);
+		border: 2px solid transparent;
+		border-radius: var(--radius-md);
+		box-shadow: var(--shadow-sm);
+		font-size: var(--text-base);
+	}
+
+	.site-search :global(.emdash-live-search-input:focus) {
+		border-color: var(--color-accent);
+		box-shadow: 0 0 0 3px rgb(217 45 45 / 0.2);
+	}
+
+	.site-search :global(.emdash-live-search-results) {
+		margin-top: var(--space-2);
+		border-radius: var(--radius-md);
+		box-shadow: var(--shadow-md);
 	}
 
 	.site-search--desktop {
 		display: none;
-		flex: 1;
-		max-width: 42rem;
-		margin-left: auto;
+		flex: 1 1 44rem;
+		width: 100%;
+		max-width: none;
 	}
 
 	.site-search--mobile {
@@ -187,6 +220,10 @@ function isActive(url: string): boolean {
 	}
 
 	.nav-disclosure > summary {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: 2.75rem;
 		list-style: none;
 		user-select: none;
 		background: transparent;
@@ -239,9 +276,9 @@ function isActive(url: string): boolean {
 
 	.site-header__nav-inner {
 		display: flex;
-		align-items: center;
-		gap: var(--space-6);
-		min-height: 3rem;
+		align-items: stretch;
+		gap: var(--space-2);
+		min-height: 3.25rem;
 	}
 
 	.catalog-menu {
@@ -253,8 +290,8 @@ function isActive(url: string): boolean {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
-		align-self: stretch;
-		padding-inline: var(--space-4);
+		height: 100%;
+		padding-inline: var(--space-5);
 		background: var(--color-accent);
 		color: var(--color-accent-contrast);
 		font-size: var(--text-sm);
@@ -338,13 +375,15 @@ function isActive(url: string): boolean {
 
 	.site-nav {
 		display: flex;
-		align-items: center;
-		gap: var(--space-6);
+		align-items: stretch;
+		gap: var(--space-1);
 	}
 
 	.site-nav__link {
-		padding-block: var(--space-2);
-		border-bottom: 2px solid transparent;
+		display: inline-flex;
+		align-items: center;
+		padding-inline: var(--space-4);
+		border-bottom: 3px solid transparent;
 		color: var(--color-ink-soft);
 		font-size: var(--text-sm);
 		font-weight: 600;
@@ -358,9 +397,11 @@ function isActive(url: string): boolean {
 	}
 
 	.site-header__tagline {
+		display: none;
 		overflow: hidden;
+		align-self: center;
 		margin: 0 0 0 auto;
-		max-width: 24rem;
+		max-width: 20rem;
 		color: var(--color-muted);
 		font-size: var(--text-xs);
 		text-overflow: ellipsis;
@@ -370,7 +411,9 @@ function isActive(url: string): boolean {
 	@media (min-width: 48rem) {
 		.site-header__main {
 			display: flex;
-			padding-block: 0;
+			gap: clamp(var(--space-6), 4vw, var(--space-12));
+			min-height: 5rem;
+			padding-block: var(--space-3);
 		}
 
 		.site-search--desktop {
@@ -386,6 +429,12 @@ function isActive(url: string): boolean {
 		}
 
 		.site-header__nav-row {
+			display: block;
+		}
+	}
+
+	@media (min-width: 72rem) {
+		.site-header__tagline {
 			display: block;
 		}
 	}

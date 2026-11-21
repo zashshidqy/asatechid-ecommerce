@@ -1,5 +1,15 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-040 — Footer mengikuti pola storefront tanpa menyalin data pihak lain
+
+**Status:** diterima (Phase 10, 2026-11-21)
+
+**Konteks:** Pemilik meminta footer diselaraskan dengan pola vinsteknik.id. Data kontak, sosial, pembayaran, dan pengiriman resmi ASATECH belum lengkap.
+
+**Keputusan:** Terapkan struktur kolom dan hierarki visual storefront secara orisinal memakai route lokal yang tersedia. Jangan salin identitas, teks, kontak, aset, metode pembayaran, atau mitra pengiriman Vins Teknik. Bagian yang belum punya data resmi tidak dirender.
+
+**Konsekuensi:** Footer lebih mudah dipindai dan siap diperluas setelah data resmi diberikan, tanpa tautan palsu. Pemilik kemudian mengonfirmasi pembayaran BCA, Mandiri, BNI, BRI, dan GoPay serta pengiriman SiCepat, KiriminAja, JNE, dan J&T Express; semuanya ditampilkan sebagai tile teks tanpa mengambil aset pihak lain.
+
 ## ADR-039 — Paket CCTV ditranskripsikan dari brosur pemilik
 
 **Status:** diterima sementara (Phase 10, 2026-11-12)
@@ -12,6 +22,7 @@
 - Beranda menampilkan data penawaran dari sumber pemilik, bukan data DEMO karangan.
 - Harga mengikuti brosur dan tetap perlu dikonfirmasi; lima paket diberi catatan jasa pasang mengikuti kondisi lapangan, sedangkan paket Uniview ditandai termasuk jasa pasang sesuai brosur.
 - Data masih berada di kode. Migrasi ke collection CMS diperlukan agar perubahan harga dan isi paket tidak memerlukan deploy.
+- Area media memakai placeholder kamera SVG 4:3 sampai foto aktual tersedia; prop gambar opsional menjaga layout tetap stabil tanpa mengarang foto produk.
 - Tidak ada checkout atau klaim keberhasilan transaksi.
 
 ## ADR-038 — Shell publik memakai aset logo yang diberikan

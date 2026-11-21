@@ -246,6 +246,7 @@ Struktur:
 
 ```text
 [Logo ASATECHID] [Search dominan........................] [Katalog] [Artikel] [Tentang]
+
 ```
 
 Ketentuan:

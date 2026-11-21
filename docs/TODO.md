@@ -428,12 +428,12 @@ Tujuan: menerapkan spesifikasi visual ASATECHID pada `docs/DESIGN.md` v1.0 secar
 
 ### 10.2 — App shell katalog P0
 
-- [x] Selaraskan header desktop: logo, search dominan, katalog, dan menu CMS yang hanya menunjuk route tersedia.
+- [x] Selaraskan header desktop: logo, search dominan selebar ruang tersedia, katalog, dan menu CMS yang hanya menunjuk route tersedia.
 - [x] Selaraskan header mobile: logo + trigger menu pada baris pertama, search tetap terlihat pada baris kedua.
 - [x] Menu memakai `<details>` keyboard-native, ditutup dengan Escape, dan fokus kembali ke trigger.
 - [x] LiveSearch memiliki state loading dan tanpa hasil bawaan; audit browser error/hasil tetap di 10.8.
 - [x] Input search masih diberi label lewat progressive enhancement karena komponen EmDash 1.3 tidak menyediakan prop label server-side; limitasi terdokumentasi di Phase 7.
-- [x] Footer memakai Identitas, Katalog, dan Perusahaan; kelompok Kontak & layanan disembunyikan sampai data resmi tersedia.
+- [x] Footer memakai pola storefront responsif: identitas, ASATECH, Bantuan dan Dukungan, Katalog, metode pembayaran, dan pengiriman; kontak serta sosial disembunyikan sampai data resmi tersedia.
 - [x] Aset `public/LOGO ASATECH.png` dipakai sebagai logo responsif di header dan footer.
 - [x] Skip link, landmark semantik, CSP, dan reduced motion dipertahankan; no-overflow menunggu audit browser 10.8.
 
@@ -444,13 +444,14 @@ Tujuan: menerapkan spesifikasi visual ASATECHID pada `docs/DESIGN.md` v1.0 secar
 - [ ] Buat intro katalog ringkas: satu H1, paragraf singkat, dan CTA `/products`; jangan memakai hero promosi besar.
 - [x] Render merek hanya bila collection berisi data; tile menjadi tautan ke katalog produk terfilter berdasarkan relasi merek.
 - [x] Tile merek hanya menampilkan logo; nama tetap tersedia sebagai label aksesibel dan inisial dipakai bila logo belum tersedia.
-- [ ] Selaraskan grid kategori 2 kolom mobile, 3–4 tablet, 5–6 desktop; nama maksimal dua baris.
+- [x] Selaraskan grid kategori responsif; nama kategori panjang membungkus penuh agar tidak terpotong.
 - [ ] Render produk terbaru dari data publish nyata.
 - [ ] Render rekomendasi hanya dari kurasi `featured`; sembunyikan bila kosong.
 - [ ] Render sampel semua produk dengan CTA “Lihat semua produk”, bukan seluruh katalog besar.
 - [ ] Pertahankan artikel edukasi setelah section katalog.
 - [ ] Pastikan section promo/flash sale tidak dirender sebelum model, periode, dan data nyata tersedia.
 - [x] Tampilkan 6 paket pemasangan CCTV dari brosur pemilik; kamera satuan dan paket solar panel tidak dimasukkan. Harga/cakupan mengikuti brosur dan CTA tetap nonaktif sampai kanal kontak dikonfigurasi; migrasikan ke CMS sebelum produksi.
+- [x] Sediakan media 4:3 dan placeholder foto aksesibel pada setiap kartu paket; ganti dengan foto produk aktual saat aset tersedia.
 - [ ] Pastikan entry tidak terduplikasi antar-section bila kandidat terbatas.
 
 **Acceptance:** homepage mengikuti urutan DESIGN §8, tetap informatif saat data parsial/kosong, dan tidak memuat banner/promo DEMO.
@@ -474,7 +475,7 @@ Tujuan: menerapkan spesifikasi visual ASATECHID pada `docs/DESIGN.md` v1.0 secar
 - [x] Buat reusable `CatalogLayout`, toolbar hasil, active filter chips, reset, dan empty state.
 - [x] Buat filter kategori desktop dalam sidebar sticky.
 - [x] Buat filter mobile sebagai disclosure keyboard-native tanpa JavaScript; drawer modal/focus trap ditunda karena pola link kategori tidak memerlukannya.
-- [ ] Tambah filter merek hanya setelah query relasi EmDash dan strategi URL diverifikasi.
+- [x] Tampilkan grid merek pada bagian atas `/products`; tile membuka route produk berdasarkan relasi merek yang telah diverifikasi.
 - [ ] Tambah rentang harga hanya setelah data harga produksi tersedia; validasi min/max di server.
 - [x] Filter kategori memperbarui route canonical dan reset pagination ke halaman pertama.
 - [ ] Pastikan kombinasi filter biasa `noindex`/canonical sesuai strategi SEO; jangan membentuk landing page massal.

@@ -11,63 +11,102 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
-	<div class="container site-footer__inner">
-		<div class="site-footer__brand">
-			<Logo title={siteTitle} />
-			{siteTagline && <p class="site-footer__tagline">{siteTagline}</p>}
-			<p class="site-footer__availability">
-				Informasi harga dan ketersediaan hanya tampil saat data sudah diverifikasi.
-			</p>
+	<div class="container site-footer__main">
+		<div class="site-footer__grid">
+			<div class="site-footer__brand">
+				<Logo title={siteTitle} />
+				<p class="site-footer__tagline">
+					{siteTagline || "Katalog produk dan pusat informasi teknologi."}
+				</p>
+				<p class="site-footer__availability">
+					Informasi harga dan ketersediaan hanya tampil saat data sudah diverifikasi.
+				</p>
+			</div>
+
+			<nav class="site-footer__nav" aria-label="Navigasi ASATECH">
+				<h2 class="site-footer__heading">ASATECH</h2>
+				<ul>
+					<li><a href="/about">Tentang kami</a></li>
+					<li><a href="/">Beranda</a></li>
+				</ul>
+			</nav>
+
+			<nav class="site-footer__nav" aria-label="Bantuan dan dukungan">
+				<h2 class="site-footer__heading">Bantuan dan Dukungan</h2>
+				<ul>
+					<li><a href="/posts">Artikel dan panduan</a></li>
+					<li><a href="/products">Informasi produk</a></li>
+				</ul>
+			</nav>
+
+			<nav class="site-footer__nav" aria-label="Navigasi katalog">
+				<h2 class="site-footer__heading">Katalog</h2>
+				<ul>
+					<li><a href="/products">Semua produk</a></li>
+					<li><a href="/posts">Panduan terbaru</a></li>
+				</ul>
+			</nav>
 		</div>
 
-		<nav class="site-footer__nav" aria-label="Navigasi katalog">
-			<h2 class="site-footer__heading">Katalog</h2>
-			<ul>
-				<li><a href="/products">Semua produk</a></li>
-				<li><a href="/posts">Artikel dan panduan</a></li>
-			</ul>
-		</nav>
+		<div class="site-footer__services">
+			<section aria-labelledby="footer-payment-title">
+				<h2 class="site-footer__heading" id="footer-payment-title">Metode Pembayaran</h2>
+				<ul class="site-footer__logo-wall" aria-label="Metode pembayaran yang tersedia">
+					<li><span class="payment-name payment-name--bca">BCA</span></li>
+					<li><span class="payment-name payment-name--mandiri">mandiri</span></li>
+					<li><span class="payment-name payment-name--bni">BNI</span></li>
+					<li><span class="payment-name payment-name--bri">BRI</span></li>
+					<li><span class="payment-name payment-name--gopay">GoPay</span></li>
+				</ul>
+			</section>
 
-		<nav class="site-footer__nav" aria-label="Navigasi perusahaan">
-			<h2 class="site-footer__heading">Perusahaan</h2>
-			<ul>
-				<li><a href="/about">Tentang</a></li>
-				<li><a href="/">Beranda</a></li>
-			</ul>
-		</nav>
+			<section aria-labelledby="footer-shipping-title">
+				<h2 class="site-footer__heading" id="footer-shipping-title">Pengiriman</h2>
+				<ul class="site-footer__logo-wall" aria-label="Layanan pengiriman yang tersedia">
+					<li><span class="shipping-name shipping-name--sicepat">SiCepat</span></li>
+					<li><span class="shipping-name shipping-name--kiriminaja">KiriminAja</span></li>
+					<li><span class="shipping-name shipping-name--jne">JNE</span></li>
+					<li><span class="shipping-name shipping-name--jnt">J&amp;T Express</span></li>
+				</ul>
+			</section>
+		</div>
 	</div>
 
-	<div class="container site-footer__bottom">
-		<p>© {year} {siteTitle}. Semua hak dilindungi.</p>
+	<div class="site-footer__bottom">
+		<div class="container site-footer__bottom-inner">
+			<p>© {year} {siteTitle}. Semua hak dilindungi.</p>
+			<p>Katalog produk dan informasi teknologi.</p>
+		</div>
 	</div>
 </footer>
 
 <style>
 	.site-footer {
-		padding-top: var(--space-12);
 		background: var(--color-header);
 		border-top: 5px solid var(--color-accent);
-		color: rgb(255 255 255 / 0.78);
+		color: rgb(255 255 255 / 0.76);
 		font-size: var(--text-sm);
 	}
 
-	.site-footer__inner {
+	.site-footer__main {
+		padding-block: var(--space-12) var(--space-8);
+	}
+
+	.site-footer__grid {
 		display: grid;
 		gap: var(--space-8);
-		padding-bottom: var(--space-12);
 	}
 
 	.site-footer :global(.brand) {
 		color: var(--color-header-text);
 	}
 
-	.site-footer :global(.brand__sub),
 	.site-footer__tagline,
 	.site-footer__availability {
-		max-width: 24rem;
-		margin-top: var(--space-4);
-		margin-bottom: 0;
-		color: rgb(255 255 255 / 0.68);
+		max-width: 25rem;
+		margin: var(--space-4) 0 0;
+		color: rgb(255 255 255 / 0.7);
+		line-height: 1.65;
 	}
 
 	.site-footer__availability {
@@ -75,35 +114,110 @@ const year = new Date().getFullYear();
 	}
 
 	.site-footer__heading {
-		margin: 0 0 var(--space-3);
+		margin: 0 0 var(--space-4);
 		color: var(--color-header-text);
 		font-size: var(--text-sm);
-		font-weight: 700;
+		font-weight: 800;
+		letter-spacing: 0.01em;
 	}
 
 	.site-footer__nav ul {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-2);
+		gap: var(--space-3);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	.site-footer__nav a {
-		color: rgb(255 255 255 / 0.78);
+		color: rgb(255 255 255 / 0.76);
 		text-decoration: none;
 	}
 
 	.site-footer__nav a:hover {
 		color: var(--color-highlight);
 		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	.site-footer__services {
+		display: grid;
+		gap: var(--space-8);
+		margin-top: var(--space-10);
+		padding-top: var(--space-8);
+		border-top: 1px solid rgb(255 255 255 / 0.16);
+	}
+
+	.site-footer__logo-wall {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.site-footer__logo-wall li {
+		display: grid;
+		place-items: center;
+		min-width: 5.5rem;
+		height: 2.75rem;
+		padding-inline: var(--space-4);
+		background: white;
+		border: 1px solid rgb(255 255 255 / 0.24);
+		border-radius: var(--radius-sm);
+	}
+
+	.payment-name,
+	.shipping-name {
+		font-size: var(--text-sm);
+		font-weight: 800;
+		letter-spacing: -0.02em;
+		white-space: nowrap;
+	}
+
+	.payment-name--bca,
+	.payment-name--bri {
+		color: #0865a8;
+	}
+
+	.payment-name--mandiri {
+		color: #153b70;
+	}
+
+	.payment-name--bni {
+		color: #e56621;
+	}
+
+	.payment-name--gopay {
+		color: #008c9e;
+	}
+
+	.shipping-name--sicepat,
+	.shipping-name--jnt {
+		color: #d71920;
+	}
+
+	.shipping-name--kiriminaja {
+		color: #ef4a23;
+	}
+
+	.shipping-name--jne {
+		color: #173f8a;
 	}
 
 	.site-footer__bottom {
+		background: rgb(0 0 0 / 0.18);
+		border-top: 1px solid rgb(255 255 255 / 0.1);
+	}
+
+	.site-footer__bottom-inner {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
 		padding-block: var(--space-5);
-		border-top: 1px solid rgb(255 255 255 / 0.16);
-		color: rgb(255 255 255 / 0.62);
+		color: rgb(255 255 255 / 0.58);
 		font-size: var(--text-xs);
 	}
 
@@ -112,14 +226,20 @@ const year = new Date().getFullYear();
 	}
 
 	@media (min-width: 40rem) {
-		.site-footer__inner {
+		.site-footer__grid,
+		.site-footer__services {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.site-footer__bottom-inner {
+			flex-direction: row;
+			justify-content: space-between;
 		}
 	}
 
 	@media (min-width: 64rem) {
-		.site-footer__inner {
-			grid-template-columns: 1.5fr 0.8fr 0.8fr;
+		.site-footer__grid {
+			grid-template-columns: minmax(18rem, 1.6fr) repeat(3, minmax(9rem, 0.7fr));
 		}
 	}
 </style>
