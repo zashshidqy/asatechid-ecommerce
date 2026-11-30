@@ -1,20 +1,66 @@
 import node from "@astrojs/node";
 import react from "@astrojs/react";
+import vercel from "@astrojs/vercel";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, envField, memoryCache } from "astro/config";
-import emdash, { local } from "emdash/astro";
-import { sqlite } from "emdash/db";
+import { defineConfig, envField, memoryCache, sessionDrivers } from "astro/config";
+import emdash, { local, s3 } from "emdash/astro";
+import { libsql, sqlite } from "emdash/db";
+
+const isVercel = process.env.VERCEL === "1";
+
+function requireVercelEnv(name) {
+	const value = process.env[name]?.trim();
+	if (!value) throw new Error(`[vercel] Environment variable ${name} wajib diisi.`);
+	return value;
+}
+
+const vercelEnv = isVercel
+	? {
+			tursoUrl: requireVercelEnv("TURSO_DATABASE_URL"),
+			tursoToken: requireVercelEnv("TURSO_AUTH_TOKEN"),
+			redisUrl: requireVercelEnv("REDIS_URL"),
+		}
+	: undefined;
+
+if (isVercel) {
+	for (const name of [
+		"S3_ENDPOINT",
+		"S3_BUCKET",
+		"S3_ACCESS_KEY_ID",
+		"S3_SECRET_ACCESS_KEY",
+		"S3_REGION",
+		"S3_PUBLIC_URL",
+		"EMDASH_ENCRYPTION_KEY",
+		"EMDASH_SITE_URL",
+	]) {
+		requireVercelEnv(name);
+	}
+}
 
 export default defineConfig({
 	output: "server",
-	adapter: node({
-		mode: "standalone",
-	}),
-	// Cache SSR per proses. Cocok untuk deployment Node tunggal saat ini;
-	// deployment multi-instance harus mengganti provider dengan cache bersama.
-	cache: {
-		provider: memoryCache(),
-	},
+	adapter: isVercel
+		? vercel({
+				maxDuration: 60,
+			})
+		: node({
+				mode: "standalone",
+			}),
+	// Cache memori hanya aman untuk proses Node lokal/tunggal.
+	...(isVercel
+		? {}
+		: {
+				cache: {
+					provider: memoryCache(),
+				},
+			}),
+	...(vercelEnv
+		? {
+				session: {
+					driver: sessionDrivers.redis({ url: vercelEnv.redisUrl }),
+				},
+			}
+		: {}),
 	env: {
 		schema: {
 			INQUIRY_WHATSAPP_NUMBER: envField.string({
@@ -46,11 +92,19 @@ export default defineConfig({
 	integrations: [
 		react(),
 		emdash({
-			database: sqlite({ url: "file:./data.db" }),
-			storage: local({
-				directory: "./uploads",
-				baseUrl: "/_emdash/api/media/file",
-			}),
+			database: vercelEnv
+				? libsql({
+						url: vercelEnv.tursoUrl,
+						authToken: vercelEnv.tursoToken,
+						migrationAuthTokenEnv: "TURSO_AUTH_TOKEN",
+					})
+				: sqlite({ url: "file:./data.db" }),
+			storage: isVercel
+				? s3()
+				: local({
+						directory: "./uploads",
+						baseUrl: "/_emdash/api/media/file",
+					}),
 			plugins: [
 				{
 					id: "seo-review",

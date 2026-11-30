@@ -8,13 +8,13 @@ nilai untuk mengisi kolom yang kosong.
 
 | # | Topik | Status | Default aman saat ini | Dibutuhkan untuk |
 |---|---|---|---|---|
-| 1 | Domain produksi | Belum ada | Canonical mengikuti `EMDASH_SITE_URL`/request origin; tidak ada klaim domain | Canonical, OG, sitemap, Search Console |
+| 1 | Domain produksi | Belum ada | Preview memakai URL `*.vercel.app`; canonical production final menunggu domain | Canonical, OG, sitemap, Search Console |
 | 2 | Nomor WhatsApp resmi | Diterima 2026-11-24; tersimpan di env deployment/lokal, bukan Git | CTA WhatsApp memakai `INQUIRY_WHATSAPP_NUMBER` | Selesai; salin env ke production |
 | 3 | Email kontak resmi | Diterima 2026-11-24; tersimpan di env deployment/lokal, bukan Git | CTA email memakai `INQUIRY_EMAIL` | Selesai; salin env ke production |
 | 4 | Produk, SKU, harga, stok, kategori, merek | Belum ada | Hanya produk DEMO; harga/stok tidak ditampilkan | Katalog produksi |
 | 5 | Brand guideline (warna/font/logo) | Belum ada | Token provisional di `src/styles/tokens.css` | Identitas visual final |
 | 6 | Foto/aset produk | Belum ada | Placeholder “Gambar belum tersedia” | Halaman produk final |
-| 7 | Target deployment | Belum dikunci | Node standalone + SQLite + storage lokal | Infrastruktur, backup, biaya |
+| 7 | Target deployment | Vercel dipilih sebagai target pertama; belum deploy | Lokal tetap Node/SQLite; production memakai Vercel + Turso + R2 + Redis | Credential, migrasi, verifikasi persistence |
 | 8 | Provider pembayaran | Belum ada | Tidak ada checkout/pembayaran | Phase 11 |
 | 9 | Ongkir, pajak, retur | Belum ada | Tidak ada klaim kebijakan | Phase 11, halaman kebijakan |
 | 10 | Halaman legal (privasi, syarat, retur) | Belum ada | Tidak ada form/lead; belum ada halaman legal final | Publikasi produksi |
@@ -24,7 +24,7 @@ nilai untuk mengisi kolom yang kosong.
 | 14 | Data DEMO | Masih ada | Semua ditandai DEMO; `check:launch` gagal | Publikasi produksi |
 | 15 | Backup/retensi | Belum diputuskan | Prosedur di `docs/10-DEPLOYMENT.md`; retensi contoh 7 harian + 4 mingguan | Operasi produksi |
 | 16 | Admin users & role | Hanya user dev/lokal | Passkey admin; akses dibatasi | Operasi produksi |
-| 17 | Storage media produksi | Belum diputuskan | Local `uploads/` | Skala/CDN/backup |
+| 17 | Storage media produksi | Cloudflare R2 dipilih untuk Vercel; credential belum ada | Local `uploads/` tetap untuk development | Bucket, API token, public URL, backup |
 | 18 | Email pengiriman server-side | Belum ada | Tidak ada pengiriman email | Form/notifikasi |
 | 19 | Git history `data.db` | Ada di history + remote | File di-untrack; history belum dipurge | Repo aman/publik |
 | 20 | Rotasi `EMDASH_ENCRYPTION_KEY` | Belum | Kunci lokal ada; rotasi belum | Jika history dianggap bocor |

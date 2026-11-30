@@ -1,5 +1,25 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-047 — Vercel memakai Turso, R2, dan Redis; lokal tetap mandiri
+
+**Status:** diterima (Phase 7, 2026-11-30)
+
+**Konteks:** Vercel Functions tidak menyediakan filesystem persisten untuk `data.db`, `uploads/`, atau session lintas instance. Development lokal tidak boleh bergantung layanan cloud atau menimpa data aktif.
+
+**Keputusan:** Saat `VERCEL=1`, gunakan `@astrojs/vercel`, adapter EmDash `libsql()` ke Turso, `s3()` ke Cloudflare R2, serta `sessionDrivers.redis()` untuk session Astro. Semua environment production wajib divalidasi saat config dimuat. Tanpa `VERCEL=1`, pertahankan adapter Node, SQLite `data.db`, local `uploads/`, dan cache memori. Migrasi situs memakai `emdash site export/import`; tidak ada SQL langsung.
+
+**Konsekuensi:** Build Vercel gagal cepat bila credential tidak lengkap. Production memerlukan tiga layanan eksternal dan prosedur backup masing-masing. Build-time session config memasukkan URL Redis ke artifact Vercel yang dilindungi; perubahan URL memerlukan rebuild. Deployment nyata tetap diblokir sampai akun, credential, domain/URL Preview, migrasi, dan persistence diuji.
+
+## ADR-046 — Motion publik progresif dan menghormati reduced motion
+
+**Status:** diterima (Phase 10, 2026-11-30)
+
+**Konteks:** Pemilik meminta GSAP + ScrollTrigger untuk animasi kartu, Motion untuk hover, dan Lenis untuk smooth scroll. Halaman publik harus tetap aksesibel dan ringan.
+
+**Keputusan:** Satu initializer publik memakai GSAP `ScrollTrigger.batch()` untuk reveal sekali, `motion/mini` untuk hover scale pada perangkat pointer presisi, serta Lenis yang disinkronkan ke ticker GSAP. Selector memakai class kartu existing tanpa mengubah markup. Initializer berhenti sebelum membuat efek bila `prefers-reduced-motion: reduce` aktif.
+
+**Konsekuensi:** JavaScript publik bertambah. Konten tetap SSR dan langsung tersedia tanpa JavaScript; animasi hanya progressive enhancement. Touch device tidak menjalankan hover effect dan reduced-motion memakai scroll native.
+
 ## ADR-045 — Pisahkan CTA tanya dan checkout WhatsApp
 
 **Status:** diterima (Phase 10, 2026-11-25)

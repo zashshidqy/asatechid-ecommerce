@@ -2,6 +2,33 @@
 
 Format ringkas per fase. Tanggal memakai ISO (YYYY-MM-DD).
 
+## 2026-11-30 — Persiapan deployment Vercel
+
+### Added
+- Konfigurasi bersyarat `VERCEL=1`: adapter Vercel, Turso/libSQL untuk database, Cloudflare R2 melalui S3 untuk media, dan Redis untuk session Astro.
+- Validasi fail-fast untuk seluruh credential production serta template `.env.example` tanpa secret.
+- Panduan migrasi resmi `emdash site export/import`, migrasi schema, Preview, dan pemeriksaan persistence.
+
+### Preserved
+- Development lokal tetap memakai adapter Node, `data.db`, `uploads/`, dan cache memori; data lokal tidak dimigrasikan atau ditimpa.
+
+### Verified
+- Typecheck, 39/39 unit test, build Node lokal, build simulasi Vercel, `npm audit` (0 vulnerability), dan `git diff --check` lulus. Koneksi cloud belum diuji karena credential belum tersedia.
+
+## 2026-11-30 — Motion kartu dan smooth scroll
+
+### Added
+- GSAP `ScrollTrigger` memberi reveal sekali pada kartu produk, artikel, paket CCTV, merek, dan kategori saat masuk viewport: fade, lift, scale, tilt, stagger, serta zoom-out media.
+- Motion mini memberi hover lift, scale, zoom media, dan tilt responsif terhadap posisi pointer hanya pada perangkat dengan hover/pointer presisi.
+- Lenis memberi smooth wheel scrolling dan anchor scrolling, disinkronkan dengan ticker GSAP.
+
+### Accessibility
+- `prefers-reduced-motion: reduce` mematikan initializer animasi dan smooth scroll; perilaku native tetap tersedia.
+- Touch device tidak menerima hover animation.
+
+### Verified
+- Typecheck, 39/39 unit test, build produksi, `npm audit` (0 vulnerability), dan `git diff --check` lulus. Warning chunk admin EmDash >500 kB tetap dikenal.
+
 ## 2026-11-25 — CTA tanya dan checkout WhatsApp
 
 ### Changed

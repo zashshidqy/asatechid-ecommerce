@@ -1,10 +1,15 @@
 # Deployment, Environment & Backup
 
-Status: Phase 7, 2026-10-28. **Target deployment belum dikunci.**
+Status: Phase 7, 2026-11-30. **Target pertama: Vercel.**
 
-Konfigurasi yang benar-benar ada saat ini: **Astro 7 + adapter Node
-(standalone) + EmDash + SQLite + storage lokal**. Cloudflare Workers + D1 + R2
-masih kandidat, bukan keputusan final; konfigurasi tersebut belum diuji.
+Konfigurasi bersyarat kini tersedia:
+
+- lokal/non-Vercel: adapter Node + SQLite `data.db` + storage `uploads/`;
+- Vercel (`VERCEL=1`): adapter Vercel + Turso/libSQL + Cloudflare R2 melalui
+  S3 API + Redis untuk session Astro.
+
+Konfigurasi Vercel sudah lulus build simulasi tanpa koneksi nyata. Deployment dan
+persistence aktual tetap menunggu akun serta credential layanan.
 
 ## 1. Prasyarat
 
@@ -53,7 +58,59 @@ curl -I https://www.domain-final/_emdash/admin   # harus 302 ke login
 curl -s https://www.domain-final/sitemap.xml
 ```
 
-## 4. Reverse proxy & TLS
+## 4. Deployment Vercel
+
+Vercel menetapkan `VERCEL=1`; jangan menambahkannya ke environment lokal.
+Konfigurasi akan gagal cepat bila salah satu variabel berikut kosong:
+
+| Layanan | Variabel wajib |
+|---|---|
+| Turso | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` |
+| Cloudflare R2 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`, `S3_PUBLIC_URL` |
+| Redis | `REDIS_URL` |
+| EmDash/site | `EMDASH_ENCRYPTION_KEY`, `EMDASH_SITE_URL` |
+
+Tambahkan juga `INQUIRY_WHATSAPP_NUMBER` dan `INQUIRY_EMAIL` pada environment
+Preview/Production sesuai kebutuhan. Jangan menyalin secret ke `vercel.json`.
+
+Urutan setup:
+
+1. Buat database Turso kosong, bucket R2, Redis, dan project Vercel.
+2. Isi semua environment Vercel untuk Preview terlebih dahulu.
+3. Terapkan migrasi database dari konfigurasi production:
+
+   ```bash
+   VERCEL=1 npx emdash migrate --from-config
+   ```
+
+   Jalankan dari shell aman yang mempunyai environment production. Perintah ini
+   memakai `TURSO_AUTH_TOKEN`; jangan menaruh token pada command history.
+4. Deploy situs kosong ke Preview dan selesaikan setup admin production.
+5. Migrasikan situs lewat package resmi EmDash, bukan SQL langsung:
+
+   ```bash
+   # Server lokal harus aktif dan login/token lokal harus tersedia.
+   npx emdash site export --url=http://localhost:4321 --output=asatech-site.emdash
+
+   # Analisis target Preview kosong. Simpan digest plan dari output.
+   npx emdash site import asatech-site.emdash --url=https://PROJECT.vercel.app --analyze
+
+   # Tinjau blocker dan mapping principal, lalu konfirmasi digest yang sama.
+   npx emdash site import asatech-site.emdash --url=https://PROJECT.vercel.app --plan=<DIGEST> --confirm
+   ```
+
+   File `.emdash` memuat konten/media; simpan sebagai backup sensitif, jangan
+   commit. Import hanya ditujukan ke situs kosong dan harus melalui tahap
+   `--analyze` dahulu.
+6. Uji login, autosave, publish, upload media, draft preview, sitemap, dan
+   persistence sesudah redeploy.
+7. Setelah domain final tersedia, ubah `EMDASH_SITE_URL` ke origin HTTPS final
+   dan redeploy.
+
+`data.db` dan `uploads/` lokal tetap sumber development dan tidak dimodifikasi
+oleh konfigurasi Vercel. Vercel filesystem bukan persistence.
+
+## 5. Reverse proxy & TLS (deployment Node alternatif)
 
 Aplikasi menetapkan HSTS hanya bila request HTTPS atau ada
 `X-Forwarded-Proto: https`. Pastikan proxy mengirim header tersebut.
@@ -83,7 +140,7 @@ Catatan:
   mengandalkan autentikasi EmDash.
 - Jangan pernah menjalankan `npm run dev` di server publik.
 
-## 5. Data persisten
+## 6. Data persisten (deployment Node alternatif)
 
 Simpan di volume di luar direktori build:
 
@@ -98,7 +155,7 @@ Simpan di volume di luar direktori build:
 
 `data.db*` dan `uploads/` sudah di-gitignore. Jangan menyimpannya di repo.
 
-## 6. Backup
+## 7. Backup Node lokal
 
 Backup database **jangan** hanya `cp data.db` saat aplikasi menulis; WAL bisa
 terlewat. Gunakan backup konsisten:
@@ -137,7 +194,7 @@ Simpan minimal 7 backup harian + 4 mingguan (sesuaikan kebutuhan), terenkripsi,
 di lokasi berbeda dari server. Backup tanpa kunci enkripsi tidak cukup untuk
 memulihkan secret plugin.
 
-## 7. Restore (sudah diuji)
+## 8. Restore Node lokal (sudah diuji)
 
 Uji Phase 7 (2026-10-28): backup `VACUUM INTO` dibuat, `PRAGMA
 integrity_check` = `ok`, lalu aplikasi dijalankan dari salinan database di
@@ -172,7 +229,7 @@ Setelah restore:
 - Pastikan `data.db-wal`/`-shm` tidak tersisa dari state lama.
 - Catat waktu restore dan versi backup.
 
-## 8. Search Console & Bing
+## 9. Search Console & Bing
 
 Kesiapan teknis sudah ada: `robots.txt`, `sitemap.xml` (index + sitemap per
 koleksi), canonical, 404 noindex, redirect 301. Yang belum tersedia:
@@ -193,14 +250,14 @@ Langkah setelah data tersedia:
 Jangan menambahkan file verifikasi palsu atau mengklaim situs terverifikasi
 sebelum kode nyata tersedia.
 
-## 9. Monitoring & log
+## 10. Monitoring & log
 
 - Kirim stdout/stderr ke log collector; jangan menulis secret/data pribadi.
 - Pantau status 5xx, error database, dan kegagalan backup.
 - Uptime check eksternal untuk `/` dan `/products`.
 - Belum ada APM/analytics. Core Web Vitals lapangan dievaluasi setelah traffic.
 
-## 10. Rollback
+## 11. Rollback
 
 1. Simpan `dist/` versi sebelumnya atau build ulang dari commit yang diketahui.
 2. Hentikan proses, restore database dari backup sebelum deploy bila migrasi
@@ -208,9 +265,10 @@ sebelum kode nyata tersedia.
 3. Verifikasi halaman publik + admin.
 4. Jangan rollback database tanpa backup; migrasi EmDash bisa maju satu arah.
 
-## 11. Checklist produksi
+## 12. Checklist produksi
 
-- [ ] Target deployment final dipilih dan didokumentasikan.
+- [x] Target deployment pertama Vercel dipilih dan konfigurasi bersyarat didokumentasikan.
+- [ ] Project Vercel, Turso, R2, Redis, dan seluruh credential production tersedia.
 - [ ] Node 22.23.4+ dan `npm ci` berhasil.
 - [ ] `EMDASH_ENCRYPTION_KEY` produksi baru + backup terenkripsi.
 - [ ] `EMDASH_SITE_URL` HTTPS final.
@@ -223,7 +281,7 @@ sebelum kode nyata tersedia.
 - [ ] Monitoring 5xx/uptime aktif.
 - [ ] Rollback plan dan kontak penanggung jawab tersedia.
 
-## 12. Cloudflare (belum divalidasi)
+## 13. Cloudflare Workers (belum divalidasi)
 
 Cloudflare Workers + D1 + R2 adalah kandidat, tetapi konfigurasi saat ini
 memakai adapter Node, SQLite lokal, dan storage lokal. Memindahkan ke

@@ -216,7 +216,9 @@ Catatan Phase 1:
 - [ ] Isi domain final, `EMDASH_SITE_URL` HTTPS, dan kontak resmi; CTA saat ini nonaktif.
 - [ ] Purge `data.db.bak-20261026` dari history Git + remote, lalu rotasi `EMDASH_ENCRYPTION_KEY` dan sesi admin.
 - [ ] Verifikasi Search Console/Bing dengan kode nyata dan submit sitemap.
-- [ ] Pilih target deployment final (Node vs Cloudflare) dan selesaikan backup retensi.
+- [x] Siapkan target deployment pertama Vercel: adapter Vercel, Turso/libSQL, R2/S3, Redis session, env fail-fast, dan prosedur migrasi resmi EmDash.
+- [ ] Buat akun/credential Turso, Cloudflare R2, Redis, dan project Vercel; jalankan deploy Preview serta uji persistence setelah redeploy.
+- [ ] Putuskan backup/retensi Turso + R2 dan uji restore production.
 - [ ] `npm run check:launch` harus PASS (saat ini sengaja FAIL karena blocker di atas).
 
 ### Verifikasi acceptance Phase 7
@@ -235,7 +237,7 @@ Catatan Phase 1:
 - LiveSearch EmDash tidak punya label server-side; label ditambahkan script klien. Tanpa JS, pencarian tidak berfungsi.
 - Tidak ada uji screen reader formal, axe/Lighthouse CI, atau E2E browser.
 - Bundle admin >500 kB tetap warning Vite; bukan halaman publik.
-- Target Cloudflare belum divalidasi; konfigurasi saat ini Node + SQLite + storage lokal.
+- Konfigurasi Vercel sudah tersedia dan build simulasi lulus, tetapi koneksi Turso/R2/Redis, migrasi, login admin, upload, dan persistence aktual belum dapat diuji tanpa credential.
 
 ## Phase 8 — Storefront homepage sesuai `docs/DESIGN.md`  🟡 BASELINE LAMA SELESAI — PERLU REALIGNMENT (2026-11-02)
 
@@ -500,6 +502,7 @@ Tujuan: menerapkan spesifikasi visual ASATECHID pada `docs/DESIGN.md` v1.0 secar
 - [ ] Product/Offer JSON-LD hanya ditambahkan setelah price, currency, availability, dan field wajib valid.
 - [x] Quantity produk satuan memakai selector pill reusable dan hanya menghitung pesan WhatsApp di browser; maksimum mengikuti field CMS `stock` bila diisi. Cart, buy-now, pembayaran, dan transaksi internal tetap tidak dirender (2026-11-25).
 - [x] Semua produk dan paket memiliki CTA WhatsApp terpisah untuk bertanya dan checkout. Checkout produk mengikuti selector; paket memakai quantity 1. Keduanya tetap berupa pesan eksternal tanpa cart/order/pembayaran internal (2026-11-25).
+- [x] Kartu produk, artikel, paket, merek, dan kategori memakai reveal GSAP ScrollTrigger + hover Motion; Lenis menangani smooth scroll. Semua dinonaktifkan oleh `prefers-reduced-motion` (2026-11-30).
 - [x] Paket CCTV dipindahkan dari data statis ke collection EmDash `cctv_packages`; foto dapat diunggah melalui Media Library, tiga foto tersedia sudah dimigrasikan, dan paket tanpa foto memakai placeholder (2026-11-25).
 
 **Acceptance:** detail produk lengkap untuk inquiry MVP, satu gambar tidak punya kontrol palsu, dan structured data mencerminkan data aktual.
