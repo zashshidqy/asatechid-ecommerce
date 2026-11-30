@@ -1,6 +1,6 @@
 # TODO — ASATECHID Commerce
 
-Status per 2026-11-07.
+Status per 2026-11-24.
 
 ## Phase 0 — Discovery & scaffold  ✅ SELESAI
 
@@ -339,7 +339,7 @@ Tujuan: selaraskan UI publik dengan `docs/DESIGN.md` versi 2026-11-02 tanpa meny
 ### 9.2 P0 — Komponen katalog reusable
 
 - [x] Tambah `BrandTile` memakai data CMS/logo; homepage menyembunyikan section bila collection kosong dan tile menaut ke katalog merek.
-- [x] Tambah `CategoryTile` reusable dengan tinggi konsisten, count nyata, image kategori dari collection EmDash `product_category_profiles`, dan ikon SVG kontekstual sebagai fallback.
+- [x] `CategoryTile` reusable memakai tinggi konsisten dan count nyata; fitur image/ikon kategori beserta collection `product_category_profiles` dihapus atas permintaan pemilik (2026-11-25).
 - [x] `SectionHead` reusable tetap dipakai untuk heading + aksi.
 - [x] Selaraskan `ProductCard`: gambar 1:1 `object-contain`, nama 2 baris, harga tabular, fallback gambar, dan availability state. Harga pembanding, rating, jumlah terjual, dan stok numerik tidak dirender karena belum ada di schema.
 - [x] `ProductGrid`, empty state, breadcrumb, dan pagination cursor dasar tetap dipakai; grid menjadi 2/3/4/5 kolom responsif.
@@ -362,7 +362,7 @@ Tujuan: selaraskan UI publik dengan `docs/DESIGN.md` versi 2026-11-02 tanpa meny
 - [ ] Buat halaman hasil pencarian katalog crawl-safe; query tidak otomatis menjadi landing page indexable.
 - [x] Detail produk dasar tetap responsif: gambar `object-contain`, ringkasan, metadata/specs, deskripsi, availability, CTA inquiry, dan produk terkait. Galeri multi-gambar belum tersedia.
 - [ ] Galeri memakai data media nyata, counter, thumbnail, keyboard, dan swipe progresif; jika hanya satu gambar, jangan tampilkan kontrol palsu.
-- [ ] Quantity/cart/buy-now tidak dibuat sebelum cart/checkout nyata. CTA inquiry Phase 6 tetap jalur transaksi MVP.
+- [x] Cart/checkout internal tidak dibuat; detail produk memakai CTA WhatsApp kontekstual dengan quantity untuk menghitung subtotal/total sebelum membuka WhatsApp, serta button Shopee/Tokopedia opsional dari URL per produk yang tervalidasi (2026-11-25).
 - [ ] Product/Offer/AggregateRating JSON-LD hanya ditambahkan ketika data valid lengkap tersedia.
 
 ### 9.5 P1 — Fitur setelah model/data tersedia
@@ -371,7 +371,7 @@ Tujuan: selaraskan UI publik dengan `docs/DESIGN.md` versi 2026-11-02 tanpa meny
 - [ ] Share produk memakai native share dengan fallback salin tautan; jangan render tombol tanpa aksi.
 - [ ] Wishlist hanya setelah ada penyimpanan user/session.
 - [ ] Expandable description, review summary/list/empty state hanya setelah kebutuhan dan sumber data disetujui.
-- [ ] Halaman Tentang/Kontak/Pengiriman/Pengembalian/Privasi/Ketentuan memakai konten bisnis yang diberikan.
+- [ ] Halaman Tentang/Pengiriman/Pengembalian/Privasi/Ketentuan memakai konten bisnis yang diberikan; `/contact` dasar sudah memakai email + WhatsApp resmi dari environment (2026-11-24).
 - [ ] Pelacakan resi hanya setelah provider/API nyata tersedia; jangan mengaku status pengiriman dari mock.
 - [ ] Logo pembayaran dan kurir hanya untuk layanan yang benar-benar didukung.
 
@@ -495,10 +495,12 @@ Tujuan: menerapkan spesifikasi visual ASATECHID pada `docs/DESIGN.md` v1.0 secar
 - [ ] Jika hanya satu gambar, jangan render thumbnail/counter/navigation palsu.
 - [ ] Setelah model galeri tersedia, buat thumbnail, counter, keyboard navigation, swipe progresif, serta active state.
 - [ ] Tetapkan dimensi/aspect ratio semua media untuk mencegah CLS.
-- [ ] Audit CTA WhatsApp/email: kanal invalid tersembunyi, judul + URL produk terisi, tidak ada sukses transaksi palsu.
+- [x] Audit CTA produk: WhatsApp memuat judul + URL produk, kanal invalid tersembunyi, dan tidak ada sukses transaksi palsu; email hanya tampil di footer/kontak, bukan CTA produk (2026-11-24).
 - [ ] Tambah native share + fallback copy URL hanya bila keduanya berfungsi dan memberi feedback aksesibel.
 - [ ] Product/Offer JSON-LD hanya ditambahkan setelah price, currency, availability, dan field wajib valid.
-- [ ] Jangan render quantity, cart, atau buy-now sebelum backend transaksi tersedia.
+- [x] Quantity produk satuan memakai selector pill reusable dan hanya menghitung pesan WhatsApp di browser; maksimum mengikuti field CMS `stock` bila diisi. Cart, buy-now, pembayaran, dan transaksi internal tetap tidak dirender (2026-11-25).
+- [x] Semua produk dan paket memiliki CTA WhatsApp terpisah untuk bertanya dan checkout. Checkout produk mengikuti selector; paket memakai quantity 1. Keduanya tetap berupa pesan eksternal tanpa cart/order/pembayaran internal (2026-11-25).
+- [x] Paket CCTV dipindahkan dari data statis ke collection EmDash `cctv_packages`; foto dapat diunggah melalui Media Library, tiga foto tersedia sudah dimigrasikan, dan paket tanpa foto memakai placeholder (2026-11-25).
 
 **Acceptance:** detail produk lengkap untuk inquiry MVP, satu gambar tidak punya kontrol palsu, dan structured data mencerminkan data aktual.
 
@@ -520,18 +522,18 @@ Tujuan: menerapkan spesifikasi visual ASATECHID pada `docs/DESIGN.md` v1.0 secar
 
 ### 10.8 — Quality gate per vertical slice
 
-- [x] Jalankan `npm run typecheck` — lulus setelah slice katalog (2026-11-07).
-- [x] Jalankan `npm test` — 35/35 lulus (2026-11-07).
-- [x] Jalankan `npm run build` — sukses; warning chunk admin >500 kB tetap ada (2026-11-07).
-- [ ] Jalankan `npm run audit:site -- --base <origin> --production` pada server build.
-- [ ] Jalankan `npm run check:launch:staging`; catat blocker yang memang masih terbuka.
-- [ ] Uji viewport 375, 390, 768, 1024, 1280, dan 1440px.
-- [ ] Verifikasi `document.documentElement.scrollWidth === window.innerWidth` pada route inti.
-- [ ] Uji keyboard untuk skip link, header, search, menu, filter/drawer, pagination, galeri, dan CTA.
-- [ ] Uji axe/screen reader bila tooling tersedia; dokumentasikan yang belum diuji.
-- [ ] Audit gambar: width/height atau aspect ratio, alt, `srcset`, lazy loading, dan LCP.
-- [ ] Audit metadata, canonical, robots, sitemap, JSON-LD, 404, draft, dan preview.
-- [ ] Perbarui `docs/TODO.md`, `docs/CHANGELOG.md`, `docs/DECISIONS.md`, serta `docs/12-OPEN-DECISIONS.md` pada setiap keputusan nyata.
+- [x] Jalankan `npm run typecheck` — lulus setelah slice P0 aman (2026-11-24).
+- [x] Jalankan `npm test` — 39/39 lulus setelah validator marketplace, template pemesanan WhatsApp, dan perhitungan quantity/subtotal ditambahkan (2026-11-25).
+- [x] Jalankan `npm run build` — sukses; diverifikasi ulang setelah quantity dan sapaan WIB ditambahkan pada 2026-11-25, warning chunk admin >500 kB tetap ada.
+- [x] Jalankan `npm run audit:site -- --base <origin> --production` pada server build — PASS di `http://localhost:4338` setelah quantity ditambahkan (2026-11-25; 16 warning label LiveSearch tetap dikenal).
+- [x] Jalankan `npm run check:launch:staging`; kontak + encryption key PASS, blocker tersisa `EMDASH_SITE_URL` dan `data.db` tracked; 73 marker DEMO, OG DEMO, dan history DB tetap warning (2026-11-24).
+- [x] Uji viewport 375, 390, 768, 1024, 1280, dan 1440px dengan Chrome headless/CDP; screenshot 390/768/1024/1440 diperiksa (2026-11-24).
+- [x] Verifikasi `document.documentElement.scrollWidth === window.innerWidth` pada `/`, `/products`, `/posts`, dan `/about` di enam lebar; semua PASS (2026-11-24).
+- [x] Uji keyboard baseline untuk skip link, header/search, menu, filter native, pagination/link, dan CTA; Escape menutup menu mobile serta mengembalikan fokus. Galeri/dialog tidak dirender karena belum ada fiturnya (2026-11-24).
+- [x] Uji axe/screen reader dicatat belum tersedia; tidak menambah dependency audit. Simulasi CDP bukan pengganti uji assistive technology formal (2026-11-24).
+- [x] Audit gambar: seluruh route tidak punya gambar tanpa `alt`; media statis punya dimensi, media EmDash punya rasio CSS stabil tetapi sebagian `<img>` tidak membawa atribut width/height. `srcset`/lazy/LCP perlu trace performa lanjutan (2026-11-24).
+- [x] Audit metadata, canonical, robots, sitemap, JSON-LD, dan 404 melalui `audit:site` PASS. Draft/preview mengandalkan verifikasi Phase 3–5 dan belum diulang pada P1 ini (2026-11-24).
+- [x] Perbarui `docs/TODO.md`, `docs/CHANGELOG.md`, dan `docs/09-TESTING.md`; tidak ada keputusan arsitektur baru untuk ADR/OPEN-DECISIONS (2026-11-24).
 
 **Acceptance:** command wajib lulus atau kegagalan terdokumentasi; screenshot dan audit keyboard tersedia; tidak ada data DEMO baru yang tampak produksi.
 
@@ -542,7 +544,7 @@ Mulai hanya setelah seluruh dependency transaksi pada Phase 10.7 disetujui. Caku
 ## Blocker data yang belum tersedia (jangan dikarang)
 
 - Nama produk, SKU, harga, stok, kategori final, merek.
-- Domain produksi, nomor WhatsApp, email/alamat kontak.
+- Domain produksi dan alamat kontak; nomor WhatsApp serta email inquiry sudah diterima dan disimpan hanya di environment.
 - Brand guideline (warna/font/logo resmi). Nilai pada `docs/DESIGN.md` masih provisional.
 - Konten promo (judul, gambar, angka diskon, syarat minimum, periode, produk eligible) untuk banner/halaman promo.
 - Aset merek berizin, rating/review, jumlah terjual, stok numerik, berat, minimum order, dan galeri produk.

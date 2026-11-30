@@ -1,6 +1,6 @@
 # Keputusan Terbuka
 
-Status: Phase 9, 2026-11-02.
+Status: Phase 10, 2026-11-24.
 
 Daftar hal yang **belum diputuskan atau datanya belum tersedia**. Sampai ada
 keputusan resmi, proyek memakai default aman di kolom kanan. Jangan mengarang
@@ -9,14 +9,14 @@ nilai untuk mengisi kolom yang kosong.
 | # | Topik | Status | Default aman saat ini | Dibutuhkan untuk |
 |---|---|---|---|---|
 | 1 | Domain produksi | Belum ada | Canonical mengikuti `EMDASH_SITE_URL`/request origin; tidak ada klaim domain | Canonical, OG, sitemap, Search Console |
-| 2 | Nomor WhatsApp resmi | Belum ada | CTA WhatsApp tidak dirender | CTA produk aktif |
-| 3 | Email kontak resmi | Belum ada | CTA email tidak dirender | CTA produk aktif |
+| 2 | Nomor WhatsApp resmi | Diterima 2026-11-24; tersimpan di env deployment/lokal, bukan Git | CTA WhatsApp memakai `INQUIRY_WHATSAPP_NUMBER` | Selesai; salin env ke production |
+| 3 | Email kontak resmi | Diterima 2026-11-24; tersimpan di env deployment/lokal, bukan Git | CTA email memakai `INQUIRY_EMAIL` | Selesai; salin env ke production |
 | 4 | Produk, SKU, harga, stok, kategori, merek | Belum ada | Hanya produk DEMO; harga/stok tidak ditampilkan | Katalog produksi |
 | 5 | Brand guideline (warna/font/logo) | Belum ada | Token provisional di `src/styles/tokens.css` | Identitas visual final |
 | 6 | Foto/aset produk | Belum ada | Placeholder “Gambar belum tersedia” | Halaman produk final |
 | 7 | Target deployment | Belum dikunci | Node standalone + SQLite + storage lokal | Infrastruktur, backup, biaya |
-| 8 | Provider pembayaran | Belum ada | Tidak ada checkout/pembayaran | Phase 10 |
-| 9 | Ongkir, pajak, retur | Belum ada | Tidak ada klaim kebijakan | Phase 10, halaman kebijakan |
+| 8 | Provider pembayaran | Belum ada | Tidak ada checkout/pembayaran | Phase 11 |
+| 9 | Ongkir, pajak, retur | Belum ada | Tidak ada klaim kebijakan | Phase 11, halaman kebijakan |
 | 10 | Halaman legal (privasi, syarat, retur) | Belum ada | Tidak ada form/lead; belum ada halaman legal final | Publikasi produksi |
 | 11 | Kode verifikasi Search Console/Bing | Belum ada | Tidak ada file/kode verifikasi palsu | Submit sitemap |
 | 12 | Analytics/tracking | Belum diputuskan | Tidak ada analytics/pihak ketiga | Pengukuran traffic |
@@ -38,7 +38,7 @@ nilai untuk mengisi kolom yang kosong.
 
 ## Keputusan yang sudah diambil
 
-Lihat `docs/DECISIONS.md` (ADR-001…ADR-029). Yang paling relevan untuk launch:
+Lihat `docs/DECISIONS.md` (ADR-001…ADR-041). Yang paling relevan untuk launch:
 
 - ADR-026/027: CTA kontak config-driven, tanpa form/lead.
 - ADR-028: CSP publik + nonce, HSTS, header keamanan.

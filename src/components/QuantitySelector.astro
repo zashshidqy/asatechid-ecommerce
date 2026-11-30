@@ -1,0 +1,59 @@
+---
+import { Minus, Plus } from "@lucide/astro";
+
+interface Props {
+	id?: string;
+	name?: string;
+	label?: string;
+	value?: number;
+	max?: number | null;
+}
+
+const {
+	id = "quantity",
+	name = "quantity",
+	label = "Quantity:",
+	value = 1,
+	max = null,
+} = Astro.props;
+const maximum =
+	typeof max === "number" && Number.isSafeInteger(max) && max >= 1 ? max : null;
+const initialValue = Math.min(
+	Math.max(Number.isSafeInteger(value) ? value : 1, 1),
+	maximum ?? Number.MAX_SAFE_INTEGER,
+);
+---
+
+<div class="flex w-fit flex-col gap-3 font-sans" data-quantity-selector>
+	<label class="text-base font-medium text-[#171717]" for={id}>{label}</label>
+	<div class="flex h-16 w-[164px] items-center justify-between rounded-[9999px] bg-[#F5F5F5] px-2">
+		<button
+			type="button"
+			class="flex size-12 items-center justify-center rounded-full text-[#171717] transition-colors duration-150 hover:bg-black/5 active:bg-black/10 disabled:cursor-not-allowed disabled:opacity-35"
+			aria-label="Kurangi quantity"
+			data-quantity-decrease
+		>
+			<Minus size={20} stroke-width={2} aria-hidden="true" />
+		</button>
+		<output class="min-w-8 text-center text-xl font-semibold text-[#171717]" for={id} data-quantity-value>
+			{initialValue}
+		</output>
+		<button
+			type="button"
+			class="flex size-12 items-center justify-center rounded-full text-[#171717] transition-colors duration-150 hover:bg-black/5 active:bg-black/10 disabled:cursor-not-allowed disabled:opacity-35"
+			aria-label="Tambah quantity"
+			data-quantity-increase
+		>
+			<Plus size={20} stroke-width={2} aria-hidden="true" />
+		</button>
+	</div>
+	<input
+		type="hidden"
+		id={id}
+		name={name}
+		value={initialValue}
+		min="1"
+		max={maximum ?? undefined}
+		data-inquiry-quantity
+	/>
+</div>

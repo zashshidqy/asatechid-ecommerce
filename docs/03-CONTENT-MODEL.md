@@ -32,7 +32,10 @@ Supports: `drafts`, `revisions`, `preview`, `scheduling`, `search`, `seo`.
 | `price` | number ≥ 0 | Opsional. Hanya dirender bersama `currency`. |
 | `currency` | string, maksimal 3 | Kode ISO 4217; tanpa default. |
 | `availability` | select | `Tersedia`, `Tidak tersedia`, `Pre-order`; tanpa default. |
+| `stock` | number ≥ 0 | Opsional; batas maksimum quantity. Kosong berarti batas belum diketahui, bukan stok tak terbatas yang diklaim. |
 | `sku` | string | Opsional; hanya dirender bila diisi. |
+| `shopee_url` | url | Opsional; URL HTTPS produk pada domain resmi Shopee. |
+| `tokopedia_url` | url | Opsional; URL HTTPS produk pada domain resmi Tokopedia. |
 | `featured` | boolean, indexed | Untuk bagian “Produk pilihan” di beranda. |
 
 ### `brands` — non-routable
@@ -46,20 +49,20 @@ Supports: `drafts`, `revisions`. Belum ada halaman publik merek pada Phase 2.
 | `logo` | image | Opsional. |
 | `website` | url | Opsional; belum dirender sebagai tautan publik. |
 
-### `product_category_profiles` — non-routable
+### `cctv_packages` — non-routable
 
-Supports: `drafts`, `revisions`. Collection pendamping karena term taxonomy EmDash
-1.3 hanya menyediakan label, slug, parent, dan deskripsi; term tidak memiliki field
-media kustom.
+Supports: `drafts`, `revisions`. Paket terbit tampil di beranda berdasarkan
+`display_order`; foto diunggah melalui Media Library EmDash.
 
 | Field | Type | Catatan |
 |---|---|---|
-| `name` | string, required | Label admin agar entri mudah dikenali. |
-| `taxonomy_slug` | slug, required, unique, indexed | Harus sama persis dengan slug term `product_category`. |
-| `icon` | image | Ikon/foto kategori; AVIF, JPEG, PNG, atau WebP. |
-
-Storefront mencocokkan `taxonomy_slug` dengan slug term. Gambar CMS diprioritaskan;
-bila entri/gambar belum ada, tile memakai SVG kontekstual bawaan.
+| `name` | string, required | Nama paket. |
+| `description` | text, required | Ringkasan kebutuhan yang sesuai. |
+| `featured_image` | image | Foto paket; kartu memakai placeholder bila kosong. |
+| `price` | number ≥ 0, required | Harga terverifikasi dari penawaran pemilik. |
+| `items` | repeater `{item}`, 1–20 | Daftar perangkat/kelengkapan paket. |
+| `installation_included` | boolean | Menentukan catatan cakupan jasa pasang. |
+| `display_order` | number ≥ 1, required | Urutan kartu pada beranda. |
 
 ### `posts` — `/posts/{slug}`
 
@@ -181,10 +184,15 @@ tangan dari EmDash.
 
 ## Inquiry CTA (Phase 6)
 
-- Halaman detail produk menampilkan CTA WhatsApp dan/atau email hanya untuk
-  kanal yang dikonfigurasi lewat `INQUIRY_WHATSAPP_NUMBER` dan `INQUIRY_EMAIL`.
-- Pesan memuat judul dan URL canonical produk; tidak ada form atau penyimpanan
-  isi pesan.
+- Halaman detail produk dan kartu paket menampilkan dua CTA bila
+  `INQUIRY_WHATSAPP_NUMBER` valid: **Tanya via WhatsApp** dan **Checkout via
+  WhatsApp**.
+- CTA tanya memuat nama dan URL produk. CTA checkout memuat identitas pelanggan,
+  nama produk, quantity, harga satuan, subtotal, serta ringkasan total. Paket
+  memakai quantity awal `1`; detail produk mengikuti quantity selector.
+- Istilah checkout hanya berarti memulai pemesanan lewat WhatsApp. Situs tidak
+  membuat cart, order, pembayaran, atau menyimpan isi pesan.
+- Harga tidak valid dibiarkan kosong dalam pesan, bukan dikarang.
 - Bila tidak ada kanal valid, CTA diganti tombol nonaktif dengan pesan jelas.
 - Nomor WhatsApp wajib format internasional tanpa awalan `0`; nomor lokal
   ditolak agar tidak menghasilkan tautan ke nomor yang salah.

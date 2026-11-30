@@ -41,6 +41,10 @@ if (productsResult.error) {
 const termsResult = await getTaxonomyTermsWithCacheHint("product_category", {
 	includeCounts: true,
 });
+if (termsResult.error) {
+	console.error("Failed to load product categories:", termsResult.error);
+	return new Response("Tidak dapat memuat kategori produk.", { status: 500 });
+}
 
 if (Astro.cache?.enabled) {
 	Astro.cache.set(brandResult.cacheHint);

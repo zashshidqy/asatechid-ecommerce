@@ -21,6 +21,25 @@ export interface Brand {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
+export interface CctvPackage {
+  id: string;
+  slug: string | null;
+  status: string;
+  name: string;
+  description: string;
+  featured_image?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
+  price: number;
+  items?: { "item": string }[];
+  installation_included?: boolean;
+  display_order: number;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
 export interface Page {
   id: string;
   slug: string | null;
@@ -80,6 +99,9 @@ export interface Product {
   availability?: "Tersedia" | "Tidak tersedia" | "Pre-order";
   sku?: string;
   featured?: boolean;
+  shopee_url?: string;
+  tokopedia_url?: string;
+  stock?: number;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -104,6 +126,7 @@ export interface ProductReferences {
 declare module "emdash" {
   interface EmDashCollections {
     brands: Brand;
+    cctv_packages: CctvPackage;
     pages: Page;
     posts: Post;
     product_category_profiles: ProductCategoryProfile;

@@ -7,7 +7,7 @@ import {
 	getSiteSettings,
 	getTermsForEntries,
 } from "emdash";
-import { INQUIRY_EMAIL, INQUIRY_WHATSAPP_NUMBER } from "astro:env/server";
+import { INQUIRY_WHATSAPP_NUMBER } from "astro:env/server";
 import { Image, PortableText } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
 import Container from "../../components/Container.astro";
@@ -16,6 +16,7 @@ import Badge from "../../components/Badge.astro";
 import InquiryCta from "../../components/InquiryCta.astro";
 import ProductGrid from "../../components/ProductGrid.astro";
 import { resolveInquiryContact } from "../../lib/inquiry/contact";
+import { normalizeMarketplaceUrl } from "../../lib/marketplace/links";
 import {
 	availabilityLabel,
 	formatProductPrice,
@@ -67,10 +68,7 @@ const seo = getSeoMeta(product, {
 	path: Astro.url.pathname.replace(/\/$/, ""),
 });
 
-const inquiryContact = resolveInquiryContact({
-	INQUIRY_WHATSAPP_NUMBER,
-	INQUIRY_EMAIL,
-});
+const inquiryContact = resolveInquiryContact({ INQUIRY_WHATSAPP_NUMBER });
 if (inquiryContact.issues.length > 0) {
 	console.warn("Inquiry CTA configuration:", inquiryContact.issues.join(" "));
 }
@@ -81,7 +79,18 @@ const categories = getProductCategories(product.data.terms);
 const brand = product.references?.brand.entries[0] ?? null;
 const price = formatProductPrice(product.data.price, product.data.currency);
 const availability = availabilityLabel(product.data.availability);
+const stock =
+	typeof product.data.stock === "number" &&
+	Number.isSafeInteger(product.data.stock) &&
+	product.data.stock >= 0
+		? product.data.stock
+		: null;
 const specifications = product.data.specifications ?? [];
+const shopeeUrl = normalizeMarketplaceUrl(product.data.shopee_url, "shopee");
+const tokopediaUrl = normalizeMarketplaceUrl(
+	product.data.tokopedia_url,
+	"tokopedia",
+);
 
 const missingFields: string[] = [];
 if (!price) missingFields.push("harga");
@@ -236,7 +245,14 @@ const relatedWithTerms = related.map((entry) => ({
 					<InquiryCta
 						productTitle={product.data.title}
 						productUrl={productUrl}
+						productPrice={product.data.price}
 						contact={inquiryContact}
+						note="Tanyakan produk, checkout via WhatsApp, atau beli melalui marketplace yang tersedia."
+						showMarketplacePlaceholders
+						showQuantity={stock !== 0}
+						maxQuantity={stock}
+						shopeeUrl={shopeeUrl}
+						tokopediaUrl={tokopediaUrl}
 					/>
 
 					{

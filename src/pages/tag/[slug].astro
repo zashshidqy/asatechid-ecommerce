@@ -15,6 +15,10 @@ const slug = decodeSlug(Astro.params.slug);
 const termsResult = await getTaxonomyTermsWithCacheHint(POST_TAG_TAXONOMY, {
 	includeCounts: true,
 });
+if (termsResult.error) {
+	console.error("Failed to load post tags:", termsResult.error);
+	return new Response("Tidak dapat memuat tag artikel.", { status: 500 });
+}
 const term = slug
 	? termsResult.data.find((item) => item.slug === slug)
 	: undefined;

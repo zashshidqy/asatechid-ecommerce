@@ -1,28 +1,14 @@
 ---
-import type { ImageValue } from "emdash";
-import { Image } from "emdash/ui";
-import CategoryIcon from "./CategoryIcon.astro";
-
 interface Props {
 	title: string;
 	href: string;
 	count?: number | null;
-	icon?: ImageValue | null;
 }
 
-const { title, href, count, icon = null } = Astro.props;
+const { title, href, count } = Astro.props;
 ---
 
 <a class="category-tile" href={href}>
-	<span class:list={["category-tile__media", { "category-tile__media--image": icon }]}>
-		{
-			icon ? (
-				<Image image={icon} width={64} height={64} />
-			) : (
-				<CategoryIcon category={`${title} ${href}`} />
-			)
-		}
-	</span>
 	<span class="category-tile__body">
 		<strong>{title}</strong>
 		{
@@ -37,7 +23,7 @@ const { title, href, count, icon = null } = Astro.props;
 <style>
 	.category-tile {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: var(--space-3);
 		height: 100%;
@@ -56,40 +42,6 @@ const { title, href, count, icon = null } = Astro.props;
 		box-shadow: var(--shadow-card-hover);
 		color: var(--color-ink);
 		transform: translateY(-2px);
-	}
-
-	.category-tile:hover .category-tile__media:not(.category-tile__media--image) {
-		background: var(--color-accent);
-		color: var(--color-accent-contrast);
-	}
-
-	.category-tile__media {
-		display: grid;
-		place-items: center;
-		width: 3.5rem;
-		height: 3.5rem;
-		padding: var(--space-2);
-		background: var(--color-accent-soft);
-		border-radius: var(--radius-md);
-		color: var(--color-accent-hover);
-		transition: background-color 160ms ease, color 160ms ease;
-	}
-
-	.category-tile__media--image {
-		overflow: hidden;
-		padding: 0;
-		background: var(--color-surface-muted);
-	}
-
-	.category-tile__media--image :global(picture),
-	.category-tile__media--image :global(img) {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-
-	.category-tile__media--image :global(img) {
-		object-fit: cover;
 	}
 
 	.category-tile__body {

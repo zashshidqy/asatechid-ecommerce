@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+	buildCheckoutMessage,
 	buildInquiryLinks,
 	buildInquiryMessage,
 	normalizeEmail,
@@ -65,10 +66,40 @@ test("valid values are normalized", () => {
 	assert.deepEqual(contact.issues, []);
 });
 
-test("the inquiry message includes the product title and URL", () => {
+test("builds the product question template with context", () => {
 	const message = buildInquiryMessage(CONTEXT);
-	assert.match(message, /Produk "Uji" & Demo/);
-	assert.match(message, /https:\/\/example\.com\/products\/produk-uji/);
+	assert.match(message, /^Selamat pagi\/siang\/sore, Admin\./);
+	assert.match(message, /Saya ingin bertanya terkait produk berikut/);
+	assert.match(message, /Nama Produk: Produk "Uji" & Demo/);
+	assert.match(message, /Tautan Produk: https:\/\/example\.com\/products\/produk-uji/);
+	assert.doesNotMatch(message, /IDENTITAS PELANGGAN/);
+});
+
+test("builds checkout template and calculates totals from quantity", () => {
+	const message = buildCheckoutMessage({
+		...CONTEXT,
+		productPrice: 1250000,
+		quantity: 3,
+		greeting: "Selamat sore",
+	});
+	assert.match(message, /^Selamat sore, Admin\./);
+	assert.match(message, /\*IDENTITAS PELANGGAN\*\nNama:\nAlamat:/);
+	assert.match(message, /Nama Produk: Produk "Uji" & Demo/);
+	assert.doesNotMatch(message, /Tautan Produk:/);
+	assert.match(message, /Quantity: 3/);
+	assert.match(message, /Harga Satuan: Rp 1\.250\.000/);
+	assert.match(message, /Subtotal: Rp 3\.750\.000/);
+	assert.match(message, /Total Quantity: 3/);
+	assert.match(message, /Total Harga: Rp 3\.750\.000/);
+});
+
+test("checkout defaults to quantity one and leaves unknown prices blank", () => {
+	assert.match(buildCheckoutMessage(CONTEXT), /Quantity: 1/);
+	assert.match(buildCheckoutMessage(CONTEXT), /Harga Satuan: Rp\n/);
+	assert.match(
+		buildCheckoutMessage({ ...CONTEXT, productPrice: Number.NaN, quantity: 2 }),
+		/Subtotal: Rp\n/,
+	);
 });
 
 test("builds a wa.me link with an encoded product message", () => {
@@ -83,6 +114,14 @@ test("builds a wa.me link with an encoded product message", () => {
 	assert.equal(url.origin, "https://wa.me");
 	assert.equal(url.pathname, "/6281234567890");
 	assert.equal(url.searchParams.get("text"), buildInquiryMessage(CONTEXT));
+
+	assert.ok(links.checkoutWhatsapp);
+	const checkoutUrl = new URL(links.checkoutWhatsapp);
+	assert.equal(checkoutUrl.pathname, "/6281234567890");
+	assert.equal(
+		checkoutUrl.searchParams.get("text"),
+		buildCheckoutMessage(CONTEXT),
+	);
 });
 
 test("builds a mailto link with subject and body", () => {
@@ -92,6 +131,7 @@ test("builds a mailto link with subject and body", () => {
 	);
 	assert.ok(links.email);
 	assert.equal(links.whatsapp, null);
+	assert.equal(links.checkoutWhatsapp, null);
 
 	const url = new URL(links.email);
 	assert.equal(url.protocol, "mailto:");
@@ -109,5 +149,6 @@ test("unconfigured contact produces no links", () => {
 		CONTEXT,
 	);
 	assert.equal(links.whatsapp, null);
+	assert.equal(links.checkoutWhatsapp, null);
 	assert.equal(links.email, null);
 });

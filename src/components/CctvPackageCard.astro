@@ -1,12 +1,18 @@
 ---
+import type { ImageValue } from "emdash";
+import { Image } from "emdash/ui";
+import InquiryCta from "./InquiryCta.astro";
+import type { InquiryContactResolution } from "../lib/inquiry/contact";
+
 interface Props {
 	name: string;
 	description: string;
 	price: number;
 	items: string[];
 	installationIncluded?: boolean;
-	image?: string;
-	imageAlt?: string;
+	image?: ImageValue | null;
+	productUrl: string;
+	contact: InquiryContactResolution;
 }
 
 const {
@@ -16,7 +22,8 @@ const {
 	items,
 	installationIncluded = false,
 	image,
-	imageAlt = `Foto ${name}`,
+	productUrl,
+	contact,
 } = Astro.props;
 const formattedPrice = new Intl.NumberFormat("id-ID", {
 	style: "currency",
@@ -32,7 +39,7 @@ const formattedPrice = new Intl.NumberFormat("id-ID", {
 	<div class="package-card__media">
 		{
 			image ? (
-				<img src={image} alt={imageAlt} width="800" height="600" loading="lazy" />
+				<Image image={image} alt={image.alt || `Foto ${name}`} />
 			) : (
 				<div class="package-card__placeholder" role="img" aria-label={`Placeholder foto untuk ${name}`}>
 					<svg viewBox="0 0 160 120" aria-hidden="true">
@@ -55,9 +62,17 @@ const formattedPrice = new Intl.NumberFormat("id-ID", {
 	<ul>
 		{items.map((item) => <li>{item}</li>)}
 	</ul>
-	<button class="btn btn--secondary package-card__action" type="button" disabled>
-		Hubungi kami belum tersedia
-	</button>
+	<div class="package-card__action">
+		<InquiryCta
+			productTitle={name}
+			productUrl={productUrl}
+			productPrice={price}
+			contact={contact}
+			heading="Tanya atau pesan paket ini"
+			headingLevel="h4"
+			note="Tanyakan detail paket atau mulai pemesanan melalui WhatsApp."
+		/>
+	</div>
 	<p class="package-card__note">
 		{
 			installationIncluded

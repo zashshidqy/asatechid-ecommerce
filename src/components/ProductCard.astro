@@ -106,6 +106,19 @@ const isOutOfStock = availability === "Tidak tersedia";
 		text-decoration: none;
 	}
 
+	.product-card__media-link:focus-visible,
+	.product-card__category:focus-visible,
+	.product-card__title a:focus-visible {
+		outline-offset: 1px;
+	}
+
+	.product-card__category,
+	.product-card__title a {
+		display: inline-flex;
+		min-height: 2.75rem;
+		align-items: center;
+	}
+
 	.product-card__media {
 		position: relative;
 		aspect-ratio: 1;

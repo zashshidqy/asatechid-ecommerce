@@ -7,6 +7,7 @@
  * broken link or a fake success state.
  */
 import Button from "./Button.astro";
+import QuantitySelector from "./QuantitySelector.astro";
 import {
 	buildInquiryLinks,
 	type InquiryContactResolution,
@@ -15,42 +16,113 @@ import {
 interface Props {
 	productTitle: string;
 	productUrl: string;
+	productPrice?: number | null;
 	contact: InquiryContactResolution;
+	heading?: string;
+	headingLevel?: "h2" | "h4";
+	note?: string;
+	shopeeUrl?: string | null;
+	tokopediaUrl?: string | null;
+	showMarketplacePlaceholders?: boolean;
+	showQuantity?: boolean;
+	maxQuantity?: number | null;
 }
 
-const { productTitle, productUrl, contact } = Astro.props;
-const links = buildInquiryLinks(contact, { productTitle, productUrl });
-const hasChannels = Boolean(links.whatsapp || links.email);
+const {
+	productTitle,
+	productUrl,
+	productPrice = null,
+	contact,
+	heading = "Tanya atau beli produk ini",
+	headingLevel: Heading = "h2",
+	note,
+	shopeeUrl = null,
+	tokopediaUrl = null,
+	showMarketplacePlaceholders = false,
+	showQuantity = false,
+	maxQuantity = null,
+} = Astro.props;
+const links = buildInquiryLinks(contact, {
+	productTitle,
+	productUrl,
+	productPrice,
+	quantity: 1,
+});
+const hasMarketplace = Boolean(shopeeUrl || tokopediaUrl);
+const showsMarketplace = hasMarketplace || showMarketplacePlaceholders;
+const hasChannels = Boolean(links.whatsapp || showsMarketplace);
+const description =
+	note ??
+	(links.whatsapp && hasMarketplace
+		? "Pesan via WhatsApp atau beli melalui marketplace yang tersedia."
+		: links.whatsapp
+			? "Tanyakan produk atau mulai pemesanan melalui WhatsApp."
+			: "Beli produk ini melalui marketplace yang tersedia.");
 ---
 
-<section class="inquiry-cta" aria-labelledby="inquiry-cta-heading">
-	<h2 id="inquiry-cta-heading" class="inquiry-cta__heading">
-		Tanya tentang produk ini
-	</h2>
+<section class="inquiry-cta">
+	<Heading class="inquiry-cta__heading">{heading}</Heading>
 
 	{
 		hasChannels ? (
 			<>
-				<p class="inquiry-cta__note">
-					Pilih kanal kontak yang tersedia. Pesan dibuka di aplikasi Anda;
-					situs ini tidak menyimpan isi pesan.
-				</p>
-				<div class="inquiry-cta__actions">
-					{links.whatsapp && (
+				<p class="inquiry-cta__note">{description}</p>
+				{showQuantity && links.whatsapp && (
+					<QuantitySelector max={maxQuantity} />
+				)}
+				{links.whatsapp && links.checkoutWhatsapp && (
+					<div class="inquiry-cta__actions">
 						<Button
 							href={links.whatsapp}
 							target="_blank"
 							rel="noopener noreferrer"
+							class="inquiry-whatsapp-link"
 						>
-							Chat WhatsApp
+							Tanya via WhatsApp
 						</Button>
-					)}
-					{links.email && (
-						<Button href={links.email} variant="secondary">
-							Kirim email
+						<Button
+							href={links.checkoutWhatsapp}
+							target="_blank"
+							rel="noopener noreferrer"
+							variant="secondary"
+							class="checkout-whatsapp-link"
+						>
+							Checkout via WhatsApp
 						</Button>
-					)}
-				</div>
+					</div>
+				)}
+				{showsMarketplace && (
+					<div class="inquiry-cta__marketplaces" aria-label="Pilihan marketplace">
+						<Button
+							href={shopeeUrl ?? undefined}
+							disabled={!shopeeUrl}
+							ariaLabel={!shopeeUrl ? "Shopee (tautan belum tersedia)" : undefined}
+							variant="secondary"
+							target={shopeeUrl ? "_blank" : undefined}
+							rel={shopeeUrl ? "noopener noreferrer sponsored" : undefined}
+						>
+							<svg class="marketplace-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+								<path d="M5 8h14l-1 12H6L5 8Z" />
+								<path d="M9 9V6a3 3 0 0 1 6 0v3" />
+							</svg>
+							Shopee
+						</Button>
+						<Button
+							href={tokopediaUrl ?? undefined}
+							disabled={!tokopediaUrl}
+							ariaLabel={!tokopediaUrl ? "Tokopedia (tautan belum tersedia)" : undefined}
+							variant="secondary"
+							target={tokopediaUrl ? "_blank" : undefined}
+							rel={tokopediaUrl ? "noopener noreferrer sponsored" : undefined}
+						>
+							<svg class="marketplace-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+								<path d="M4 10h16v10H4z" />
+								<path d="m3 10 2-5h14l2 5M8 14h3v6" />
+							</svg>
+							Tokopedia
+						</Button>
+					</div>
+				)}
 			</>
 		) : (
 			<>
@@ -95,9 +167,18 @@ const hasChannels = Boolean(links.whatsapp || links.email);
 		color: var(--color-muted);
 	}
 
-	.inquiry-cta__actions {
+	.inquiry-cta__actions,
+	.inquiry-cta__marketplaces {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-3);
+	}
+
+	.inquiry-cta__marketplaces :global(.btn) {
+		gap: var(--space-2);
+	}
+
+	.marketplace-icon {
+		flex: 0 0 auto;
 	}
 </style>

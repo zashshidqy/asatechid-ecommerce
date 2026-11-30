@@ -1,0 +1,94 @@
+---
+import { INQUIRY_EMAIL, INQUIRY_WHATSAPP_NUMBER } from "astro:env/server";
+import Base from "../layouts/Base.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Container from "../components/Container.astro";
+import EmptyState from "../components/EmptyState.astro";
+import { resolveInquiryContact } from "../lib/inquiry/contact";
+
+const contact = resolveInquiryContact({
+	INQUIRY_EMAIL,
+	INQUIRY_WHATSAPP_NUMBER,
+});
+---
+
+<Base
+	title="Kontak"
+	description="Hubungi ASATECHID melalui kanal kontak resmi yang tersedia."
+>
+	<Container>
+		<Breadcrumbs
+			items={[
+				{ label: "Beranda", href: "/" },
+				{ label: "Kontak" },
+			]}
+		/>
+
+		<section class="contact" aria-labelledby="contact-title">
+			<p class="eyebrow">Kontak resmi</p>
+			<h1 id="contact-title">Hubungi kami</h1>
+			<p>Pilih kanal yang tersedia. Situs ini tidak menyimpan isi pesan Anda.</p>
+
+			{
+				contact.email || contact.whatsappNumber ? (
+					<ul class="contact__list">
+						{contact.email && (
+							<li>
+								<strong>Email</strong>
+								<a href={`mailto:${contact.email}`}>{contact.email}</a>
+							</li>
+						)}
+						{contact.whatsappNumber && (
+							<li>
+								<strong>WhatsApp</strong>
+								<a
+									href={`https://wa.me/${contact.whatsappNumber}`}
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									Buka WhatsApp
+								</a>
+							</li>
+						)}
+					</ul>
+				) : (
+					<EmptyState
+						title="Kontak belum tersedia"
+						description="Kanal kontak resmi belum dikonfigurasi."
+					/>
+				)
+			}
+		</section>
+	</Container>
+</Base>
+
+<style>
+	.contact {
+		max-width: 42rem;
+		padding-block: var(--space-8) var(--space-12);
+	}
+
+	.contact__list {
+		display: grid;
+		gap: var(--space-4);
+		margin: var(--space-6) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.contact__list li {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-5);
+		background: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+	}
+
+	.contact__list a {
+		display: inline-flex;
+		min-height: 2.75rem;
+		align-items: center;
+		overflow-wrap: anywhere;
+	}
+</style>

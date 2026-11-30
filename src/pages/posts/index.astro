@@ -32,6 +32,10 @@ if (error) {
 const termsResult = await getTaxonomyTermsWithCacheHint(POST_CATEGORY_TAXONOMY, {
 	includeCounts: true,
 });
+if (termsResult.error) {
+	console.error("Failed to load post categories:", termsResult.error);
+	return new Response("Tidak dapat memuat kategori artikel.", { status: 500 });
+}
 
 if (Astro.cache?.enabled) {
 	Astro.cache.set(cacheHint);

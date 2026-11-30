@@ -27,10 +27,14 @@ export interface InquiryContactResolution {
 export interface InquiryContext {
 	productTitle: string;
 	productUrl: string;
+	productPrice?: number | null;
+	quantity?: number | null;
+	greeting?: string;
 }
 
 export interface InquiryLinks {
 	whatsapp: string | null;
+	checkoutWhatsapp: string | null;
 	email: string | null;
 }
 
@@ -99,7 +103,55 @@ export function resolveInquiryContact(env: InquiryEnv): InquiryContactResolution
 }
 
 export function buildInquiryMessage(context: InquiryContext): string {
-	return `Halo, saya ingin bertanya tentang produk "${context.productTitle}".\n${context.productUrl}`;
+	return `Selamat pagi/siang/sore, Admin.
+
+Saya ingin bertanya terkait produk berikut:
+
+Nama Produk: ${context.productTitle}
+Tautan Produk: ${context.productUrl}
+
+Mohon informasinya. Terima kasih.`;
+}
+
+export function buildCheckoutMessage(context: InquiryContext): string {
+	const hasPrice =
+		typeof context.productPrice === "number" &&
+		Number.isFinite(context.productPrice) &&
+		context.productPrice >= 0;
+	const quantity =
+		typeof context.quantity === "number" &&
+		Number.isInteger(context.quantity) &&
+		context.quantity >= 1
+			? context.quantity
+			: 1;
+	const formatter = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
+	const price = hasPrice ? formatter.format(context.productPrice as number) : "";
+	const subtotal = hasPrice
+		? formatter.format((context.productPrice as number) * quantity)
+		: "";
+	const greeting = context.greeting?.trim() || "Selamat pagi/siang/sore";
+
+	return `${greeting}, Admin.
+
+Saya ingin melakukan pemesanan produk dengan detail sebagai berikut:
+
+*IDENTITAS PELANGGAN*
+Nama:
+Alamat:
+
+*DETAIL PEMESANAN*
+Nama Produk: ${context.productTitle}
+Quantity: ${quantity}
+Harga Satuan: Rp${price ? ` ${price}` : ""}
+Subtotal: Rp${subtotal ? ` ${subtotal}` : ""}
+
+*RINGKASAN PEMESANAN*
+Total Quantity: ${quantity}
+Total Harga: Rp${subtotal ? ` ${subtotal}` : ""}
+
+Mohon konfirmasi ketersediaan produk serta informasi pembayaran dan pengiriman.
+
+Terima kasih.`;
 }
 
 /**
@@ -110,15 +162,22 @@ export function buildInquiryLinks(
 	contact: InquiryContactResolution,
 	context: InquiryContext,
 ): InquiryLinks {
-	const message = buildInquiryMessage(context);
+	const inquiryMessage = buildInquiryMessage(context);
+	const checkoutMessage = buildCheckoutMessage(context);
 	const subject = `Pertanyaan produk: ${context.productTitle}`;
+	const whatsappBase = contact.whatsappNumber
+		? `https://wa.me/${contact.whatsappNumber}?text=`
+		: null;
 
 	return {
-		whatsapp: contact.whatsappNumber
-			? `https://wa.me/${contact.whatsappNumber}?text=${encodeURIComponent(message)}`
+		whatsapp: whatsappBase
+			? `${whatsappBase}${encodeURIComponent(inquiryMessage)}`
+			: null,
+		checkoutWhatsapp: whatsappBase
+			? `${whatsappBase}${encodeURIComponent(checkoutMessage)}`
 			: null,
 		email: contact.email
-			? `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`
+			? `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(inquiryMessage)}`
 			: null,
 	};
 }

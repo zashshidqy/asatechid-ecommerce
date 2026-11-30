@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 /* Global reset + shell primitives. Token values live in tokens.css. */
 
 *,
@@ -135,6 +137,9 @@ textarea {
 	top: var(--space-3);
 	left: var(--space-3);
 	z-index: 100;
+	display: inline-flex;
+	min-height: 2.75rem;
+	align-items: center;
 	transform: translateY(-200%);
 	padding: var(--space-2) var(--space-4);
 	background: var(--color-ink);
@@ -500,6 +505,12 @@ textarea {
 }
 
 .breadcrumbs a {
+	display: inline-flex;
+	min-height: 2.75rem;
+	align-items: center;
+}
+
+.breadcrumbs a {
 	color: var(--color-ink-soft);
 }
 
@@ -712,6 +723,9 @@ textarea {
 }
 
 .section-head__link {
+	display: inline-flex;
+	min-height: 2.75rem;
+	align-items: center;
 	font-size: var(--text-sm);
 	font-weight: 600;
 	text-decoration: none;

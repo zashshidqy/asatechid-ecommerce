@@ -9,13 +9,16 @@ interface Props {
 }
 
 const { name, logo = null, href } = Astro.props;
+const logoWithoutStaleDimensions = logo
+	? { ...logo, width: undefined, height: undefined }
+	: null;
 const Tag = href ? "a" : "div";
 ---
 
 <Tag class="brand-tile" href={href}>
 	{
-		logo ? (
-			<span class="brand-tile__logo"><Image image={logo} /></span>
+		logoWithoutStaleDimensions ? (
+			<span class="brand-tile__logo"><Image image={logoWithoutStaleDimensions} alt={name} placeholder={false} /></span>
 		) : (
 			<span class="brand-tile__mark" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
 		)

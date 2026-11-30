@@ -150,10 +150,10 @@
 			]
 		},
 		{
-			"slug": "product_category_profiles",
-			"label": "Ikon Kategori Produk",
-			"labelSingular": "Ikon Kategori Produk",
-			"description": "Ikon kategori yang tampil di storefront. Isi slug taxonomy persis seperti slug pada Kategori Produk.",
+			"slug": "cctv_packages",
+			"label": "Paket CCTV",
+			"labelSingular": "Paket CCTV",
+			"description": "Paket penawaran CCTV yang tampil di beranda, termasuk foto, harga, isi paket, dan status jasa pasang.",
 			"routable": false,
 			"supports": [
 				"drafts",
@@ -163,35 +163,66 @@
 			"admin": {
 				"listColumns": [
 					"name",
-					"taxonomy_slug"
+					"price",
+					"display_order"
 				]
 			},
 			"fields": [
 				{
 					"slug": "name",
-					"label": "Nama kategori",
+					"label": "Nama paket",
 					"type": "string",
 					"required": true
 				},
 				{
-					"slug": "taxonomy_slug",
-					"label": "Slug Kategori Produk",
-					"type": "slug",
-					"required": true,
-					"unique": true,
-					"indexed": true
+					"slug": "description",
+					"label": "Deskripsi",
+					"type": "text",
+					"required": true
 				},
 				{
-					"slug": "icon",
-					"label": "Ikon atau gambar kategori",
-					"type": "image",
+					"slug": "featured_image",
+					"label": "Foto paket",
+					"type": "image"
+				},
+				{
+					"slug": "price",
+					"label": "Harga",
+					"type": "number",
+					"required": true,
 					"validation": {
-						"allowedMimeTypes": [
-							"image/avif",
-							"image/jpeg",
-							"image/png",
-							"image/webp"
+						"min": 0
+					}
+				},
+				{
+					"slug": "items",
+					"label": "Isi paket",
+					"type": "repeater",
+					"validation": {
+						"minItems": 1,
+						"maxItems": 20,
+						"subFields": [
+							{
+								"slug": "item",
+								"label": "Item",
+								"type": "string",
+								"required": true
+							}
 						]
+					}
+				},
+				{
+					"slug": "installation_included",
+					"label": "Termasuk jasa pasang",
+					"type": "boolean"
+				},
+				{
+					"slug": "display_order",
+					"label": "Urutan tampil",
+					"type": "number",
+					"required": true,
+					"validation": {
+						"min": 1
 					}
 				}
 			]
@@ -313,9 +344,27 @@
 					}
 				},
 				{
+					"slug": "stock",
+					"label": "Stok tersedia",
+					"type": "number",
+					"validation": {
+						"min": 0
+					}
+				},
+				{
 					"slug": "sku",
 					"label": "SKU",
 					"type": "string"
+				},
+				{
+					"slug": "shopee_url",
+					"label": "URL produk Shopee",
+					"type": "url"
+				},
+				{
+					"slug": "tokopedia_url",
+					"label": "URL produk Tokopedia",
+					"type": "url"
 				},
 				{
 					"slug": "featured",
@@ -480,6 +529,109 @@
 							"_key": "k0"
 						}
 					]
+				}
+			}
+		],
+		"cctv_packages": [
+			{
+				"id": "cctv-hikvision-analog-4",
+				"status": "published",
+				"data": {
+					"name": "Hikvision — 4 Kamera Analog 2 MP",
+					"description": "Cocok untuk rumahan, toko, ruko, kantor, atau pergudangan.",
+					"price": 5231000,
+					"items": [
+						{ "item": "DVR 4 channel" },
+						{ "item": "4 kamera Turbo HD 2 MP indoor/outdoor" },
+						{ "item": "PSU dan HDD 500 GB" },
+						{ "item": "Kabel coaxial 50 m, BNC, dan power" }
+					],
+					"installation_included": false,
+					"display_order": 1
+				}
+			},
+			{
+				"id": "cctv-hikvision-colorvu-4",
+				"status": "published",
+				"data": {
+					"name": "Hikvision ColorVu — 4 Kamera Audio Analog 5 MP",
+					"description": "Cocok untuk rumahan, toko, ruko, kantor, atau ruang malam berwarna.",
+					"price": 6540000,
+					"items": [
+						{ "item": "DVR 4 channel" },
+						{ "item": "4 kamera audio 5 MP indoor/outdoor" },
+						{ "item": "PSU dan HDD 500 GB" },
+						{ "item": "Kabel coaxial 50 m, BNC, dan power" }
+					],
+					"installation_included": false,
+					"display_order": 2
+				}
+			},
+			{
+				"id": "cctv-dahua-audio-6",
+				"status": "published",
+				"data": {
+					"name": "Dahua — 6 Kamera Audio Analog 5 MP",
+					"description": "Cocok untuk rumahan, toko, ruko, kantor, atau pergudangan.",
+					"price": 6500000,
+					"items": [
+						{ "item": "DVR HDCVI 8 channel" },
+						{ "item": "6 kamera audio 5 MP indoor/outdoor" },
+						{ "item": "PSU 8 channel dan HDD 500 GB" },
+						{ "item": "Kabel coaxial 50 m, BNC, dan power" }
+					],
+					"installation_included": false,
+					"display_order": 3
+				}
+			},
+			{
+				"id": "cctv-uniview-audio-4",
+				"status": "published",
+				"data": {
+					"name": "Uniview — 4 Kamera Audio Analog 2 MP",
+					"description": "Cocok untuk rumahan, toko, ruko, atau kantor.",
+					"price": 3800000,
+					"items": [
+						{ "item": "4 kamera audio 2 MP indoor/outdoor" },
+						{ "item": "PSU dan HDD 500 GB" },
+						{ "item": "Kabel coaxial 50 m, BNC, dan power" }
+					],
+					"installation_included": true,
+					"display_order": 4
+				}
+			},
+			{
+				"id": "cctv-hilook-analog-4",
+				"status": "published",
+				"data": {
+					"name": "HiLook — 4 Kamera Analog 2 MP",
+					"description": "Cocok untuk rumahan, toko, ruko, kantor, atau pergudangan.",
+					"price": 3100000,
+					"items": [
+						{ "item": "DVR 4 channel" },
+						{ "item": "4 kamera 2 MP 1080p indoor/outdoor" },
+						{ "item": "PSU dan HDD 500 GB" },
+						{ "item": "Kabel coaxial 50 m, BNC, dan power" }
+					],
+					"installation_included": false,
+					"display_order": 5
+				}
+			},
+			{
+				"id": "cctv-hikvision-ip-4",
+				"status": "published",
+				"data": {
+					"name": "Hikvision — 4 Kamera IP 2 MP",
+					"description": "Cocok untuk rumahan, toko, ruko, kantor, pergudangan, atau jaringan komputer.",
+					"price": 8623000,
+					"items": [
+						{ "item": "NVR 8 channel PoE" },
+						{ "item": "4 kamera IP 2 MP audio indoor/outdoor" },
+						{ "item": "HDD 500 GB" },
+						{ "item": "Kabel LAN Cat 6 sepanjang 50 m dan RJ45" }
+					],
+					"installation_included": false,
+					"display_order": 6
 				}
 			}
 		],

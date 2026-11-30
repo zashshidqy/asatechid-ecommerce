@@ -28,6 +28,10 @@ if (error) {
 const termsResult = await getTaxonomyTermsWithCacheHint("product_category", {
 	includeCounts: true,
 });
+if (termsResult.error) {
+	console.error("Failed to load product categories:", termsResult.error);
+	return new Response("Tidak dapat memuat kategori produk.", { status: 500 });
+}
 
 const brandsResult = await getEmDashCollection("brands", {
 	orderBy: { published_at: "desc" },

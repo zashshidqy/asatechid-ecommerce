@@ -1,5 +1,6 @@
 ---
 import { getEmDashCollection, getSiteSettings, getTaxonomyTermsWithCacheHint } from "emdash";
+import { INQUIRY_WHATSAPP_NUMBER } from "astro:env/server";
 import Base from "../layouts/Base.astro";
 import Container from "../components/Container.astro";
 import EmptyState from "../components/EmptyState.astro";
@@ -9,12 +10,10 @@ import CctvPackageCard from "../components/CctvPackageCard.astro";
 import ProductGrid from "../components/ProductGrid.astro";
 import PostGrid from "../components/PostGrid.astro";
 import SectionHead from "../components/SectionHead.astro";
+import { resolveInquiryContact } from "../lib/inquiry/contact";
 import { resolveStarterSiteIdentity } from "../utils/site-identity";
+import { resolveSiteOrigin } from "../utils/site-url";
 import { PRODUCT_CATEGORY_TAXONOMY } from "../utils/product";
-import {
-	mapCategoryIcons,
-	PRODUCT_CATEGORY_PROFILE_COLLECTION,
-} from "../utils/category-profile";
 
 const postsResult = await getEmDashCollection("posts", {
 	orderBy: { published_at: "desc" },
@@ -64,17 +63,6 @@ if (productCategories.error) {
 if (Astro.cache.enabled) Astro.cache.set(productCategories.cacheHint);
 const categories = productCategories.data;
 
-const categoryProfilesResult = await getEmDashCollection(
-	PRODUCT_CATEGORY_PROFILE_COLLECTION,
-	{ limit: 100 },
-);
-if (categoryProfilesResult.error) {
-	console.error("Failed to load category icons:", categoryProfilesResult.error);
-	return new Response("Tidak dapat memuat beranda.", { status: 500 });
-}
-if (Astro.cache.enabled) Astro.cache.set(categoryProfilesResult.cacheHint);
-const categoryIcons = mapCategoryIcons(categoryProfilesResult.entries);
-
 const brandsResult = await getEmDashCollection("brands", {
 	orderBy: { published_at: "desc" },
 	limit: 10,
@@ -86,86 +74,30 @@ if (brandsResult.error) {
 if (Astro.cache.enabled) Astro.cache.set(brandsResult.cacheHint);
 const brands = brandsResult.entries;
 
-// Data penawaran ditranskripsikan dari brosur pemilik pada 2026-11-12.
-// Hanya informasi yang terbaca jelas yang ditampilkan; kode model tidak ditebak.
-const cctvPackages = [
-	{
-		name: "Hikvision — 4 Kamera Analog 2 MP",
-		description: "Cocok untuk rumahan, toko, ruko, kantor, atau pergudangan.",
-		price: 5_231_000,
-		image: "/hikvision-analog-4-kamera.jpeg",
-		imageAlt: "Ilustrasi paket CCTV Hikvision analog",
-		items: [
-			"DVR 4 channel",
-			"4 kamera Turbo HD 2 MP indoor/outdoor",
-			"PSU dan HDD 500 GB",
-			"Kabel coaxial 50 m, BNC, dan power",
-		],
-	},
-	{
-		name: "Hikvision ColorVu — 4 Kamera Audio Analog 5 MP",
-		description: "Cocok untuk rumahan, toko, ruko, kantor, atau ruang malam berwarna.",
-		price: 6_540_000,
-		image: "/hikvision4cctv.jpeg",
-		imageAlt: "Ilustrasi paket CCTV Hikvision analog",
-		items: [
-			"DVR 4 channel",
-			"4 kamera audio 5 MP indoor/outdoor",
-			"PSU dan HDD 500 GB",
-			"Kabel coaxial 50 m, BNC, dan power",
-		],
-	},
-	{
-		name: "Dahua — 6 Kamera Audio Analog 5 MP",
-		description: "Cocok untuk rumahan, toko, ruko, kantor, atau pergudangan.",
-		price: 6_500_000,
-		items: [
-			"DVR HDCVI 8 channel",
-			"6 kamera audio 5 MP indoor/outdoor",
-			"PSU 8 channel dan HDD 500 GB",
-			"Kabel coaxial 50 m, BNC, dan power",
-		],
-	},
-	{
-		name: "Uniview — 4 Kamera Audio Analog 2 MP",
-		description: "Cocok untuk rumahan, toko, ruko, atau kantor.",
-		price: 3_800_000,
-		items: [
-			"4 kamera audio 2 MP indoor/outdoor",
-			"PSU dan HDD 500 GB",
-			"Kabel coaxial 50 m, BNC, dan power",
-		],
-		installationIncluded: true,
-	},
-	{
-		name: "HiLook — 4 Kamera Analog 2 MP",
-		description: "Cocok untuk rumahan, toko, ruko, kantor, atau pergudangan.",
-		price: 3_100_000,
-		image: "/hilookcctv.jpeg",
-		imageAlt: "Ilustrasi paket CCTV Hikvision analog",
-		items: [
-			"DVR 4 channel",
-			"4 kamera 2 MP 1080p indoor/outdoor",
-			"PSU dan HDD 500 GB",
-			"Kabel coaxial 50 m, BNC, dan power",
-		],
-	},
-	{
-		name: "Hikvision — 4 Kamera IP 2 MP",
-		description: "Cocok untuk rumahan, toko, ruko, kantor, pergudangan, atau jaringan komputer.",
-		price: 8_623_000,
-		items: [
-			"NVR 8 channel PoE",
-			"4 kamera IP 2 MP audio indoor/outdoor",
-			"HDD 500 GB",
-			"Kabel LAN Cat 6 sepanjang 50 m dan RJ45",
-		],
-	},
-];
-
-const { siteTitle, siteTagline } = resolveStarterSiteIdentity(
-	await getSiteSettings(),
+const cctvPackagesResult = await getEmDashCollection("cctv_packages", {
+	limit: 20,
+});
+if (cctvPackagesResult.error) {
+	console.error("Failed to load CCTV packages:", cctvPackagesResult.error);
+	return new Response("Tidak dapat memuat beranda.", { status: 500 });
+}
+if (Astro.cache.enabled) Astro.cache.set(cctvPackagesResult.cacheHint);
+const cctvPackages = cctvPackagesResult.entries.toSorted(
+	(a, b) => a.data.display_order - b.data.display_order,
 );
+
+const settings = await getSiteSettings();
+const { siteTitle, siteTagline } = resolveStarterSiteIdentity(settings);
+const siteOrigin = resolveSiteOrigin({
+	url: Astro.url,
+	settingsUrl: settings.url,
+	configUrl: Astro.locals.emdash?.config?.siteUrl,
+});
+const inquiryContact = resolveInquiryContact({ INQUIRY_WHATSAPP_NUMBER });
+if (inquiryContact.issues.length > 0) {
+	console.warn("Inquiry CTA configuration:", inquiryContact.issues.join(" "));
+}
+const packagesUrl = new URL("/#cctv-packages-title", siteOrigin).href;
 ---
 
 <Base title={siteTitle} description={siteTagline} mainClass="site-main--flush">
@@ -234,7 +166,6 @@ const { siteTitle, siteTagline } = resolveStarterSiteIdentity(
 								<CategoryTile
 									title={category.label}
 									count={category.count}
-									icon={categoryIcons.get(category.slug.toLowerCase())}
 									href={`/products/category/${category.slug}`}
 								/>
 							</li>
@@ -247,18 +178,36 @@ const { siteTitle, siteTagline } = resolveStarterSiteIdentity(
 
 	<section class="section section--subtle" aria-labelledby="cctv-packages-title">
 		<Container>
-			<SectionHead
+					<SectionHead
 				title="Paket pemasangan CCTV"
 				lead="Pilihan paket CCTV analog dan IP. Harga serta cakupan pemasangan wajib dikonfirmasi sesuai kondisi lapangan."
 				id="cctv-packages-title"
 			/>
-			<ul class="package-grid">
-				{cctvPackages.map((packageItem) => (
-					<li>
-						<CctvPackageCard {...packageItem} />
-					</li>
-				))}
-			</ul>
+			{
+				cctvPackages.length > 0 ? (
+					<ul class="package-grid">
+						{cctvPackages.map((packageItem) => (
+							<li>
+								<CctvPackageCard
+									name={packageItem.data.name}
+									description={packageItem.data.description}
+									price={packageItem.data.price}
+									items={packageItem.data.items.map(({ item }) => item)}
+									installationIncluded={packageItem.data.installation_included}
+									image={packageItem.data.featured_image}
+									productUrl={packagesUrl}
+									contact={inquiryContact}
+								/>
+							</li>
+						))}
+					</ul>
+				) : (
+					<EmptyState
+						title="Paket CCTV belum tersedia"
+						description="Paket akan muncul setelah dipublikasikan melalui CMS."
+					/>
+				)
+			}
 		</Container>
 	</section>
 

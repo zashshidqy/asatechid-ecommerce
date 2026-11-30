@@ -1,6 +1,6 @@
 # Strategi Pengujian
 
-Status: Phase 7, 2026-10-28.
+Status: Phase 10 P1 quality gate, 2026-11-25.
 
 Tujuan: memberi satu sumber perintah dan cakupan pengujian yang benar-benar
 dijalankan, serta mencatat apa yang **belum** diverifikasi.
@@ -38,13 +38,18 @@ lengkap.
 
 ## 3. Unit test saat ini
 
-`npm test` menjalankan 33 test:
+`npm test` menjalankan 39 test:
 
+- **2 test normalisasi Portable Text** (`src/lib/content/portable-text.test.ts`):
+  array blok legacy dan node malformed.
 - **21 test SEO Review** (`src/lib/seo-review/audit.test.ts`): ekstraksi
   Portable Text, heading, tautan, alt, canonical, robots, skor, gate.
-- **10 test inquiry** (`src/lib/inquiry/contact.test.ts`): nomor internasional,
+- **12 test inquiry** (`src/lib/inquiry/contact.test.ts`): nomor internasional,
   nomor lokal/terlalu pendek/terlalu panjang, email, konfigurasi kosong,
+  template pemesanan WhatsApp, quantity/subtotal/total, harga valid/kosong,
   encoding `wa.me`/`mailto:`.
+- **2 test marketplace** (`src/lib/marketplace/links.test.ts`): menerima URL
+  HTTPS domain resmi Shopee/Tokopedia dan menolak protokol/domain yang salah.
 - **2 test kontras** (`src/lib/design/contrast.test.ts`): pasangan warna teks
   memenuhi WCAG AA 4.5:1 dan focus indicator ≥ 3:1.
 
@@ -86,30 +91,31 @@ dengan 22 peringatan LiveSearch (dua input per halaman) dan 5 URL sitemap.
 
 ## 5. Pemeriksaan visual/responsif
 
-Dilakukan dengan Firefox headless (`firefox --headless --window-size=...`)
-pada:
+Audit P1 2026-11-24 memakai Chrome headless + CDP tanpa dependency baru pada
+lebar 375, 390, 768, 1024, 1280, dan 1440px. Route `/`, `/products`, `/posts`,
+dan `/about` menghasilkan `document.documentElement.scrollWidth ===
+window.innerWidth`; tidak ada overflow, ID duplikat, gambar tanpa `alt`, atau
+jumlah H1 yang salah. Screenshot tambahan diperiksa untuk beranda 390px,
+katalog 768px, detail produk 1440px, dan detail artikel 1024px.
 
-- 390×844 (mobile)
-- 768×1024 (tablet)
-- 1280×900 (desktop)
-
-Halaman: beranda, katalog, detail produk, daftar artikel, detail artikel,
-kategori/tag, dan footer. Tidak ditemukan overflow horizontal, teks terpotong,
-atau tombol keluar viewport pada screenshot. Ini bukan pengganti uji perangkat
-nyata.
+Audit sebelumnya memakai Firefox headless pada 390/768/1280px untuk beranda,
+katalog, detail produk, artikel, kategori/tag, dan footer. Kedua audit bukan
+pengganti uji perangkat nyata.
 
 ## 6. Aksesibilitas
 
 Sudah diperiksa:
 
 - Skip link ke `#main`, `lang="id"`, satu `h1`, urutan heading tanpa lompatan.
-- Fokus keyboard memakai `:focus-visible` outline 3px; target tombol minimal
-  2.75rem (44px).
+- Fokus keyboard memakai `:focus-visible` outline 3px; target kontrol utama
+  minimal 2.75rem (44px). P1 memperbesar skip link, breadcrumb, filter katalog,
+  aksi section, taxonomy, tautan kartu produk/artikel, dan navigasi footer.
+- Menu mobile ditutup dengan Escape dan fokus kembali ke trigger pada audit CDP.
 - `prefers-reduced-motion: reduce` mematikan smooth scroll/transisi.
 - Kontras token teks diuji otomatis; `--color-muted` digelapkan dari `#676d72`
   ke `#63696e` agar lulus 4.5:1 di atas `--color-surface-muted`.
-- Semua gambar harus punya `alt` (saat ini halaman demo tidak memuat gambar
-  nyata; placeholder berupa teks/CSS).
+- Semua gambar pada route audit punya `alt`; gambar paket statis punya dimensi
+  intrinsik, sedangkan media EmDash memakai rasio CSS tetap.
 - `target="_blank"` memakai `rel="noopener noreferrer"`.
 
 Keterbatasan:
@@ -118,8 +124,10 @@ Keterbatasan:
   pencarian (desktop & mobile) diberi `aria-label` oleh script klien. Tanpa
   JavaScript, pencarian memang tidak berfungsi. Ini tercatat sebagai warning
   di `audit:site`.
-- Belum ada uji screen reader formal (NVDA/JAWS/VoiceOver) atau uji keyboard
-  end-to-end di browser nyata pada fase ini.
+- Belum ada uji screen reader formal (NVDA/JAWS/VoiceOver) atau axe; dependency
+  tersebut tidak tersedia dan tidak ditambah hanya untuk audit ini.
+- Simulasi Tab CDP memeriksa urutan/focus style dan perilaku Escape, tetapi
+  bukan pengganti uji keyboard manual pada browser/perangkat nyata.
 - `style-src 'unsafe-inline'` masih diperlukan untuk scoped style Astro; ini
   bukan risiko script tetapi melemahkan perlindungan CSS injection.
 - Tidak ada automated axe/Lighthouse di CI.
@@ -132,6 +140,12 @@ Keterbatasan:
 - Bundle admin > 500 kB tetap memicu warning Vite; aset admin tidak dimuat di
   halaman publik.
 - Gambar memakai `Image` EmDash dengan layout constrained + responsive styles.
+  Audit P1 menemukan media produk/merek EmDash tidak selalu mengeluarkan atribut
+  HTML `width`/`height`; wrapper 1:1/4:3 dan CSS `aspect-ratio` tetap menyediakan
+  ruang stabil. Investigasi komponen EmDash diperlukan bila dimensi intrinsik
+  wajib hadir langsung pada elemen `<img>`.
+- Audit route memastikan seluruh gambar punya `alt`; lazy loading/srcset/LCP
+  aktual tetap perlu pengukuran Lighthouse atau browser performance trace.
 - Belum ada data Core Web Vitals lapangan; evaluasi setelah traffic tersedia.
 - Belum ada pengukuran TTFB di luar lokal.
 

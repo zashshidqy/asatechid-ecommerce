@@ -2,6 +2,155 @@
 
 Format ringkas per fase. Tanggal memakai ISO (YYYY-MM-DD).
 
+## 2026-11-25 — CTA tanya dan checkout WhatsApp
+
+### Changed
+- Semua detail produk dan kartu paket CCTV kini memiliki dua CTA terpisah: **Tanya via WhatsApp** dan **Checkout via WhatsApp**.
+- CTA tanya mengirim konteks nama + tautan produk. CTA checkout memakai template identitas, detail pemesanan, dan ringkasan yang diberikan pemilik.
+- Kedua CTA menyesuaikan sapaan saat diklik berdasarkan waktu `Asia/Jakarta`: pagi sebelum 11.00 WIB, siang sebelum 15.00 WIB, lalu sore. Checkout produk mengikuti quantity selector dan menghitung subtotal; paket memakai quantity awal 1. Harga tidak valid tetap kosong.
+
+### Verified
+- Typecheck, 39/39 unit test, build produksi, dan `git diff --check` lulus. Build tetap memiliki warning chunk admin EmDash >500 kB yang sudah dikenal.
+
+## 2026-11-25 — Paket CCTV dikelola lewat EmDash
+
+### Added
+- Collection non-routable `cctv_packages` dengan nama, deskripsi, foto, harga, isi paket, status jasa pasang, dan urutan tampil.
+- Enam paket dari data statis dimigrasikan menjadi konten terbit EmDash tanpa mengubah nama, harga, atau kelengkapan. Tiga foto yang sudah tersedia diunggah ke Media Library dan dipasang pada paket terkait; paket tanpa foto tetap memakai placeholder jujur.
+- Beranda membaca paket terbit dari CMS, mengurutkan berdasarkan `display_order`, serta menampilkan empty state bila belum ada paket.
+
+### Removed
+- Fitur ikon kategori produk dihapus seluruhnya: collection `product_category_profiles`, query profil, prop/media kategori, fallback SVG `CategoryIcon`, dan menu admin terkait.
+- Tile kategori kini hanya menampilkan nama, jumlah produk, dan panah.
+
+### Verified
+- Backup DB dibuat di `C:\Users\alfim\AppData\Local\Temp\opencode\asatech-data-before-cctv-cms.db` sebelum migrasi.
+- Seed validation, typecheck, 39/39 unit test, build, `git diff --check`, dan production site audit lulus; schema aktif berisi `cctv_packages` dan tidak lagi berisi `product_category_profiles`.
+- Chrome/CDP memverifikasi enam paket dalam urutan 1–6, tiga foto CMS + tiga placeholder, CTA WhatsApp aktif pada semua paket, delapan tile kategori tanpa media/ikon, dan tanpa overflow horizontal.
+
+## 2026-11-25 — Quantity selector minimalis
+
+### Added
+- `QuantitySelector.astro` reusable memakai Tailwind CSS dan ikon `@lucide/astro`: pill 164×64px, radius 9999px, latar `#F5F5F5`, label 16px, nilai 20px, serta tombol 48px dengan hover/active 150ms.
+- Field CMS opsional `products.stock` (angka ≥ 0) menjadi batas maksimum quantity tanpa mengarang stok produk. Schema diterapkan dengan `--no-content`; backup DB dibuat di temp sebelum perubahan.
+- Interaksi vanilla JavaScript mendukung tombol minus/plus, minimum 1, maksimum stok bila tersedia, status disabled, dan keyboard native button.
+
+### Changed
+- CTA detail produk memakai quantity selector baru; paket CCTV tetap tanpa selector. Quantity masih mengisi template WhatsApp dan menghitung subtotal/total.
+- Tailwind CSS 4 terintegrasi lewat plugin Vite resmi; ikon memakai paket resmi `@lucide/astro` setelah paket lama `lucide-astro` terdeteksi deprecated dan langsung dihapus.
+
+### Verified
+- Seed validation, typecheck, 39/39 unit test, build produksi, `git diff --check`, dan production site audit lulus.
+- Chrome/CDP memverifikasi ukuran 164×64px, radius 9999px, latar `rgb(245, 245, 245)`, jarak label 12px, nilai awal/minimum 1, alur 1 → 3 → 2, tombol plus nonaktif pada maksimum 2, serta pesan WhatsApp tetap menghitung quantity 3 menjadi total Rp 600.000.
+
+## 2026-11-25 — Template pemesanan WhatsApp
+
+### Changed
+- Pesan WhatsApp memakai template pemesanan pelanggan dengan bagian identitas, detail produk, quantity, harga, subtotal, ringkasan, serta permintaan konfirmasi pembayaran/pengiriman.
+- Detail produk satuan memiliki input quantity minimal 1. Saat WhatsApp diklik, quantity, subtotal, total quantity, dan total harga dihitung dari harga produk dan dimasukkan ke pesan.
+- Sapaan dipilih saat klik berdasarkan waktu `Asia/Jakarta`: pagi sebelum 11.00 WIB, siang sebelum 15.00 WIB, lalu sore.
+- Nama, tautan, dan harga satuan produk diisi otomatis. Paket CCTV tetap CTA sederhana tanpa input quantity; harga invalid tidak menghasilkan total karangan.
+
+### Verified
+- Typecheck, 39/39 unit test, build produksi, dan `git diff --check` lulus.
+- Production site audit PASS dengan 16 warning LiveSearch yang sudah dikenal.
+- Audit Chrome/CDP mengubah quantity 2 lalu 3 pada CTA yang sama: sapaan WIB terisi, klik berulang tetap memperbarui pesan, dan harga Rp 200.000 menghasilkan subtotal/total Rp 600.000 untuk quantity 3.
+
+## 2026-11-24 — Placeholder button marketplace produk
+
+### Changed
+- Detail produk satuan selalu menampilkan button ikon Shopee dan Tokopedia di bawah WhatsApp. Button tetap nonaktif dan berlabel aksesibel saat URL belum diisi; otomatis menjadi tautan saat URL CMS valid tersedia.
+- Paket CCTV tidak memakai placeholder marketplace.
+
+### Verified
+- Typecheck, 37/37 unit test, dan `git diff --check` lulus.
+
+## 2026-11-24 — Teks pembelian dibatasi ke produk satuan
+
+### Changed
+- Detail produk satuan menampilkan heading “Tanya atau beli produk ini” dan teks “Pesan via WhatsApp atau beli melalui marketplace yang tersedia.”
+- Kartu paket CCTV memakai teks khusus “Pesan paket ini melalui WhatsApp.” tanpa menyebut marketplace.
+
+### Verified
+- Typecheck, 37/37 unit test, dan `git diff --check` lulus.
+
+## 2026-11-24 — Marketplace dipindahkan di bawah WhatsApp
+
+### Changed
+- CTA detail produk memakai baris WhatsApp utama; Shopee/Tokopedia tampil pada baris terpisah di bawahnya dengan ikon toko SVG dan nama marketplace.
+- Baris marketplace tetap disembunyikan bila produk belum memiliki URL marketplace valid.
+
+### Verified
+- Typecheck, 37/37 unit test, dan `git diff --check` lulus.
+
+## 2026-11-24 — Teks CTA produk disederhanakan
+
+### Changed
+- Keterangan teknis CTA diganti teks berorientasi tindakan dan menyesuaikan kanal yang tersedia: WhatsApp, marketplace, atau keduanya.
+
+### Verified
+- Typecheck, 37/37 unit test, dan `git diff --check` lulus.
+
+## 2026-11-24 — Email dipindahkan dari produk ke footer
+
+### Changed
+- CTA detail produk dan paket CCTV tidak lagi menampilkan email; pembelian/inquiry produk memakai WhatsApp dan marketplace yang tersedia.
+- Footer menampilkan alamat email tervalidasi dari `INQUIRY_EMAIL` sebagai tautan `mailto:`. Nilai tetap berasal dari environment, bukan source.
+- Halaman `/contact` menampilkan email dan WhatsApp resmi dari environment dengan empty state aman bila keduanya tidak tersedia.
+
+### Verified
+- Typecheck, 37/37 unit test, build, production site audit, dan `git diff --check` lulus.
+- HTML detail produk tidak memiliki button “Kirim email” dan CTA WhatsApp tetap tersedia. Beranda juga tidak lagi menampilkan email pada kartu paket.
+- `/contact` mengembalikan 200 serta menampilkan email dan WhatsApp resmi; production site audit tetap PASS.
+
+## 2026-11-24 — Pembelian WhatsApp dan marketplace per produk
+
+### Added
+- Produk memiliki field CMS opsional `shopee_url` dan `tokopedia_url`; button hanya tampil pada detail produk bila URL per produk tersedia dan valid.
+- URL marketplace dibatasi ke HTTPS dan domain resmi Shopee/Tokopedia. Tautan eksternal memakai `noopener noreferrer sponsored`.
+- Pesan WhatsApp tetap dibentuk dari produk yang sedang dipilih: nama produk dan URL canonical detail produk.
+
+### Verified
+- Seed schema valid dan diterapkan ke database lokal dengan `--no-content --on-conflict update`; dua field dibuat tanpa mengganti konten produk, setelah backup lokal di temp.
+- `npx emdash doctor`, typecheck, 37/37 unit test, build, production site audit, dan `git diff --check` lulus.
+- HTML produksi memuat pesan WhatsApp dengan nama + URL produk terpilih; button marketplace tetap tersembunyi saat URL produk belum diisi.
+
+## 2026-11-24 — P1 quality gate responsif dan aksesibilitas
+
+### Fixed
+- Target sentuh skip link, breadcrumb, filter katalog, aksi section, taxonomy, tautan kartu produk/artikel, dan navigasi footer dinaikkan ke minimum 44px.
+- Focus offset tautan kartu produk diperjelas tanpa menambah JavaScript atau dependency.
+
+### Verified
+- Chrome headless/CDP pada 375, 390, 768, 1024, 1280, dan 1440px untuk `/`, `/products`, `/posts`, dan `/about`: tanpa overflow horizontal, ID duplikat, gambar tanpa alt, atau H1 invalid.
+- Escape menutup menu mobile dan mengembalikan fokus ke trigger; screenshot beranda, katalog, detail produk, dan detail artikel diperiksa.
+- `npm run typecheck`, 35 unit test, build produksi, `npm audit`, `git diff --check`, dan `audit:site --production` lulus. Warning LiveSearch server-side label dan bundle admin >500 kB tetap dikenal.
+
+### Limitations
+- Axe/screen reader formal belum tersedia. Media produk/merek EmDash memakai rasio CSS stabil tetapi sebagian elemen `<img>` tidak memiliki atribut HTML width/height; srcset/lazy/LCP aktual masih perlu trace performa.
+
+## 2026-11-24 — P0 aman: kontak, CTA, error handling, dependency
+
+### Added
+- Environment lokal terabaikan Git berisi kontak resmi: WhatsApp internasional dan email marketing; nilai kontak tidak dimasukkan ke source atau dokumentasi publik.
+- CTA paket CCTV memakai resolver inquiry yang sama dengan detail produk, termasuk judul paket dan URL section beranda.
+
+### Fixed
+- Route katalog, merek, kategori produk, artikel, kategori artikel, dan tag kini mengembalikan error 500 saat query taxonomy gagal, bukan menyamarkannya sebagai 404 atau daftar kosong.
+- Alt gambar paket Hikvision ColorVu dan HiLook diperbaiki agar merek/konteks tidak keliru.
+- `InquiryCta` mendukung heading kontekstual tanpa ID duplikat saat dirender pada enam kartu paket.
+
+### Security
+- `npm audit fix` memperbarui Astro ke 7.4.13, `@astrojs/node` ke 11.1.14, Hono ke 4.13.21, dan `@hono/node-server` ke 2.1.11 melalui lockfile; `npm audit` kembali 0 vulnerability.
+
+### Verified
+- `npm run typecheck` lulus.
+- `npm test` → 35/35 lulus.
+- `npm run build` sukses; warning chunk admin >500 kB tetap ada.
+- `npm run audit:site -- --base http://localhost:4331 --production` → PASS.
+- Build produksi dengan env kontak merender tautan WhatsApp dan email tervalidasi pada paket CCTV; nilai kontak tetap hanya di environment.
+- `npm run check:launch:staging`: encryption key dan dua kanal inquiry PASS; blocker tersisa domain dan `data.db` tracked.
+
 ## 2026-11-21 — Merek menggantikan kategori populer
 
 ### Changed

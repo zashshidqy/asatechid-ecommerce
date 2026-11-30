@@ -1,5 +1,6 @@
 import node from "@astrojs/node";
 import react from "@astrojs/react";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField, memoryCache } from "astro/config";
 import emdash, { local } from "emdash/astro";
 import { sqlite } from "emdash/db";
@@ -37,6 +38,7 @@ export default defineConfig({
 	// (`script-src 'self' 'nonce-…'`). Nonaktifkan inlining agar script
 	// diemisi sebagai modul eksternal `/_astro/*.js` (ADR-034).
 	vite: {
+		plugins: [tailwindcss()],
 		build: {
 			assetsInlineLimit: 0,
 		},

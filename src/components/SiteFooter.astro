@@ -4,9 +4,10 @@ import Logo from "./Logo.astro";
 interface Props {
 	siteTitle: string;
 	siteTagline?: string;
+	contactEmail?: string | null;
 }
 
-const { siteTitle, siteTagline } = Astro.props;
+const { siteTitle, siteTagline, contactEmail = null } = Astro.props;
 const year = new Date().getFullYear();
 ---
 
@@ -27,7 +28,9 @@ const year = new Date().getFullYear();
 				<h2 class="site-footer__heading">ASATECH</h2>
 				<ul>
 					<li><a href="/about">Tentang kami</a></li>
+					<li><a href="/contact">Kontak</a></li>
 					<li><a href="/">Beranda</a></li>
+					{contactEmail && <li><a href={`mailto:${contactEmail}`}>{contactEmail}</a></li>}
 				</ul>
 			</nav>
 
@@ -131,6 +134,9 @@ const year = new Date().getFullYear();
 	}
 
 	.site-footer__nav a {
+		display: inline-flex;
+		min-height: 2.75rem;
+		align-items: center;
 		color: rgb(255 255 255 / 0.76);
 		text-decoration: none;
 	}

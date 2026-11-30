@@ -2,8 +2,10 @@
 import { getSiteSettingsWithCacheHint } from "emdash";
 import { EmDashHead, EmDashBodyStart, EmDashBodyEnd } from "emdash/ui";
 import { createPublicPageContext } from "emdash/page";
+import { INQUIRY_EMAIL } from "astro:env/server";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import { normalizeEmail } from "../lib/inquiry/contact";
 import { resolveStarterSiteIdentity } from "../utils/site-identity";
 import { absoluteSiteUrl, resolveSiteOrigin } from "../utils/site-url";
 import "../styles/tokens.css";
@@ -51,6 +53,7 @@ const { data: settings, cacheHint } = await getSiteSettingsWithCacheHint();
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
 const { siteTitle, siteTagline } = resolveStarterSiteIdentity(settings);
+const contactEmail = normalizeEmail(INQUIRY_EMAIL);
 
 const siteOrigin = resolveSiteOrigin({
 	url: Astro.url,
@@ -124,6 +127,7 @@ const pageCtx = createPublicPageContext({
 		<SiteFooter
 			siteTitle={siteTitle}
 			siteTagline={siteTagline}
+			contactEmail={contactEmail}
 		/>
 
 		<EmDashBodyEnd page={pageCtx} />

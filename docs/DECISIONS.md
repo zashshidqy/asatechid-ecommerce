@@ -1,5 +1,55 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-045 — Pisahkan CTA tanya dan checkout WhatsApp
+
+**Status:** diterima (Phase 10, 2026-11-25)
+
+**Konteks:** Pemilik meminta semua produk dan paket memiliki CTA WhatsApp terpisah untuk pertanyaan dan checkout, serta memberikan format pesan checkout.
+
+**Keputusan:** `InquiryCta` merender **Tanya via WhatsApp** dengan konteks nama/URL dan **Checkout via WhatsApp** dengan identitas pelanggan, detail produk, quantity, harga, subtotal, dan ringkasan. Kedua CTA memilih sapaan pagi/siang/sore berdasarkan waktu `Asia/Jakarta` saat diklik. Produk mengikuti quantity selector; paket memakai quantity 1. Harga tidak valid dibiarkan kosong.
+
+**Konsekuensi:** Istilah checkout hanya memulai percakapan pemesanan eksternal. Situs tetap tidak memiliki cart, order persistence, payment, shipping calculation, atau klaim transaksi berhasil.
+
+## ADR-044 — Paket CCTV menjadi collection dan ikon kategori dihapus
+
+**Status:** diterima (Phase 10, 2026-11-25)
+
+**Konteks:** Pemilik ingin mengunggah foto paket CCTV melalui EmDash dan meminta fitur ikon kategori produk dihapus. Paket sebelumnya berupa array statis di beranda; ikon kategori memakai collection pendamping karena taxonomy tidak mendukung image field.
+
+**Keputusan:** Buat collection non-routable `cctv_packages` dengan draft/revision, image, harga, repeater isi paket, status jasa pasang, dan urutan tampil. Migrasikan enam paket pemilik sebagai entri terbit serta unggah tiga foto lokal yang tersedia ke Media Library. Hapus collection `product_category_profiles`, utilitas pemetaan, komponen fallback SVG, dan seluruh media pada tile kategori.
+
+**Konsekuensi:** Foto, harga, isi, publikasi, dan urutan paket dapat dikelola lewat admin tanpa deploy. Paket tanpa foto tetap memakai placeholder. Kategori produk tetap ada sebagai taxonomy/filter, tetapi tile dan admin tidak lagi memiliki ikon.
+
+## ADR-043 — Quantity selector memakai stok opsional CMS
+
+**Status:** diterima (Phase 10, 2026-11-25)
+
+**Konteks:** Desain quantity selector meminta Tailwind CSS, ikon Lucide, dan maksimum berdasarkan stok. Proyek belum memakai Tailwind/Lucide dan model produk hanya memiliki status ketersediaan tanpa angka stok.
+
+**Keputusan:** Integrasikan Tailwind CSS melalui plugin Vite resmi dan gunakan paket aktif `@lucide/astro` (bukan `lucide-astro` yang deprecated). Tambahkan field EmDash opsional `products.stock` berupa bilangan ≥ 0. Selector reusable menerima `max`; nilai kosong tidak diberi batas karangan, nilai 0 menyembunyikan selector, dan nilai ≥ 1 membatasi tombol plus. Data produk tidak diisi otomatis.
+
+**Konsekuensi:** Admin harus mengisi stok aktual agar batas maksimum aktif. CSS bundle kini melewati pipeline Tailwind, tetapi komponen tetap server-rendered dan interaksinya memakai JavaScript kecil tanpa framework klien.
+
+## ADR-042 — Quantity produk dihitung sebelum membuka WhatsApp
+
+**Status:** diterima (Phase 10, 2026-11-25)
+
+**Konteks:** Pemilik meminta sapaan sesuai waktu WIB serta subtotal dan total berdasarkan quantity pada CTA produk satuan. Paket CCTV harus tetap memakai CTA sederhana.
+
+**Keputusan:** Detail produk satuan menampilkan input bilangan minimal 1. Saat tautan WhatsApp diklik, script klien memilih sapaan dari zona `Asia/Jakarta`, membaca harga valid yang sudah dibentuk server, lalu memperbarui quantity, subtotal, total quantity, dan total harga pada pesan. Klik berulang menghitung ulang dari harga satuan, bukan dari total sebelumnya. Paket CCTV tidak menerima input quantity. Harga invalid tetap menghasilkan nilai total kosong agar sistem tidak mengarang harga.
+
+**Konsekuensi:** Perhitungan hanya menyiapkan teks untuk WhatsApp; situs tidak membuat cart, order, pembayaran, atau klaim transaksi berhasil. JavaScript diperlukan untuk sapaan waktu nyata dan quantity selain nilai template awal.
+
+## ADR-041 — Kontak resmi mengaktifkan inquiry produk dan paket CCTV
+
+**Status:** diterima (Phase 10, 2026-11-24)
+
+**Konteks:** Pemilik memberikan nomor WhatsApp lokal dan email marketing resmi. Validator inquiry mensyaratkan format internasional. Paket CCTV sebelumnya selalu menampilkan tombol nonaktif meski kanal inquiry tersedia.
+
+**Keputusan:** Nomor dikonfirmasi menjadi format internasional `+62` dan disimpan bersama email hanya melalui `INQUIRY_WHATSAPP_NUMBER`/`INQUIRY_EMAIL` pada environment yang diabaikan Git. Detail produk dan kartu paket memakai `resolveInquiryContact()` serta `InquiryCta` yang sama. Pesan paket memuat nama paket dan URL section paket di beranda; tidak ada form, penyimpanan lead, atau klaim transaksi berhasil.
+
+**Konsekuensi:** CTA WhatsApp/email aktif saat env tersedia dan tetap nonaktif aman saat env hilang/tidak valid. Environment production tetap harus diisi terpisah; `.env` lokal tidak ikut deploy. Nomor/email tidak di-hard-code ke source.
+
 ## ADR-040 — Footer mengikuti pola storefront tanpa menyalin data pihak lain
 
 **Status:** diterima (Phase 10, 2026-11-21)
@@ -54,7 +104,7 @@
 
 ## ADR-036 — Metadata ikon kategori memakai collection pendamping
 
-**Status:** diterima (Phase 2)
+**Status:** digantikan ADR-044 pada 2026-11-25; fitur dihapus atas permintaan pemilik (Phase 2)
 
 **Konteks:** Term taxonomy EmDash 1.3 mendukung label, slug, parent, dan deskripsi, tetapi tidak menyediakan custom image field. Admin harus dapat mengunggah ikon kategori lewat Media Library tanpa mengganti route canonical atau taxonomy produk.
 
