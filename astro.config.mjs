@@ -4,7 +4,7 @@ import vercel from "@astrojs/vercel";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField, memoryCache, sessionDrivers } from "astro/config";
 import emdash, { local, s3 } from "emdash/astro";
-import { libsql, sqlite } from "emdash/db";
+import { postgres, sqlite } from "emdash/db";
 
 const isVercel = process.env.VERCEL === "1";
 
@@ -16,8 +16,7 @@ function requireVercelEnv(name) {
 
 const vercelEnv = isVercel
 	? {
-			tursoUrl: requireVercelEnv("TURSO_DATABASE_URL"),
-			tursoToken: requireVercelEnv("TURSO_AUTH_TOKEN"),
+			databaseUrl: requireVercelEnv("DATABASE_URL"),
 			redisUrl: requireVercelEnv("REDIS_URL"),
 		}
 	: undefined;
@@ -53,6 +52,10 @@ export default defineConfig({
 				cache: {
 					provider: memoryCache(),
 				},
+				// Simpan cache + session filesystem di dalam proyek (bukan
+				// node_modules) agar session admin tidak hilang saat `npm ci`
+				// di cPanel menghapus node_modules. Direktori ini di-gitignore.
+				cacheDir: "./.astro",
 			}),
 	...(vercelEnv
 		? {
@@ -93,10 +96,10 @@ export default defineConfig({
 		react(),
 		emdash({
 			database: vercelEnv
-				? libsql({
-						url: vercelEnv.tursoUrl,
-						authToken: vercelEnv.tursoToken,
-						migrationAuthTokenEnv: "TURSO_AUTH_TOKEN",
+				? postgres({
+						connectionString: vercelEnv.databaseUrl,
+						migrationConnectionStringEnv: "DATABASE_URL",
+						pool: { max: 5 },
 					})
 				: sqlite({ url: "file:./data.db" }),
 			storage: isVercel

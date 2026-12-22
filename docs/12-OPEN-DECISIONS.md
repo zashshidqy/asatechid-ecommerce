@@ -14,7 +14,7 @@ nilai untuk mengisi kolom yang kosong.
 | 4 | Produk, SKU, harga, stok, kategori, merek | Belum ada | Hanya produk DEMO; harga/stok tidak ditampilkan | Katalog produksi |
 | 5 | Brand guideline (warna/font/logo) | Belum ada | Token provisional di `src/styles/tokens.css` | Identitas visual final |
 | 6 | Foto/aset produk | Belum ada | Placeholder “Gambar belum tersedia” | Halaman produk final |
-| 7 | Target deployment | Vercel dipilih sebagai target pertama; belum deploy | Lokal tetap Node/SQLite; production memakai Vercel + Turso + R2 + Redis | Credential, migrasi, verifikasi persistence |
+| 7 | Target deployment | Vercel + Neon PostgreSQL dipilih; belum deploy | Lokal tetap Node/SQLite; production memakai Vercel + Neon + R2 + Redis | Credential, migrasi, verifikasi persistence |
 | 8 | Provider pembayaran | Belum ada | Tidak ada checkout/pembayaran | Phase 11 |
 | 9 | Ongkir, pajak, retur | Belum ada | Tidak ada klaim kebijakan | Phase 11, halaman kebijakan |
 | 10 | Halaman legal (privasi, syarat, retur) | Belum ada | Tidak ada form/lead; belum ada halaman legal final | Publikasi produksi |

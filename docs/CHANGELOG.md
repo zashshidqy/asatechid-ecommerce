@@ -2,12 +2,55 @@
 
 Format ringkas per fase. Tanggal memakai ISO (YYYY-MM-DD).
 
+## 2026-12-22 - Panduan upload cPanel & status domain
+
+### Added
+- `docs/13-CPANEL-UPLOAD.md`: panduan operasional upload/deploy cPanel DomaiNesia (isi zip, perintah build paket, extract, Create Application, env, NPM Install, permission, DNS/SSL, setup admin, migrasi konten, verifikasi, troubleshooting, deploy ulang, checklist).
+- `docs/README.md`: mendaftarkan dokumen 13.
+
+### Verified
+- Domain `securesystem.id`: `clientHold` sudah dicabut; A record `36.50.77.147`, NS `ns1/ns2.domainesia.net`, HTTPS aktif. Halaman masih placeholder DomaiNesia (aplikasi Node belum melayani domain). `npm run verify:deploy -- https://securesystem.id`: 4/13 PASS — DNS, NS, HTTPS, dan `/` 200 lulus; header keamanan, sitemap, robots, dan rute admin belum (404) karena belum lewat Passenger.
+
+## 2026-12-12 — Dukungan deployment cPanel (Node.js App / Passenger)
+
+### Added
+- `app.js` sebagai entry point Passenger yang mengimpor `dist/server/entry.mjs`; cPanel mengisi `PORT`, sedangkan `HOST` diarahkan ke `127.0.0.1`.
+- Paket upload siap cPanel di `deploy/` (di-ignore Git): `asatech-cpanel.zip` (dist final + `data.db` kosong ter-migrasi + `uploads/`), `README-cpanel.txt` (langkah cPanel/DomaiNesia), dan `env-cpanel.txt` (nilai environment termasuk kunci enkripsi baru).
+- `scripts/verify-deploy.mjs` + `npm run verify:deploy`: pemeriksaan DNS, sertifikat HTTPS, header keamanan, `sitemap.xml`, `robots.txt`, redirect admin, dan halaman setup admin; exit code 1 bila ada kegagalan.
+- Bagian 14.4 di `docs/10-DEPLOYMENT.md`: nilai final deployment `securesystem.id` dan cara memakai skrip verifikasi.
+- Bagian 14 di `docs/10-DEPLOYMENT.md`: prasyarat (Node >= 22.23.4, Setup Node.js App, HTTPS), alur build/install, environment, migrasi database kosong, migrasi konten lewat `emdash site export/import`, dan daftar kesalahan umum.
+
+### Changed
+- Untuk deployment non-Vercel, `cacheDir` diarahkan ke `./.astro` sehingga session filesystem tidak tersimpan di `node_modules` dan tidak hilang saat `npm ci`.
+- `.env.example` menambahkan catatan `NODE_ENV`/`HOST` untuk cPanel.
+
+### Preserved
+- Konfigurasi Vercel (`VERCEL=1`) tidak berubah. cPanel memakai jalur Node yang sudah ada: adapter Node, SQLite `data.db`, media `uploads/`.
+
+### Verified
+- `npm run typecheck` dan `npm run build` dijalankan ulang setelah perubahan konfigurasi (lihat laporan sesi). Deployment cPanel aktual belum diuji karena akses server belum tersedia.
+
+## 2026-12-12 — Perbaikan visibilitas konten Hero Section
+
+### Fixed
+- Konten hero (badge, headline, subheadline, CTA) tidak tampil karena aturan tipografi menetapkan `opacity: 0` tanpa state pemulih. Semua elemen kini terlihat secara default sehingga tetap terbaca meski JavaScript gagal.
+- Animasi masuk dipindahkan ke CSS (`@keyframes hero-fade-up`) yang dipicu kelas `hero-slide--active`, menghapus ketergantungan pada timing kelas `hero-slide--entering`/`hero-slide--exiting` di JavaScript.
+- Menambahkan latar gradien pada `.hero-slide` sebagai fallback ketika slide belum memiliki `background_image`, sehingga teks tetap kontras.
+- `prefers-reduced-motion: reduce` tetap mematikan animasi dan menampilkan konten langsung.
+- Gambar latar hero memakai `sizes="100vw"` dan `quality={85}` agar browser memilih kandidat `srcset` terbesar untuk area full-bleed, bukan versi 736px.
+
+### Verified
+- `npm run typecheck` 0 error (72 file), `npm run build` lulus, dan CSS hasil build tidak lagi memuat `opacity: 0` pada elemen konten hero.
+
 ## 2026-11-30 — Persiapan deployment Vercel
 
 ### Added
-- Konfigurasi bersyarat `VERCEL=1`: adapter Vercel, Turso/libSQL untuk database, Cloudflare R2 melalui S3 untuk media, dan Redis untuk session Astro.
+- Konfigurasi bersyarat `VERCEL=1`: adapter Vercel, Neon PostgreSQL untuk database, Cloudflare R2 melalui S3 untuk media, dan Redis untuk session Astro.
 - Validasi fail-fast untuk seluruh credential production serta template `.env.example` tanpa secret.
 - Panduan migrasi resmi `emdash site export/import`, migrasi schema, Preview, dan pemeriksaan persistence.
+
+### Changed
+- Target database Vercel diganti dari Turso/libSQL ke Neon PostgreSQL atas pilihan pemilik; dependency libSQL production diganti driver `pg` dan pool dibatasi lima koneksi per instance.
 
 ### Preserved
 - Development lokal tetap memakai adapter Node, `data.db`, `uploads/`, dan cache memori; data lokal tidak dimigrasikan atau ditimpa.

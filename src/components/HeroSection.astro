@@ -1,0 +1,802 @@
+---
+import { Image } from "emdash/ui";
+import type { ImageValue } from "emdash";
+import Container from "./Container.astro";
+
+export interface HeroSlide {
+	id: string;
+	data: {
+		headline: string;
+		badge?: string | null;
+		subheadline?: string | null;
+		background_image?: ImageValue | null;
+		cta_text?: string | null;
+		cta_link?: string | null;
+		display_order: number;
+		is_active: boolean;
+	};
+}
+
+interface Props {
+	slides: HeroSlide[];
+}
+
+const { slides } = Astro.props;
+
+const activeSlides = slides
+	.filter((slide) => slide.data.is_active)
+	.toSorted((a, b) => a.data.display_order - b.data.display_order);
+---
+
+{
+	activeSlides.length > 0 && (
+		<section class="hero-section" aria-labelledby="hero-title">
+			<div class="hero-slides" role="region" aria-label="Hero carousel" data-slide-count={activeSlides.length}>
+				{activeSlides.map((slide, index) => (
+					<article class={`hero-slide ${index === 0 ? "hero-slide--active" : ""}`} data-index={index} data-slide-id={slide.id}>
+						{slide.data.background_image && (
+							<div class="hero-slide__background" aria-hidden="true">
+								<Image
+									image={slide.data.background_image}
+									alt=""
+									sizes="100vw"
+									quality={85}
+									priority
+								/>
+							</div>
+						)}
+
+						<div class="hero-slide__overlay" aria-hidden="true"></div>
+
+						<div class="hero-slide__content">
+							<Container>
+								<div class="hero-slide__inner">
+									{slide.data.badge && (
+										<span class="hero-slide__badge">{slide.data.badge}</span>
+									)}
+									<h1 id="hero-title" class="hero-slide__headline">
+										{slide.data.headline}
+									</h1>
+
+									{slide.data.subheadline && (
+										<p class="hero-slide__subheadline">
+											{slide.data.subheadline}
+										</p>
+									)}
+
+									{slide.data.cta_text && slide.data.cta_link && (
+										<div class="hero-slide__cta">
+											<a
+												href={slide.data.cta_link}
+												class="hero-slide__cta-link"
+											>
+												{slide.data.cta_text}
+												<svg class="hero-slide__cta-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+													<path d="M5 12h14M12 5l7 7-7 7" />
+												</svg>
+											</a>
+										</div>
+									)}
+								</div>
+							</Container>
+						</div>
+					</article>
+				))}
+			</div>
+
+			{activeSlides.length > 1 && (
+				<nav class="hero-navigation" aria-label="Navigasi hero slide">
+					<div class="hero-nav__dots" role="tablist" aria-label="Pilih slide">
+						{activeSlides.map((_, index) => (
+							<button
+								class={`hero-nav__dot ${index === 0 ? "hero-nav__dot--active" : ""}`}
+								role="tab"
+								aria-selected={index === 0}
+								aria-label={`Slide ${index + 1}`}
+								data-index={index}
+							>
+								<span class="hero-nav__dot-inner"></span>
+							</button>
+						))}
+					</div>
+				</nav>
+			)}
+		</section>
+	)
+}
+
+<style>
+	/* ========================================
+	   HERO SECTION - BASE LAYOUT
+	   ======================================== */
+	.hero-section {
+		position: relative;
+		width: 100%;
+		overflow: hidden;
+		font-family: var(--font-heading, system-ui, -apple-system, sans-serif);
+	}
+
+	.hero-slides {
+		position: relative;
+		height: clamp(34rem, 65vh, 52rem);
+	}
+
+	/* ========================================
+	   SLIDE - TRANSITION SYSTEM
+	   ======================================== */
+	.hero-slide {
+		/* Gradient fallback keeps text readable even before a background image is uploaded */
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(135deg, #18212f 0%, #334155 100%);
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+		isolation: isolate;
+		color: #fff;
+		transition:
+			opacity 900ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+			visibility 900ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+			transform 900ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+		transform: translateX(40px);
+		will-change: opacity, transform, visibility;
+	}
+
+	.hero-slide--active {
+		opacity: 1;
+		visibility: visible;
+		pointer-events: auto;
+		z-index: 1;
+		transform: translateX(0);
+	}
+
+	/* ========================================
+	   BACKGROUND - SMOOTH CROSSFADE
+	   ======================================== */
+	.hero-slide__background {
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		overflow: hidden;
+	}
+
+	.hero-slide__background > * {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition:
+			transform 1200ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+			opacity 900ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+		transform: scale(1.02);
+		will-change: transform, opacity;
+	}
+
+	/* Subtle zoom on active slide */
+	.hero-slide--active .hero-slide__background > * {
+		transform: scale(1);
+	}
+
+	/* Ken Burns subtle effect on hover */
+	.hero-section:hover .hero-slide--active .hero-slide__background > * {
+		transform: scale(1.015);
+		transition-duration: 3000ms;
+	}
+
+	.hero-slide__overlay {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			135deg,
+			rgb(0 0 0 / 0.58) 0%,
+			rgb(0 0 0 / 0.35) 40%,
+			rgb(0 0 0 / 0.45) 100%
+		);
+		z-index: 1;
+		transition: opacity 600ms ease;
+	}
+
+	/* ========================================
+	   CONTENT - STAGGERED ENTRANCE ANIMATION
+	   ======================================== */
+	.hero-slide__content {
+		position: relative;
+		z-index: 2;
+		height: 100%;
+		display: flex;
+		align-items: center;
+		padding: var(--space-10) var(--space-12);
+		color: var(--color-white, #fff);
+	}
+
+	.hero-slide__inner {
+		max-width: 52rem;
+		width: 100%;
+		text-align: left;
+
+		/* Default visible - animate only on slide change */
+		opacity: 1;
+		transform: translateY(0);
+		transition:
+			opacity 600ms cubic-bezier(0.16, 1, 0.3, 1),
+			transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	/* Staggered children - default visible */
+	.hero-slide__badge,
+	.hero-slide__headline,
+	.hero-slide__subheadline,
+	.hero-slide__cta {
+		opacity: 1;
+		transform: translateY(0);
+		transition:
+			opacity 600ms cubic-bezier(0.16, 1, 0.3, 1),
+			transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	/* ========================================
+	   ENTRANCE ANIMATION - CSS DRIVEN
+	   The active slide animates its children in. Content is
+	   visible by default, so it still renders without JS.
+	   ======================================== */
+	@keyframes hero-fade-up {
+		from {
+			opacity: 0;
+			transform: translateY(24px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	.hero-slide--active .hero-slide__badge,
+	.hero-slide--active .hero-slide__headline,
+	.hero-slide--active .hero-slide__subheadline,
+	.hero-slide--active .hero-slide__cta {
+		animation: hero-fade-up 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	}
+
+	.hero-slide--active .hero-slide__badge {
+		animation-delay: 100ms;
+	}
+	.hero-slide--active .hero-slide__headline {
+		animation-delay: 200ms;
+	}
+	.hero-slide--active .hero-slide__subheadline {
+		animation-delay: 320ms;
+	}
+	.hero-slide--active .hero-slide__cta {
+		animation-delay: 440ms;
+	}
+
+	/* ========================================
+	   TYPOGRAPHY - REFINED
+	   ======================================== */
+	.hero-slide__badge {
+		display: inline-block;
+		margin-bottom: var(--space-5);
+		padding: var(--space-1.5) var(--space-4);
+		font-size: 0.7rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.15em;
+		color: var(--color-accent, #ffb400);
+		background: rgb(255 255 255 / 0.12);
+		border: 1px solid rgb(255 255 255 / 0.25);
+		border-radius: var(--radius-full);
+		backdrop-filter: blur(8px);
+		box-shadow:
+			0 4px 16px rgb(0 0 0 / 0.2),
+			inset 0 1px 0 rgb(255 255 255 / 0.1);
+	}
+
+	.hero-slide__headline {
+		margin: 0 0 var(--space-5);
+		font-size: clamp(2.75rem, 5.5vw, 4.5rem);
+		font-weight: 800;
+		line-height: 1.05;
+		letter-spacing: -0.03em;
+		text-shadow:
+			0 2px 12px rgb(0 0 0 / 0.4),
+			0 0 40px rgb(0 0 0 / 0.2);
+	}
+
+	.hero-slide__subheadline {
+		margin: 0 0 var(--space-10);
+		font-size: clamp(1.125rem, 2.2vw, 1.375rem);
+		font-weight: 400;
+		line-height: 1.7;
+		letter-spacing: -0.005em;
+		max-width: 42rem;
+		text-shadow: 0 1px 6px rgb(0 0 0 / 0.3);
+	}
+
+	/* ========================================
+	   CTA - POLISHED
+	   ======================================== */
+	.hero-slide__cta {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.hero-slide__cta-link {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-3);
+		font-size: 1.05rem;
+		font-weight: 600;
+		color: var(--color-white, #fff);
+		text-decoration: none;
+		padding: var(--space-3) var(--space-5) var(--space-3) var(--space-4);
+		background: rgb(255 255 255 / 0.08);
+		border: 1px solid rgb(255 255 255 / 0.18);
+		border-radius: var(--radius-full);
+		backdrop-filter: blur(12px);
+		transition:
+			background 250ms ease,
+			border-color 250ms ease,
+			color 250ms ease,
+			transform 250ms ease,
+			box-shadow 250ms ease;
+		box-shadow:
+			0 4px 20px rgb(0 0 0 / 0.2),
+			inset 0 1px 0 rgb(255 255 255 / 0.08);
+	}
+
+	.hero-slide__cta-link::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(135deg, rgb(255 255 255 / 0.12), transparent);
+		border-radius: var(--radius-full);
+		opacity: 0;
+		transition: opacity 250ms ease;
+		pointer-events: none;
+	}
+
+	.hero-slide__cta-arrow {
+		flex-shrink: 0;
+		width: 20px;
+		height: 20px;
+		stroke-width: 2.5;
+		transition: transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	.hero-slide__cta-link:hover {
+		background: rgb(255 255 255 / 0.15);
+		border-color: rgb(255 255 255 / 0.35);
+		transform: translateX(4px);
+		box-shadow:
+			0 8px 28px rgb(0 0 0 / 0.25),
+			inset 0 1px 0 rgb(255 255 255 / 0.12);
+	}
+
+	.hero-slide__cta-link:hover::before {
+		opacity: 1;
+	}
+
+	.hero-slide__cta-link:hover .hero-slide__cta-arrow {
+		transform: translateX(4px);
+	}
+
+	.hero-slide__cta-link:active {
+		transform: scale(0.97);
+	}
+
+	.hero-slide__cta-link:focus-visible {
+		outline: 2px solid var(--color-accent, #ffb400);
+		outline-offset: 4px;
+		border-radius: var(--radius-full);
+	}
+
+	/* ========================================
+	   NAVIGATION DOTS - REFINED
+	   ======================================== */
+	.hero-navigation {
+		position: absolute;
+		bottom: var(--space-8);
+		left: 50%;
+		transform: translateX(-50%);
+		z-index: 10;
+		padding: var(--space-3) var(--space-5);
+		background: rgb(255 255 255 / 0.06);
+		border: 1px solid rgb(255 255 255 / 0.12);
+		border-radius: var(--radius-full);
+		backdrop-filter: blur(16px);
+		box-shadow:
+			0 8px 32px rgb(0 0 0 / 0.25),
+			inset 0 1px 0 rgb(255 255 255 / 0.05);
+	}
+
+	.hero-nav__dots {
+		display: flex;
+		gap: var(--space-2);
+	}
+
+	.hero-nav__dot {
+		position: relative;
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: transparent;
+		border: 2px solid rgb(255 255 255 / 0.4);
+		padding: 0;
+		cursor: pointer;
+		transition:
+			background 250ms cubic-bezier(0.34, 1.56, 0.64, 1),
+			border-color 250ms ease,
+			transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	.hero-nav__dot-inner {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 0;
+		height: 0;
+		border-radius: 50%;
+		background: var(--color-white, #fff);
+		transform: translate(-50%, -50%);
+		transition:
+			width 250ms cubic-bezier(0.34, 1.56, 0.64, 1),
+			height 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	.hero-nav__dot:hover {
+		border-color: rgb(255 255 255 / 0.7);
+		transform: scale(1.15);
+	}
+
+	.hero-nav__dot:hover .hero-nav__dot-inner {
+		width: 6px;
+		height: 6px;
+	}
+
+	.hero-nav__dot--active {
+		border-color: var(--color-white, #fff);
+		background: transparent;
+		transform: scale(1.25);
+	}
+
+	.hero-nav__dot--active .hero-nav__dot-inner {
+		width: 6px;
+		height: 6px;
+	}
+
+	.hero-nav__dot:focus-visible {
+		outline: 2px solid var(--color-accent, #ffb400);
+		outline-offset: 3px;
+		border-radius: 50%;
+	}
+
+	/* ========================================
+	   RESPONSIVE
+	   ======================================== */
+	@media (max-width: 64rem) {
+		.hero-slide__content {
+			padding: var(--space-8) var(--space-8);
+		}
+
+		.hero-slide__headline {
+			font-size: clamp(2.25rem, 5vw, 3.5rem);
+		}
+
+		.hero-slide__subheadline {
+			font-size: clamp(1rem, 2vw, 1.25rem);
+			max-width: 36rem;
+		}
+
+		.hero-slide__cta-link {
+			font-size: 1rem;
+			padding: var(--space-2.5) var(--space-4.5) var(--space-2.5) var(--space-3.5);
+		}
+	}
+
+	@media (max-width: 48rem) {
+		.hero-slides {
+			height: clamp(30rem, 55vh, 42rem);
+		}
+
+		.hero-slide__content {
+			padding: var(--space-6) var(--space-5);
+			align-items: flex-end;
+			padding-bottom: var(--space-16);
+		}
+
+		.hero-slide__inner {
+			max-width: 100%;
+		}
+
+		.hero-slide__headline {
+			font-size: clamp(1.875rem, 6vw, 2.75rem);
+			line-height: 1.1;
+		}
+
+		.hero-slide__subheadline {
+			font-size: clamp(0.9375rem, 2.5vw, 1.125rem);
+			margin-bottom: var(--space-7);
+			max-width: 100%;
+		}
+
+		.hero-slide__cta-link {
+			font-size: 0.9375rem;
+			padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+		}
+
+		.hero-navigation {
+			bottom: var(--space-5);
+			padding: var(--space-2) var(--space-4);
+		}
+
+		.hero-nav__dot {
+			width: 10px;
+			height: 10px;
+			border-width: 1.5px;
+		}
+
+		.hero-nav__dot--active .hero-nav__dot-inner,
+		.hero-nav__dot:hover .hero-nav__dot-inner {
+			width: 5px;
+			height: 5px;
+		}
+	}
+
+	/* ========================================
+	   REDUCED MOTION
+	   ======================================== */
+	@media (prefers-reduced-motion: reduce) {
+		.hero-slide,
+		.hero-slide__background > *,
+		.hero-slide__inner,
+		.hero-slide__badge,
+		.hero-slide__headline,
+		.hero-slide__subheadline,
+		.hero-slide__cta,
+		.hero-slide__cta-link,
+		.hero-slide__cta-arrow,
+		.hero-nav__dot,
+		.hero-nav__dot-inner {
+			transition: none !important;
+			animation: none !important;
+		}
+
+		.hero-slide {
+			opacity: 0;
+			visibility: hidden;
+			transform: none;
+		}
+
+		.hero-slide--active {
+			opacity: 1;
+			visibility: visible;
+		}
+
+		.hero-slide__inner,
+		.hero-slide__badge,
+		.hero-slide__headline,
+		.hero-slide__subheadline,
+		.hero-slide__cta {
+			opacity: 1;
+			transform: none;
+		}
+
+		.hero-section:hover .hero-slide--active .hero-slide__background > * {
+			transform: scale(1);
+		}
+	}
+
+	/* ========================================
+	   HIGH CONTRAST MODE
+	   ======================================== */
+	@media (prefers-contrast: high) {
+		.hero-slide__overlay {
+			background: rgb(0 0 0 / 0.7);
+		}
+
+		.hero-slide__badge {
+			background: var(--color-white, #fff);
+			color: var(--color-black, #000);
+			border-color: var(--color-white, #fff);
+		}
+
+		.hero-slide__cta-link {
+			background: var(--color-white, #fff);
+			color: var(--color-black, #000);
+			border-color: var(--color-white, #fff);
+		}
+
+		.hero-slide__cta-link:hover {
+			background: var(--color-accent, #ffb400);
+			color: var(--color-black, #000);
+		}
+
+		.hero-nav__dot {
+			border-color: var(--color-white, #fff);
+		}
+
+		.hero-nav__dot--active,
+		.hero-nav__dot:hover {
+			background: var(--color-white, #fff);
+		}
+	}
+</style>
+
+<script>
+	// Enhanced carousel with smooth transitions
+	if (document.querySelector(".hero-section")) {
+		const section = document.querySelector(".hero-section")!;
+		const slides = section.querySelectorAll(".hero-slide");
+		const dots = section.querySelectorAll(".hero-nav__dot");
+
+		let currentIndex = 0;
+		let autoplayInterval: number | null = null;
+		let isTransitioning = false;
+		const AUTOPLAY_DELAY = 7000;
+		const TRANSITION_DURATION = 900;
+
+		function showSlide(index: number, _direction: "next" | "prev" | "jump" = "jump") {
+			if (isTransitioning || index === currentIndex) return;
+			isTransitioning = true;
+
+			const currentSlide = slides[currentIndex];
+			const nextSlide = slides[index];
+			const currentDot = dots[currentIndex];
+			const nextDot = dots[index];
+
+			// Toggle active state — CSS entrance animation runs on the new slide
+			currentSlide?.classList.remove("hero-slide--active");
+			currentDot?.classList.remove("hero-nav__dot--active");
+			currentDot?.setAttribute("aria-selected", "false");
+
+			nextSlide?.classList.add("hero-slide--active");
+			nextDot?.classList.add("hero-nav__dot--active");
+			nextDot?.setAttribute("aria-selected", "true");
+
+			// Update index after transition
+			setTimeout(() => {
+				currentIndex = index;
+				isTransitioning = false;
+			}, TRANSITION_DURATION);
+		}
+
+		function nextSlide() {
+			const next = (currentIndex + 1) % slides.length;
+			showSlide(next, "next");
+		}
+
+		function prevSlide() {
+			const prev = (currentIndex - 1 + slides.length) % slides.length;
+			showSlide(prev, "prev");
+		}
+
+		function startAutoplay() {
+			stopAutoplay();
+			autoplayInterval = window.setInterval(nextSlide, AUTOPLAY_DELAY);
+		}
+
+		function stopAutoplay() {
+			if (autoplayInterval) {
+				clearInterval(autoplayInterval);
+				autoplayInterval = null;
+			}
+		}
+
+		// Dot navigation
+		dots.forEach((dot, index) => {
+			dot.addEventListener("click", () => {
+				if (!isTransitioning) {
+					showSlide(index, index > currentIndex ? "next" : "prev");
+					startAutoplay();
+				}
+			});
+		});
+
+		// Pause on hover/focus
+		section.addEventListener("mouseenter", stopAutoplay);
+		section.addEventListener("mouseleave", startAutoplay);
+		section.addEventListener("focusin", stopAutoplay);
+		section.addEventListener("focusout", startAutoplay);
+
+		// Keyboard navigation
+		section.addEventListener("keydown", ((e: Event) => {
+			const ke = e as KeyboardEvent;
+			if (ke.key === "ArrowLeft") {
+				ke.preventDefault();
+				if (!isTransitioning) {
+					prevSlide();
+					startAutoplay();
+				}
+			} else if (ke.key === "ArrowRight") {
+				ke.preventDefault();
+				if (!isTransitioning) {
+					nextSlide();
+					startAutoplay();
+				}
+			}
+		}) as EventListener);
+
+		// Pause on reduced motion preference
+		const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const handleReducedMotion = (e: MediaQueryListEvent | MediaQueryList) => {
+			if (e.matches) {
+				stopAutoplay();
+			} else {
+				startAutoplay();
+			}
+		};
+
+		if (mediaQuery.matches) {
+			stopAutoplay();
+		}
+		mediaQuery.addEventListener("change", handleReducedMotion);
+
+		// Touch/swipe support
+		let touchStartX = 0;
+		let touchStartY = 0;
+		let isScrolling = false;
+
+		section.addEventListener("touchstart", ((e: Event) => {
+			const te = e as TouchEvent;
+			touchStartX = te.touches[0].clientX;
+			touchStartY = te.touches[0].clientY;
+			isScrolling = false;
+			stopAutoplay();
+		}) as EventListener);
+
+		section.addEventListener("touchmove", ((e: Event) => {
+			const te = e as TouchEvent;
+			if (isScrolling) return;
+
+			const touchX = te.touches[0].clientX;
+			const touchY = te.touches[0].clientY;
+			const deltaX = touchStartX - touchX;
+			const deltaY = touchStartY - touchY;
+
+			if (Math.abs(deltaY) > Math.abs(deltaX)) {
+				isScrolling = true;
+				return;
+			}
+
+			if (Math.abs(deltaX) > 10) {
+				e.preventDefault();
+			}
+		}) as EventListener);
+
+		section.addEventListener("touchend", ((e: Event) => {
+			const te = e as TouchEvent;
+			if (isScrolling) {
+				startAutoplay();
+				return;
+			}
+
+			const touchEndX = te.changedTouches[0].clientX;
+			const deltaX = touchStartX - touchEndX;
+
+			if (Math.abs(deltaX) > 50 && !isTransitioning) {
+				if (deltaX > 0) {
+					nextSlide();
+				} else {
+					prevSlide();
+				}
+			}
+			startAutoplay();
+		}) as EventListener);
+
+		// Intersection Observer - pause when not visible
+		const observer = new IntersectionObserver((entries) => {
+			entries.forEach((entry) => {
+				if (entry.isIntersecting) {
+					startAutoplay();
+				} else {
+					stopAutoplay();
+				}
+			});
+		}, { threshold: 0.5 });
+
+		observer.observe(section);
+
+		// Start autoplay
+		startAutoplay();
+	}
+</script>

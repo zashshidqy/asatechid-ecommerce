@@ -1,12 +1,13 @@
 # Deployment, Environment & Backup
 
-Status: Phase 7, 2026-11-30. **Target pertama: Vercel.**
+Status: Phase 7, 2026-11-30 (diperbarui 2026-12-12). **Target: Vercel dan cPanel
+(Node.js App / Passenger).**
 
 Konfigurasi bersyarat kini tersedia:
 
 - lokal/non-Vercel: adapter Node + SQLite `data.db` + storage `uploads/`;
-- Vercel (`VERCEL=1`): adapter Vercel + Turso/libSQL + Cloudflare R2 melalui
-  S3 API + Redis untuk session Astro.
+- Vercel (`VERCEL=1`): adapter Vercel + Neon PostgreSQL + Cloudflare R2
+  melalui S3 API + Redis untuk session Astro.
 
 Konfigurasi Vercel sudah lulus build simulasi tanpa koneksi nyata. Deployment dan
 persistence aktual tetap menunggu akun serta credential layanan.
@@ -65,7 +66,7 @@ Konfigurasi akan gagal cepat bila salah satu variabel berikut kosong:
 
 | Layanan | Variabel wajib |
 |---|---|
-| Turso | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` |
+| Neon PostgreSQL | `DATABASE_URL` (pooled connection string, TLS wajib) |
 | Cloudflare R2 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`, `S3_PUBLIC_URL` |
 | Redis | `REDIS_URL` |
 | EmDash/site | `EMDASH_ENCRYPTION_KEY`, `EMDASH_SITE_URL` |
@@ -75,7 +76,7 @@ Preview/Production sesuai kebutuhan. Jangan menyalin secret ke `vercel.json`.
 
 Urutan setup:
 
-1. Buat database Turso kosong, bucket R2, Redis, dan project Vercel.
+1. Buat project Neon dengan database PostgreSQL kosong, bucket R2, Redis, dan project Vercel.
 2. Isi semua environment Vercel untuk Preview terlebih dahulu.
 3. Terapkan migrasi database dari konfigurasi production:
 
@@ -84,7 +85,8 @@ Urutan setup:
    ```
 
    Jalankan dari shell aman yang mempunyai environment production. Perintah ini
-   memakai `TURSO_AUTH_TOKEN`; jangan menaruh token pada command history.
+   memakai `DATABASE_URL`; ambil pooled connection string dengan
+   `sslmode=require` dari Neon dan jangan menaruhnya pada command history.
 4. Deploy situs kosong ke Preview dan selesaikan setup admin production.
 5. Migrasikan situs lewat package resmi EmDash, bukan SQL langsung:
 
@@ -268,7 +270,7 @@ sebelum kode nyata tersedia.
 ## 12. Checklist produksi
 
 - [x] Target deployment pertama Vercel dipilih dan konfigurasi bersyarat didokumentasikan.
-- [ ] Project Vercel, Turso, R2, Redis, dan seluruh credential production tersedia.
+- [ ] Project Vercel, Neon PostgreSQL, R2, Redis, dan seluruh credential production tersedia.
 - [ ] Node 22.23.4+ dan `npm ci` berhasil.
 - [ ] `EMDASH_ENCRYPTION_KEY` produksi baru + backup terenkripsi.
 - [ ] `EMDASH_SITE_URL` HTTPS final.
@@ -294,3 +296,169 @@ Cloudflare memerlukan:
 - pengujian ulang header, CSP, auth, dan sitemap.
 
 Jangan menganggap konfigurasi Node saat ini otomatis berjalan di Cloudflare.
+
+## 14. Deployment cPanel (Node.js App / Passenger)
+
+cPanel tidak memakai konfigurasi `VERCEL=1`. Aplikasi berjalan sebagai proses
+Node biasa dengan adapter `@astrojs/node` (`mode: "standalone"`), SQLite
+`data.db`, dan media di `uploads/`, sama seperti deployment Node lain. Entry
+point Passenger tersedia di `app.js` (mengimpor `dist/server/entry.mjs`).
+
+### 14.1 Prasyarat yang wajib dicek
+
+> **Khusus DomaiNesia:** fitur Node.js baru tersedia mulai paket **Nimbus Go**
+> (15 GB SSD, RAM 1 GB, 12 entry process) dan **Nimbus Plus** (RAM 2 GB).
+> **Nimbus One tidak mendukung Node.js.** Nimbus Go sudah termasuk SSH,
+> Bash, Git, NPM/Yarn/PM2, dan Redis. Karena RAM Nimbus Go hanya 1 GB,
+> sebaiknya **build dilakukan di lokal** lalu unggah `dist/`; build Astro di
+> server berisiko kehabisan memori. Alur menu DomaiNesia:
+>
+> 1. cPanel → **Runtime Manager** → **Activate Runtime Manager**.
+> 2. cPanel → cari **Node.js** → pilih versi → **Install** (tunggu 3-5 menit).
+> 3. cPanel → **Terminal** → jalankan baris `source ~/.bash_profile` yang
+>    ditampilkan di halaman Node.js, lalu `node -v`.
+> 4. cPanel → **Setup Node.js App** → **Create Application**.
+>
+> SSL gratis (Let's Encrypt) sudah termasuk; cek di **SSL/TLS Status**.
+
+| Kebutuhan | Kenapa penting |
+|---|---|
+| Menu **Setup Node.js App** (Phusion Passenger) | cPanel harus mengizinkan proses Node long-running. Tanpa ini EmDash admin tidak bisa jalan. |
+| **Node >= 22.23.4** (Node 22 LTS terbaru atau 24) | EmDash memakai `node:sqlite`; versi lebih lama tidak bisa membuka `data.db`. |
+| Akses **SSH/Terminal** (disarankan) atau tombol *Run NPM Install* | Dependency harus dipasang di server Linux; `node_modules` Windows tidak bisa dipakai. |
+| Domain/subdomain + **AutoSSL (HTTPS)** | Passkey admin (WebAuthn) hanya berjalan di secure context. |
+| Ruang disk yang cukup | `node_modules` + `dist` + `data.db` + `uploads/`. |
+
+Jika cPanel tidak menyediakan Setup Node.js App atau Node 22, deployment
+EmDash ke cPanel **tidak bisa** dilakukan dengan konfigurasi ini. Pilihannya:
+minta host mengaktifkan Node 22, pindah ke VPS, atau kembali ke Vercel.
+
+### 14.2 Alur deploy
+
+1. **Build di server (disarankan).** Clone repo lewat *Git Version Control*
+   atau upload arsip proyek (tanpa `node_modules`, `dist`, `data.db`,
+   `uploads/`). Jangan menjalankan `npm run dev` di server.
+
+   ```bash
+   npm ci
+   npm run typecheck
+   npm run build
+   ```
+
+   Jika tidak ada SSH: build di lokal, upload folder `dist/` beserta
+   `package.json` + `package-lock.json`, lalu jalankan *Run NPM Install* dari
+   cPanel. `sharp` dipakai saat runtime untuk optimasi gambar, jadi dependency
+   tetap harus dipasang di server Linux.
+
+2. **Buat aplikasi Node di cPanel** (*Setup Node.js App → Create Application*):
+
+   | Field | Nilai |
+   |---|---|
+   | Node.js version | 22.x terbaru (atau 24.x) |
+   | Application mode | Production |
+   | Application root | direktori proyek (tempat `app.js`) |
+   | Application URL | domain/subdomain final |
+   | Application startup file | `app.js` |
+
+   cPanel mengisi variabel `PORT` sendiri; jangan hard-code port di `app.js`.
+   Set `HOST=127.0.0.1` agar Passenger bisa menjangkau proses.
+
+3. **Environment** (cPanel *Environment Variables* atau `.env` di app root):
+
+   ```dotenv
+   NODE_ENV=production
+   HOST=127.0.0.1
+   EMDASH_ENCRYPTION_KEY=<hasil npx emdash secrets generate>
+   EMDASH_SITE_URL=https://domain-final
+   INQUIRY_WHATSAPP_NUMBER=<nomor resmi>
+   INQUIRY_EMAIL=<email resmi>
+   ```
+
+   Jangan menaruh `VERCEL=1` atau credential Neon/R2/Redis di cPanel.
+
+4. **Siapkan database kosong + migrasi.** Jangan unggah `data.db` lokal: passkey
+   admin lokal terikat ke `localhost` dan tidak berlaku di domain final.
+
+   ```bash
+   npx emdash migrate --from-config
+   ```
+
+5. **Restart aplikasi** dari cPanel, lalu buka
+   `https://domain-final/_emdash/admin/setup` dan buat passkey admin produksi.
+
+6. **Pindahkan konten** dengan jalur resmi EmDash (bukan SQL langsung):
+
+   ```bash
+   npx emdash site export --url=http://localhost:4321 --output=asatech-site.emdash
+   npx emdash site import asatech-site.emdash --url=https://domain-final --analyze
+   npx emdash site import asatech-site.emdash --url=https://domain-final --plan=<DIGEST> --confirm
+   ```
+
+7. **Verifikasi:**
+
+   ```bash
+   curl -I https://domain-final/
+   curl -I https://domain-final/_emdash/admin    # 302 ke login
+   curl -s https://domain-final/sitemap.xml
+   ```
+
+   Uji login passkey, autosave, publish, upload media, draft preview, lalu
+   restart aplikasi dan pastikan konten + session tetap ada.
+
+### 14.3 Hal yang mudah salah di cPanel
+
+- **`npm ci` menghapus `node_modules`.** Session admin disimpan di
+  `./.astro/sessions` (lihat `cacheDir` di `astro.config.mjs`), bukan di
+  `node_modules`, supaya tidak ikut terhapus. Tetap backup `.astro/` bila perlu.
+- **Jangan menimpa `data.db` saat deploy.** Simpan di app root dan backup
+  sebelum update; `data.db-wal`/`-shm` ikut.
+- **`uploads/` harus writable.** Media tidak boleh ditaruh di `dist/`.
+- **Jangan unggah `node_modules` dari Windows.** `sharp` dan dependency native
+  lain butuh binary Linux.
+- **Passenger mengelola proses.** Jangan menjalankan `node app.js` manual di
+  port yang sama; gunakan tombol Restart cPanel.
+- **Satu proses.** SQLite + memory cache cocok untuk traffic rendah; jangan
+  skalakan horizontal tanpa memindahkan database/session ke layanan eksternal.
+
+### 14.4 Nilai final deployment `securesystem.id`
+
+Nilai berikut adalah konfigurasi final untuk domain produksi. Semua sudah
+disiapkan di paket `deploy/` (di-ignore Git, jangan commit).
+
+| Item | Nilai |
+|---|---|
+| Domain | `securesystem.id` (tanpa `www`; `www` diarahkan 301 ke apex) |
+| Application root | `asatech-app` (di luar `public_html`) |
+| Startup file | `app.js` |
+| Database | `data.db` kosong hasil `emdash migrate` (bukan `data.db` lokal) |
+| Media | `uploads/` di app root, permission `0755` |
+| Paket upload | `deploy/asatech-cpanel.zip` |
+
+Environment di cPanel:
+
+```dotenv
+NODE_ENV=production
+HOST=127.0.0.1
+EMDASH_ENCRYPTION_KEY=<kunci produksi, lihat deploy/env-cpanel.txt>
+EMDASH_SITE_URL=https://securesystem.id
+```
+
+`PORT`, `VERCEL`, `DATABASE_URL`, `S3_*`, dan `REDIS_URL` tidak diisi.
+
+Catatan DNS: domain sudah di-map di cPanel (document root `/securesystem.id`),
+tetapi zone DNS baru disajikan setelah status domain di registrar bersih
+(bukan `clientHold`). Selama status itu belum dicabut, AutoSSL dan passkey
+admin tidak bisa diselesaikan. Ini di luar jangkauan kode aplikasi.
+
+Verifikasi setelah aplikasi berjalan:
+
+```bash
+npm run verify:deploy -- https://securesystem.id
+# untuk menguji instance lokal tanpa DNS:
+node scripts/verify-deploy.mjs http://127.0.0.1:4399 --skip-dns
+```
+
+Skrip mencetak PASS/FAIL untuk A record, nameserver, sertifikat HTTPS, halaman
+utama, lima header keamanan, `sitemap.xml`, `robots.txt`, redirect admin, dan
+halaman setup admin. Exit code `1` jika ada yang gagal.
+

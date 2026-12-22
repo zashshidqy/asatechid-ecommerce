@@ -1,12 +1,30 @@
 # Technical Decisions (ADR ringkas)
 
-## ADR-047 — Vercel memakai Turso, R2, dan Redis; lokal tetap mandiri
+## ADR-048 — cPanel memakai Node standalone + Passenger, bukan konfigurasi Vercel
+
+**Status:** diterima (2026-12-12)
+
+**Konteks:** Pemilik meminta deployment ke cPanel. Hosting cPanel menjalankan aplikasi Node melalui Phusion Passenger (*Setup Node.js App*) di filesystem persisten, sehingga tidak membutuhkan layanan eksternal seperti konfigurasi Vercel. EmDash memakai `node:sqlite` dan media lokal pada jalur non-Vercel.
+
+**Keputusan:**
+- cPanel memakai jalur yang sudah ada: adapter `@astrojs/node` (`mode: "standalone"`), SQLite `data.db`, storage lokal `uploads/`, dan session filesystem. Tidak ada `VERCEL=1`, Neon, R2, atau Redis di cPanel.
+- Tambahkan `app.js` sebagai *Application startup file* Passenger. cPanel menyediakan `PORT`; `HOST` diarahkan ke `127.0.0.1`.
+- Untuk non-Vercel, `cacheDir` diatur ke `./.astro` agar session tidak berada di `node_modules` dan tidak terhapus saat `npm ci`.
+- Database produksi dimulai kosong (bukan menyalin `data.db` lokal, karena passkey admin lokal terikat `localhost`), lalu konten dipindahkan dengan `emdash site export/import`.
+- Dependency dipasang di server Linux; `node_modules` Windows tidak diunggah karena `sharp` membutuhkan binary native Linux.
+
+**Konsekuensi:**
+- cPanel wajib menyediakan Node >= 22.23.4 dan menu Setup Node.js App; jika tidak, deployment ini tidak bisa dijalankan.
+- Proses tunggal + SQLite + memory cache hanya cocok untuk traffic rendah; scaling horizontal memerlukan database/session eksternal.
+- Konfigurasi Vercel tidak berubah dan tetap menjadi alternatif.
+
+## ADR-047 — Vercel memakai Neon PostgreSQL, R2, dan Redis; lokal tetap mandiri
 
 **Status:** diterima (Phase 7, 2026-11-30)
 
 **Konteks:** Vercel Functions tidak menyediakan filesystem persisten untuk `data.db`, `uploads/`, atau session lintas instance. Development lokal tidak boleh bergantung layanan cloud atau menimpa data aktif.
 
-**Keputusan:** Saat `VERCEL=1`, gunakan `@astrojs/vercel`, adapter EmDash `libsql()` ke Turso, `s3()` ke Cloudflare R2, serta `sessionDrivers.redis()` untuk session Astro. Semua environment production wajib divalidasi saat config dimuat. Tanpa `VERCEL=1`, pertahankan adapter Node, SQLite `data.db`, local `uploads/`, dan cache memori. Migrasi situs memakai `emdash site export/import`; tidak ada SQL langsung.
+**Keputusan:** Saat `VERCEL=1`, gunakan `@astrojs/vercel`, adapter EmDash `postgres()` ke Neon melalui pooled `DATABASE_URL`, `s3()` ke Cloudflare R2, serta `sessionDrivers.redis()` untuk session Astro. Pool aplikasi dibatasi lima koneksi per function instance. Semua environment production wajib divalidasi saat config dimuat. Tanpa `VERCEL=1`, pertahankan adapter Node, SQLite `data.db`, local `uploads/`, dan cache memori. Migrasi situs memakai `emdash site export/import`; tidak ada SQL langsung.
 
 **Konsekuensi:** Build Vercel gagal cepat bila credential tidak lengkap. Production memerlukan tiga layanan eksternal dan prosedur backup masing-masing. Build-time session config memasukkan URL Redis ke artifact Vercel yang dilindungi; perubahan URL memerlukan rebuild. Deployment nyata tetap diblokir sampai akun, credential, domain/URL Preview, migrasi, dan persistence diuji.
 

@@ -10,6 +10,7 @@ import CctvPackageCard from "../components/CctvPackageCard.astro";
 import ProductGrid from "../components/ProductGrid.astro";
 import PostGrid from "../components/PostGrid.astro";
 import SectionHead from "../components/SectionHead.astro";
+import HeroSection, { type HeroSlide } from "../components/HeroSection.astro";
 import { resolveInquiryContact } from "../lib/inquiry/contact";
 import { resolveStarterSiteIdentity } from "../utils/site-identity";
 import { resolveSiteOrigin } from "../utils/site-url";
@@ -56,10 +57,6 @@ const productCategories = await getTaxonomyTermsWithCacheHint(
 	PRODUCT_CATEGORY_TAXONOMY,
 	{ includeCounts: true },
 );
-if (productCategories.error) {
-	console.error("Failed to load homepage product categories:", productCategories.error);
-	return new Response("Tidak dapat memuat beranda.", { status: 500 });
-}
 if (Astro.cache.enabled) Astro.cache.set(productCategories.cacheHint);
 const categories = productCategories.data;
 
@@ -86,6 +83,15 @@ const cctvPackages = cctvPackagesResult.entries.toSorted(
 	(a, b) => a.data.display_order - b.data.display_order,
 );
 
+const heroSlidesResult = await getEmDashCollection("hero_slides", {
+	limit: 10,
+});
+if (heroSlidesResult.error) {
+	console.error("Failed to load hero slides:", heroSlidesResult.error);
+}
+if (Astro.cache.enabled && heroSlidesResult.cacheHint) Astro.cache.set(heroSlidesResult.cacheHint);
+const heroSlides = (heroSlidesResult.entries ?? []) as unknown as HeroSlide[];
+
 const settings = await getSiteSettings();
 const { siteTitle, siteTagline } = resolveStarterSiteIdentity(settings);
 const siteOrigin = resolveSiteOrigin({
@@ -101,28 +107,7 @@ const packagesUrl = new URL("/#cctv-packages-title", siteOrigin).href;
 ---
 
 <Base title={siteTitle} description={siteTagline} mainClass="site-main--flush">
-	<section class="catalog-intro" aria-labelledby="catalog-intro-title">
-		<Container>
-			<div class="catalog-intro__inner">
-				<div class="catalog-intro__copy">
-					<p class="eyebrow">Pusat Peralatan & Teknologi</p>
-					<h1 id="catalog-intro-title">Solusi produk teknik untuk kebutuhan profesional</h1>
-					<p>
-						Temukan produk berdasarkan kategori dan kebutuhan. Informasi harga serta ketersediaan hanya ditampilkan setelah diverifikasi.
-					</p>
-					<div class="catalog-intro__actions">
-						<a class="btn btn--primary" href="/products">Jelajahi katalog</a>
-						<a class="btn btn--hero-secondary" href="/posts">Baca panduan</a>
-					</div>
-				</div>
-				<div class="catalog-intro__visual" aria-hidden="true">
-					<span class="catalog-intro__visual-mark">A</span>
-					<span>ASATECHID</span>
-					<small>TECHNICAL COMMERCE</small>
-				</div>
-			</div>
-		</Container>
-	</section>
+	<HeroSection slides={heroSlides} />
 
 	{
 		brands.length > 0 && (
@@ -192,7 +177,7 @@ const packagesUrl = new URL("/#cctv-packages-title", siteOrigin).href;
 									name={packageItem.data.name}
 									description={packageItem.data.description}
 									price={packageItem.data.price}
-									items={packageItem.data.items.map(({ item }) => item)}
+									items={packageItem.data.items?.map(({ item }) => item) ?? []}
 									installationIncluded={packageItem.data.installation_included}
 									image={packageItem.data.featured_image}
 									productUrl={packagesUrl}
@@ -301,133 +286,6 @@ const packagesUrl = new URL("/#cctv-packages-title", siteOrigin).href;
 </Base>
 
 <style>
-	.catalog-intro {
-		position: relative;
-		overflow: hidden;
-		padding-block: clamp(3rem, 6vw, 5.5rem);
-		background: var(--color-header);
-		border-bottom: 5px solid var(--color-accent);
-		color: var(--color-header-text);
-	}
-
-	.catalog-intro::before,
-	.catalog-intro::after {
-		position: absolute;
-		border-radius: 50%;
-		content: "";
-		pointer-events: none;
-	}
-
-	.catalog-intro::before {
-		top: -12rem;
-		left: 42%;
-		width: 24rem;
-		height: 24rem;
-		background: var(--color-accent);
-		opacity: 0.08;
-	}
-
-	.catalog-intro::after {
-		right: -8rem;
-		bottom: -14rem;
-		width: 30rem;
-		height: 30rem;
-		background: var(--color-header-hover);
-		opacity: 0.75;
-	}
-
-	.catalog-intro__inner {
-		position: relative;
-		z-index: 1;
-		display: grid;
-		align-items: center;
-		gap: var(--space-8);
-	}
-
-	.catalog-intro__copy {
-		max-width: 46rem;
-	}
-
-	.catalog-intro .eyebrow {
-		color: var(--color-highlight);
-	}
-
-	.catalog-intro h1 {
-		max-width: 46rem;
-		margin-top: var(--space-3);
-		margin-bottom: var(--space-5);
-		font-size: clamp(2.25rem, 5vw, 4.25rem);
-		font-weight: 800;
-		letter-spacing: -0.035em;
-	}
-
-	.catalog-intro p:not(.eyebrow) {
-		max-width: 40rem;
-		margin: 0;
-		color: rgb(255 255 255 / 0.78);
-		font-size: var(--text-lg);
-	}
-
-	.catalog-intro__actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-3);
-		margin-top: var(--space-6);
-	}
-
-	.btn--hero-secondary {
-		background: transparent;
-		border-color: rgb(255 255 255 / 0.48);
-		color: var(--color-header-text);
-	}
-
-	.btn--hero-secondary:hover {
-		background: rgb(255 255 255 / 0.1);
-		border-color: var(--color-header-text);
-		color: var(--color-header-text);
-	}
-
-	.catalog-intro__visual {
-		display: none;
-		place-items: center;
-		min-height: 19rem;
-		padding: var(--space-8);
-		background: var(--color-surface);
-		border: 8px solid rgb(255 255 255 / 0.14);
-		border-radius: var(--radius-xl);
-		box-shadow: var(--shadow-md);
-		color: var(--color-header);
-		text-align: center;
-		transform: rotate(1.5deg);
-	}
-
-	.catalog-intro__visual-mark {
-		display: grid;
-		place-items: center;
-		width: 7rem;
-		height: 7rem;
-		margin-bottom: var(--space-4);
-		background: var(--color-accent);
-		border-radius: var(--radius-lg);
-		color: var(--color-accent-contrast);
-		font-size: 4rem;
-		font-weight: 800;
-		line-height: 1;
-	}
-
-	.catalog-intro__visual > span:not(.catalog-intro__visual-mark) {
-		font-size: var(--text-2xl);
-		font-weight: 800;
-		letter-spacing: 0.12em;
-	}
-
-	.catalog-intro__visual small {
-		color: var(--color-muted);
-		font-size: var(--text-xs);
-		font-weight: 700;
-		letter-spacing: 0.16em;
-	}
-
 	.brand-grid,
 	.category-grid,
 	.package-grid {
@@ -479,14 +337,6 @@ const packagesUrl = new URL("/#cctv-packages-title", siteOrigin).href;
 	}
 
 	@media (min-width: 64rem) {
-		.catalog-intro__inner {
-			grid-template-columns: minmax(0, 1.35fr) minmax(19rem, 0.65fr);
-		}
-
-		.catalog-intro__visual {
-			display: grid;
-		}
-
 		.brand-grid {
 			grid-template-columns: repeat(5, minmax(0, 1fr));
 		}

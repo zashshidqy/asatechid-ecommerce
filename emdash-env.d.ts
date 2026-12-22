@@ -40,6 +40,28 @@ export interface CctvPackage {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
+export interface HeroSlide {
+  id: string;
+  slug: string | null;
+  status: string;
+  headline: string;
+  subheadline?: string;
+  background_image: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
+  foreground_image?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
+  cta_text?: string;
+  cta_link?: string;
+  cta_variant?: "primary" | "secondary" | "outline";
+  display_order: number;
+  is_active?: boolean;
+  badge?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
 export interface Page {
   id: string;
   slug: string | null;
@@ -127,6 +149,7 @@ declare module "emdash" {
   interface EmDashCollections {
     brands: Brand;
     cctv_packages: CctvPackage;
+    hero_slides: HeroSlide;
     pages: Page;
     posts: Post;
     product_category_profiles: ProductCategoryProfile;

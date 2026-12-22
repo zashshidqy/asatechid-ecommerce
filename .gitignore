@@ -15,3 +15,6 @@ data.db.bak-*
 .env
 .env.*
 !.env.example
+
+# Artefak deployment cPanel (zip build + database kosong + env sementara)
+deploy/

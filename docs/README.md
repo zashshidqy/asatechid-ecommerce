@@ -22,11 +22,12 @@ Paket dokumentasi Markdown untuk membangun website kedua ASATECHID dengan Astro 
 | `docs/10-DEPLOYMENT.md` | Environment, deployment, backup/restore, Search Console |
 | `docs/11-ROADMAP.md` | Urutan fase implementasi |
 | `docs/12-OPEN-DECISIONS.md` | Data/keputusan yang belum tersedia dan default aman |
+| `docs/13-CPANEL-UPLOAD.md` | Panduan langkah-demi-langkah upload & deploy ke cPanel DomaiNesia |
 | `docs/TODO.md` | Checklist kerja dan acceptance per fase |
 | `docs/DECISIONS.md` | Catatan keputusan teknis/ADR |
 | `docs/CHANGELOG.md` | Catatan perubahan proyek |
 
-Dokumen `00-PROJECT-BRIEF.md`, `02-ARCHITECTURE.md`, `04`–`07`, dan `13`–`17`
+Dokumen `00-PROJECT-BRIEF.md`, `02-ARCHITECTURE.md`, `04`–`07`, dan `14`–`17`
 dari paket awal belum dibuat. Nama aktual untuk TODO/DECISIONS/CHANGELOG
 adalah `docs/TODO.md`, `docs/DECISIONS.md`, dan `docs/CHANGELOG.md` (bukan
 `13-TODO.md`, `14-DECISIONS.md`, `17-CHANGELOG.md`).

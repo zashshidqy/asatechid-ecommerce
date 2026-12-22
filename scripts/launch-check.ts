@@ -129,6 +129,39 @@ if (existsSync(`${root}public/og-default-demo.png`)) {
 	warn("public/og-default-demo.png is still the default social image (DEMO asset)");
 }
 
+// --- Cloud environment (production only) -----------------------------------
+const isVercel = env.VERCEL === "1";
+if (isVercel || !staging) {
+	const databaseUrl = env.DATABASE_URL?.trim() ?? "";
+	if (!databaseUrl) {
+		fail("DATABASE_URL is not set (required for production PostgreSQL)");
+	} else if (!/^postgres(?:ql)?:\/\//i.test(databaseUrl)) {
+		fail("DATABASE_URL must be a postgresql:// connection string (Neon)");
+	} else {
+		pass("DATABASE_URL is a PostgreSQL connection string");
+	}
+
+	const s3Endpoint = env.S3_ENDPOINT?.trim() ?? "";
+	const s3Region = env.S3_REGION?.trim() ?? "";
+	const s3Bucket = env.S3_BUCKET?.trim() ?? "";
+	const s3AccessKey = env.S3_ACCESS_KEY_ID?.trim() ?? "";
+	const s3SecretKey = env.S3_SECRET_ACCESS_KEY?.trim() ?? "";
+	if (!s3Endpoint || !s3Region || !s3Bucket || !s3AccessKey || !s3SecretKey) {
+		fail("S3_* variables incomplete (S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY required for R2)");
+	} else {
+		pass("S3_* variables set for Cloudflare R2 media storage");
+	}
+
+	const redisUrl = env.REDIS_URL?.trim() ?? "";
+	if (!redisUrl) {
+		fail("REDIS_URL is not set (required for Vercel session persistence)");
+	} else if (!/^rediss?:\/\//i.test(redisUrl)) {
+		fail("REDIS_URL must be a redis:// or rediss:// connection string (Upstash)");
+	} else {
+		pass("REDIS_URL is a Redis connection string");
+	}
+}
+
 // --- Repository hygiene --------------------------------------------------
 function git(args: string[]): string {
 	return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();

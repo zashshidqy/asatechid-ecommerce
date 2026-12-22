@@ -216,9 +216,15 @@ Catatan Phase 1:
 - [ ] Isi domain final, `EMDASH_SITE_URL` HTTPS, dan kontak resmi; CTA saat ini nonaktif.
 - [ ] Purge `data.db.bak-20261026` dari history Git + remote, lalu rotasi `EMDASH_ENCRYPTION_KEY` dan sesi admin.
 - [ ] Verifikasi Search Console/Bing dengan kode nyata dan submit sitemap.
-- [x] Siapkan target deployment pertama Vercel: adapter Vercel, Turso/libSQL, R2/S3, Redis session, env fail-fast, dan prosedur migrasi resmi EmDash.
-- [ ] Buat akun/credential Turso, Cloudflare R2, Redis, dan project Vercel; jalankan deploy Preview serta uji persistence setelah redeploy.
-- [ ] Putuskan backup/retensi Turso + R2 dan uji restore production.
+- [x] Siapkan target deployment pertama Vercel: adapter Vercel, Neon PostgreSQL, R2/S3, Redis session, env fail-fast, dan prosedur migrasi resmi EmDash.
+- [ ] Buat akun/credential Neon, Cloudflare R2, Redis, dan project Vercel; jalankan deploy Preview serta uji persistence setelah redeploy.
+- [x] Siapkan jalur deployment cPanel: entry `app.js` untuk Passenger, `cacheDir` persisten di `./.astro`, dan panduan di `docs/10-DEPLOYMENT.md` bagian 14.
+- [x] Cek prasyarat cPanel: Node 24 + Setup Node.js App (Passenger) tersedia. Akun cPanel aktif adalah `securesy` (home `/home/securesy`, IP `36.50.77.147`); path akun lama `asatech1` tidak berlaku.
+- [ ] Upload ulang `deploy/asatech-cpanel.zip` ke `/home/securesy/asatech-app` (akun `securesy`), buat Node.js App di akun ini, lalu selesaikan `npm install` (sebelumnya gagal di paket 1 GB; lihat `docs/13-CPANEL-UPLOAD.md` troubleshooting), Restart, dan pastikan domain melayani aplikasi.
+- [x] Domain `securesystem.id` aktif: `clientHold` dicabut, A record `36.50.77.147`, NS `ns1/ns2.domainesia.net`, HTTPS aktif (2026-12-22).
+- [ ] Rutekan domain ke Passenger (saat ini masih placeholder DomaiNesia), aktifkan Force HTTPS Redirect, lalu jalankan `npm run verify:deploy -- https://securesystem.id` sampai semua PASS.
+- [ ] Panduan upload cPanel ditulis di `docs/13-CPANEL-UPLOAD.md`; jadikan acuan operasional deploy dan update.
+- [ ] Putuskan backup/retensi Neon + R2 dan uji restore production.
 - [ ] `npm run check:launch` harus PASS (saat ini sengaja FAIL karena blocker di atas).
 
 ### Verifikasi acceptance Phase 7
@@ -237,7 +243,7 @@ Catatan Phase 1:
 - LiveSearch EmDash tidak punya label server-side; label ditambahkan script klien. Tanpa JS, pencarian tidak berfungsi.
 - Tidak ada uji screen reader formal, axe/Lighthouse CI, atau E2E browser.
 - Bundle admin >500 kB tetap warning Vite; bukan halaman publik.
-- Konfigurasi Vercel sudah tersedia dan build simulasi lulus, tetapi koneksi Turso/R2/Redis, migrasi, login admin, upload, dan persistence aktual belum dapat diuji tanpa credential.
+- Konfigurasi Vercel sudah tersedia dan build simulasi lulus, tetapi koneksi Neon/R2/Redis, migrasi, login admin, upload, dan persistence aktual belum dapat diuji tanpa credential.
 
 ## Phase 8 — Storefront homepage sesuai `docs/DESIGN.md`  🟡 BASELINE LAMA SELESAI — PERLU REALIGNMENT (2026-11-02)
 
