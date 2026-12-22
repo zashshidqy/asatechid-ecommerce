@@ -379,6 +379,56 @@ Baca `logs/passenger.log`. Penyebab umum:
 
 ---
 
+## Alternatif — deploy lewat GitHub dari Terminal
+
+Repo GitHub: `https://github.com/zashshidqy/asatechid-ecommerce` (branch `main`).
+Karena repo publik, clone tidak perlu login. Jangan pernah commit `.env`,
+`deploy/`, `data.db`, atau `uploads/` (semua sudah di-ignore).
+
+Di cPanel → **Advanced → Terminal** (atau SSH `securesy@36.50.77.147`):
+
+```bash
+source ~/.bash_profile
+node -v
+
+cd ~
+# kalau sudah ada folder lama tanpa data produksi:
+[ -d asatech-app ] && mv asatech-app asatech-app.old
+git clone https://github.com/zashshidqy/asatechid-ecommerce.git asatech-app
+cd asatech-app
+
+npm ci --omit=dev --no-audit --no-fund
+
+# build (butuh RAM; kalau paket 1 GB berisiko OOM)
+npm run build
+
+# database kosong baru (tidak ada di repo)
+npx emdash migrate --from-config --check
+npx emdash migrate --from-config --expected-target-fingerprint=<DIGEST_DARI_OUTPUT>
+
+mkdir -p uploads logs tmp
+ls -la dist/server/entry.mjs data.db app.js
+```
+
+Lalu di cPanel UI: buat **Setup Node.js App** (Node 24, Production, root
+`asatech-app`, URL `securesystem.id`, startup `app.js`, log
+`/home/securesy/logs/passenger.log`), isi 4 Environment Variables, lalu:
+
+```bash
+mkdir -p ~/asatech-app/tmp && touch ~/asatech-app/tmp/restart.txt
+```
+
+Update berikutnya (backup `data.db` dan `uploads/` dulu — keduanya tidak
+disentuh `git pull` karena di-ignore):
+
+```bash
+cd ~/asatech-app
+git pull --ff-only
+npm ci --omit=dev --no-audit --no-fund
+npm run build
+touch tmp/restart.txt
+```
+
 ## Kamus istilah
 
 | Istilah | Arti sederhana |

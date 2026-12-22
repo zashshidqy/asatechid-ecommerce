@@ -10,6 +10,9 @@ Format ringkas per fase. Tanggal memakai ISO (YYYY-MM-DD).
 
 ### Verified
 - Domain `securesystem.id`: `clientHold` sudah dicabut; A record `36.50.77.147`, NS `ns1/ns2.domainesia.net`, HTTPS aktif. Halaman masih placeholder DomaiNesia (aplikasi Node belum melayani domain). `npm run verify:deploy -- https://securesystem.id`: 4/13 PASS — DNS, NS, HTTPS, dan `/` 200 lulus; header keamanan, sitemap, robots, dan rute admin belum (404) karena belum lewat Passenger.
+- Akun cPanel aktif dikonfirmasi `securesy` (`/home/securesy`, IP `36.50.77.147`); seluruh path di panduan disesuaikan.
+- Perubahan lokal di-commit dan di-push ke `origin/main` (`0ee80ae`, `a6be471..0ee80ae`). Repo GitHub bersifat publik — data `.db` lama masih ada di history dan perlu dibersihkan/di-private-kan.
+- Ditambahkan bagian "Alternatif — deploy lewat GitHub dari Terminal" di `docs/13-CPANEL-UPLOAD.md`.
 
 ## 2026-12-12 — Dukungan deployment cPanel (Node.js App / Passenger)
 
