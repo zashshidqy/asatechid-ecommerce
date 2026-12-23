@@ -221,10 +221,11 @@ Catatan Phase 1:
 - [x] Siapkan jalur deployment cPanel: entry `app.js` untuk Passenger, `cacheDir` persisten di `./.astro`, dan panduan di `docs/10-DEPLOYMENT.md` bagian 14.
 - [x] Cek prasyarat cPanel: Node 24 + Setup Node.js App (Passenger) tersedia. Akun cPanel aktif adalah `securesy` (home `/home/securesy`, IP `36.50.77.147`); path akun lama `asatech1` tidak berlaku.
 - [x] Aplikasi Node aktif di `/home/securesy/asatech-app` (Node 24, root `asatech-app`, startup `app.js`, URL `securesystem.id`), dependency terpasang, build ulang bersih sukses (`ROOT=200`, `ADMIN=302`), dan domain sudah dilayani Passenger (wizard setup EmDash tampil).
-- [ ] Selesaikan wizard setup admin (passkey) setelah update `seed/seed.json` + build ulang; sebelumnya gagal `SEED_ERROR: Relation "products_brand" not found` (diperbaiki 2026-12-23, ADR-049).
+- [x] Wizard setup admin (passkey) selesai dengan admin `marketing.asatechid@gmail.com`; sebelumnya gagal `SEED_ERROR: Relation "products_brand" not found` dan diperbaiki lewat update `seed/seed.json` + build ulang (ADR-049).
 - [x] Domain `securesystem.id` aktif: `clientHold` dicabut, A record `36.50.77.147`, NS `ns1/ns2.domainesia.net`, HTTPS aktif (2026-12-22).
-- [ ] Aktifkan Force HTTPS Redirect, migrasi konten dari lokal lewat `emdash site export/import`, lalu jalankan `npm run verify:deploy -- https://securesystem.id` sampai 13/13 PASS.
-- [x] Panduan upload cPanel ditulis di `docs/13-CPANEL-UPLOAD.md`; jadikan acuan operasional deploy dan update (termasuk troubleshooting `SEED_ERROR`).
+- [x] Migrasi konten dari lokal lewat `emdash site export/import` selesai dan terverifikasi (31 entry, 24 media, 7 koleksi, 14 term; receipt `sha256:5d62dac4...`). Sebelumnya target ditolak `TRANSFER_TARGET_NOT_EMPTY`; solusi: kosongkan `_emdash_relations` dan `_emdash_redirects` seed setelah backup (Troubleshooting I).
+- [ ] Restart aplikasi pasca-import, cek tampilan/hero, aktifkan Force HTTPS Redirect, lalu jalankan `npm run verify:deploy -- https://securesystem.id` sampai 13/13 PASS.
+- [x] Panduan upload cPanel ditulis di `docs/13-CPANEL-UPLOAD.md`; jadikan acuan operasional deploy dan update (termasuk troubleshooting `SEED_ERROR` dan import).
 - [ ] Putuskan backup/retensi Neon + R2 dan uji restore production.
 - [ ] `npm run check:launch` harus PASS (saat ini sengaja FAIL karena blocker di atas).
 

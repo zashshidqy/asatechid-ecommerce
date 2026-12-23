@@ -21,7 +21,7 @@ halaman placeholder DomaiNesia), dan admin bisa dibuka di
 | Folder app di server | ✅ `/home/securesy/asatech-app` (source, `dist/`, `data.db`, `uploads/`, `node_modules/`) |
 | Node.js App di cPanel | ✅ Node 24, root `asatech-app`, startup `app.js`, URL `securesystem.id` |
 | Dependency & build | ✅ Terpasang; build ulang bersih sukses (`ROOT=200`, `ADMIN=302`) |
-| Sisa langkah | Selesaikan setup admin setelah update `seed/seed.json` + rebuild (lihat Troubleshooting H), lalu verifikasi 13/13 dan migrasi konten |
+| Sisa langkah | Setup admin & import konten selesai - restart, cek tampilan/hero, lalu `npm run verify:deploy -- https://securesystem.id` |
 
 Karena itu, urutan yang masih perlu dikerjakan: **selesaikan install
 dependency → restart → pastikan domain masuk ke aplikasi Node → verifikasi.**
@@ -257,7 +257,7 @@ keamanan, sitemap, robots, redirect admin, halaman setup admin). Target:
 
 ## TAHAP 7 — Pindahkan konten dari lokal
 
-Jalankan dari komputer lokal (bukan dari cPanel):
+Jalankan dari komputer lokal (bukan dari cPanel). Pastikan dev server lokal (`npm run dev`) berjalan dan situs produksi belum berisi konten aktif (lihat Troubleshooting I bila muncul `This site already has content`).
 
 ```bash
 npx emdash site export --url=http://localhost:4321 --output=asatech-site.emdash
@@ -266,12 +266,13 @@ npx emdash site import asatech-site.emdash --url=https://securesystem.id --analy
 npx emdash site import asatech-site.emdash --url=https://securesystem.id --plan=<DIGEST> --confirm
 ```
 
+Opsi `--analyze` yang berguna: `--use-target-title --use-target-tagline` (mempertahankan judul/tagline situs target) dan `--map-principal=dev@emdash.local=<email-admin-produksi>` (memetakan author konten ke admin produksi).
+
 Setelah import:
 
-1. Login ke Admin → **Collections → hero_slides** → unggah gambar hero
-   resolusi 1920×1080 untuk tiap slide (gambar lokal tidak ikut oleh export).
-2. Uji: edit satu produk → **Publish** → klik **Restart** di cPanel → buka
-   halaman produk, pastikan perubahan dan gambar tetap ada.
+1. Di server jalankan `touch ~/asatech-app/tmp/restart.txt` agar cache schema/redirect dimuat ulang.
+2. Paket export sudah membawa media (mis. 24 file, 2.5 MiB), tetapi cek Admin → **Collections → hero_slides**: pastikan gambar hero 1920×1080 untuk tiap slide dan perbaiki bila resolusinya kurang.
+3. Uji: edit satu produk → **Publish** → klik **Restart** di cPanel → buka halaman produk, pastikan perubahan dan gambar tetap ada.
 
 ---
 
@@ -389,6 +390,23 @@ touch tmp/restart.txt
 ```
 
 Muat ulang `https://securesystem.id/_emdash/admin/setup`, isi form, lalu klik **Lanjutkan →**. Database parsial yang tertinggal tidak perlu dihapus; auto-seed saat start akan melengkapi koleksi dan relasi yang belum ada. Jangan menimpa `data.db` atau `uploads/`.
+
+### I. Import gagal "This site already has content" (`TRANSFER_TARGET_NOT_EMPTY`)
+Importer EmDash menolak target yang masih punya baris di tabel yang dianggap konten. Situs baru dari seed masih menyisakan:
+- `_emdash_relations` (3 relasi seed)
+- `_emdash_redirects` (1 redirect DEMO `/posts/welcome`)
+
+Backup `data.db` lalu kosongkan dua tabel itu di server (admin/passkey, opsi, dan koleksi tidak disentuh):
+
+```bash
+source /home/securesy/nodevenv/asatech-app/24/bin/activate
+cd ~/asatech-app
+mkdir -p ~/backup-db && cp -a data.db* ~/backup-db/
+
+node --input-type=module -e "import { DatabaseSync } from 'node:sqlite'; const db = new DatabaseSync('./data.db'); db.exec('DELETE FROM _emdash_relations; DELETE FROM _emdash_redirects;'); console.log('relations=', db.prepare('select count(*) c from _emdash_relations').get().c, 'redirects=', db.prepare('select count(*) c from _emdash_redirects').get().c); db.close();"
+```
+
+Setelah `relations= 0 redirects= 0`, ulangi `emdash site import ... --analyze` lalu `--confirm` dengan plan digest baru. Setelah selesai jalankan `touch ~/asatech-app/tmp/restart.txt`.
 
 ---
 

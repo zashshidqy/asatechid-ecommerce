@@ -8,8 +8,12 @@ Format ringkas per fase. Tanggal memakai ISO (YYYY-MM-DD).
 - `seed/seed.json` kini mendeklarasikan relasi `products_brand` (`parentCollection: products`, `childCollection: brands`, `maxChildrenPerParent: 1`) dan mengikat field `products.brand` (sisi `parent`) serta `brands.products` (sisi `child`) ke relasi tersebut.
 - Sebelumnya seed merujuk relasi `products_brand` tanpa mendeklarasikannya, sehingga auto-seed/setup situs baru gagal `SEED_ERROR: SchemaError: Relation "products_brand" not found` dan meninggalkan schema parsial. Database lokal tidak terdampak karena relasi pernah dibuat lewat admin.
 
+### Added
+- `docs/13-CPANEL-UPLOAD.md` Troubleshooting I: import EmDash menolak target yang masih berisi `_emdash_relations` dan `_emdash_redirects` seed; backup `data.db`, kosongkan dua tabel itu, lalu ulangi analyze/confirm. Tahap 7 juga diperbarui: paket export membawa media, dan opsi `--use-target-title`/`--map-principal` didokumentasikan.
+
 ### Verified
 - Reproduksi lokal dan retry pada salinan database parsial: `POST /_emdash/api/setup` mengembalikan HTTP 200, schema lengkap 6 koleksi, 42 field, 3 relasi (`products_brand`, `posts_related_posts`, `products_related_products`).
+- Wizard setup admin selesai (`marketing.asatechid@gmail.com`), lalu migrasi konten `emdash site export/import` ke `https://securesystem.id` selesai dan terverifikasi: 31 entry, 24 media, 7 koleksi, 47 field, 14 term, 163 revisi; receipt `sha256:5d62dac49af7a182a3ee3006bbeac8d2bf82ee3c9a450e6cd0cb18ed1c913750`.
 - `npm test` 39/39 lulus; `npm run typecheck` 0 error/0 warning/0 hint (73 file); `npm run build` lulus.
 
 ## 2026-12-22 - Panduan upload cPanel & status domain
