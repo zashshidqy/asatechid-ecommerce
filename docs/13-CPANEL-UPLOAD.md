@@ -171,6 +171,10 @@ Masih di halaman aplikasi yang sama, cari bagian **Environment variables**.
 | `HOST` | `127.0.0.1` |
 | `EMDASH_ENCRYPTION_KEY` | nilai dari file `deploy/env-cpanel.txt` (baris `EMDASH_ENCRYPTION_KEY=...`) |
 | `EMDASH_SITE_URL` | `https://securesystem.id` |
+| `INQUIRY_WHATSAPP_NUMBER` | nomor WhatsApp format internasional dari `.env` lokal (mis. `+62 8xx...`, tanpa awalan `0`) |
+| `INQUIRY_EMAIL` | email kontak dari `.env` lokal |
+
+Dua variabel `INQUIRY_*` bersifat opsional tetapi diperlukan agar CTA WhatsApp/email dan halaman kontak aktif; tanpa keduanya tombol tampil nonaktif "Kanal kontak belum tersedia". Setelah menambah/mengubah nilainya, klik **Restart** aplikasi.
 
 Cara menyalin kunci enkripsi dengan aman:
 
