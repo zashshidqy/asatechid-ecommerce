@@ -2,6 +2,16 @@
 
 Format ringkas per fase. Tanggal memakai ISO (YYYY-MM-DD).
 
+## 2026-12-23 - Perbaikan seed relasi `products_brand` (setup admin cPanel)
+
+### Fixed
+- `seed/seed.json` kini mendeklarasikan relasi `products_brand` (`parentCollection: products`, `childCollection: brands`, `maxChildrenPerParent: 1`) dan mengikat field `products.brand` (sisi `parent`) serta `brands.products` (sisi `child`) ke relasi tersebut.
+- Sebelumnya seed merujuk relasi `products_brand` tanpa mendeklarasikannya, sehingga auto-seed/setup situs baru gagal `SEED_ERROR: SchemaError: Relation "products_brand" not found` dan meninggalkan schema parsial. Database lokal tidak terdampak karena relasi pernah dibuat lewat admin.
+
+### Verified
+- Reproduksi lokal dan retry pada salinan database parsial: `POST /_emdash/api/setup` mengembalikan HTTP 200, schema lengkap 6 koleksi, 42 field, 3 relasi (`products_brand`, `posts_related_posts`, `products_related_products`).
+- `npm test` 39/39 lulus; `npm run typecheck` 0 error/0 warning/0 hint (73 file); `npm run build` lulus.
+
 ## 2026-12-22 - Panduan upload cPanel & status domain
 
 ### Added

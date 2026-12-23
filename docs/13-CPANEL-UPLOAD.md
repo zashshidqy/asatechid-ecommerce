@@ -10,18 +10,18 @@ halaman placeholder DomaiNesia), dan admin bisa dibuka di
 
 ---
 
-## 0. Posisi Anda sekarang (update 2026-12-22)
+## 0. Posisi Anda sekarang (update 2026-12-23)
 
 | Hal | Status |
 |---|---|
 | Domain `securesystem.id` | ✅ Aktif, mengarah ke `36.50.77.147` |
 | Sertifikat HTTPS | ✅ Aktif (halaman dibuka dengan `https://`) |
-| Halaman di domain | ⚠️ Masih halaman placeholder DomaiNesia — aplikasi belum melayani domain |
-| Akun cPanel | `securesy` — home directory `/home/securesy`, IP `36.50.77.147` |
-| Folder app di server | ⚠️ Harus ada di `/home/securesy/asatech-app` — cek/upload ulang di akun ini (file di akun lama `asatech1` tidak terbaca dari sini) |
-| Node.js App di cPanel | Buat/cek di akun `securesy` (root `asatech-app`, startup `app.js`, URL `securesystem.id`) |
-| `npm install` | ❌ Sebelumnya gagal di paket 1 GB — `node_modules` kosong (55 bytes) |
-| Disk terpakai | Cek **Disk Usage** di akun `securesy` (akun lama: 3,29 GB dari 5 GB) |
+| Halaman di domain | ✅ Sudah dilayani aplikasi Node (wizard setup EmDash), bukan placeholder DomaiNesia |
+| Akun cPanel | `securesy` - home directory `/home/securesy`, IP `36.50.77.147` |
+| Folder app di server | ✅ `/home/securesy/asatech-app` (source, `dist/`, `data.db`, `uploads/`, `node_modules/`) |
+| Node.js App di cPanel | ✅ Node 24, root `asatech-app`, startup `app.js`, URL `securesystem.id` |
+| Dependency & build | ✅ Terpasang; build ulang bersih sukses (`ROOT=200`, `ADMIN=302`) |
+| Sisa langkah | Selesaikan setup admin setelah update `seed/seed.json` + rebuild (lihat Troubleshooting H), lalu verifikasi 13/13 dan migrasi konten |
 
 Karena itu, urutan yang masih perlu dikerjakan: **selesaikan install
 dependency → restart → pastikan domain masuk ke aplikasi Node → verifikasi.**
@@ -376,6 +376,19 @@ Baca `logs/passenger.log`. Penyebab umum:
 - `Cannot find module './dist/server/entry.mjs'` → folder `dist/` tidak ada.
 - `Cannot find module ...` dependency → jalankan ulang **Run NPM Install**.
 - `EACCES` pada `data.db`/`uploads` → atur permission `0755`/`0644`.
+
+### H. Setup admin gagal "Failed to apply seed" (`SEED_ERROR: Relation "products_brand" not found`)
+Seed lama belum mendeklarasikan relasi `products_brand`, sehingga pembuatan schema situs baru berhenti di tengah. Perbaikannya sudah ada di `seed/seed.json` repo (ADR-049). Perbarui file di server lalu build ulang:
+
+```bash
+source /home/securesy/nodevenv/asatech-app/24/bin/activate
+cd ~/asatech-app
+curl -fsSL https://raw.githubusercontent.com/zashshidqy/asatechid-ecommerce/main/seed/seed.json -o seed/seed.json
+npm run build
+touch tmp/restart.txt
+```
+
+Muat ulang `https://securesystem.id/_emdash/admin/setup`, isi form, lalu klik **Lanjutkan →**. Database parsial yang tertinggal tidak perlu dihapus; auto-seed saat start akan melengkapi koleksi dan relasi yang belum ada. Jangan menimpa `data.db` atau `uploads/`.
 
 ---
 

@@ -13,6 +13,17 @@
 			"titleSeparator": " — "
 		}
 	},
+	"relations": [
+		{
+			"slug": "products_brand",
+			"parentCollection": "products",
+			"childCollection": "brands",
+			"parentLabel": "Produk",
+			"parentLabelSingular": "Produk",
+			"childLabel": "Merek",
+			"maxChildrenPerParent": 1
+		}
+	],
 	"collections": [
 		{
 			"slug": "hero_slides",
@@ -354,6 +365,8 @@
 					"label": "Merek",
 					"type": "reference",
 					"validation": {
+						"relation": "products_brand",
+						"relationSide": "parent",
 						"targetCollection": "brands",
 						"multiple": false
 					}

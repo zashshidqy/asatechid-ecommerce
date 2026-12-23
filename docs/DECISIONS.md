@@ -1,6 +1,22 @@
 # Technical Decisions (ADR ringkas)
 
-## ADR-048 — cPanel memakai Node standalone + Passenger, bukan konfigurasi Vercel
+## ADR-049 - Seed mendeklarasikan relasi `products_brand` untuk produk-merek
+
+**Status:** diterima (2026-12-23)
+
+**Konteks:** Field `brands.products` merujuk relasi bernama `products_brand`, dan database lokal juga mengikat `products.brand` ke relasi yang sama (sisi `parent`). Namun `seed/seed.json` tidak memiliki array `relations`, sehingga auto-seed/setup situs baru (termasuk cPanel) gagal dengan `SchemaError: Relation "products_brand" not found` dan meninggalkan schema parsial. Database lokal lolos karena relasi tersebut pernah dibuat manual lewat admin.
+
+**Keputusan:**
+- Deklarasikan relasi `products_brand` di `seed/seed.json`: parent `products`, child `brands`, `parentLabel`/`parentLabelSingular` "Produk", `childLabel` "Merek", `maxChildrenPerParent: 1`.
+- Ikat `products.brand` ke `products_brand` sisi `parent` dan `brands.products` ke sisi `child`.
+- Field referensi lain (`posts.related_posts`, `products.related_products`) tetap dibiarkan dibuat otomatis oleh EmDash.
+
+**Konsekuensi:**
+- Fresh install dan retry setup pada database parsial berhasil; schema seed kembali selaras dengan database lokal.
+- Bila nama relasi diubah, kedua field referensi dan entri `relations` harus diperbarui bersamaan.
+- Build ulang (`npm run build`) diperlukan setelah perubahan seed karena seed dibundel ke `dist/server`.
+
+## ADR-048 - cPanel memakai Node standalone + Passenger, bukan konfigurasi Vercel
 
 **Status:** diterima (2026-12-12)
 

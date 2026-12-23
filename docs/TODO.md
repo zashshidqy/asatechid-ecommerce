@@ -220,10 +220,11 @@ Catatan Phase 1:
 - [ ] Buat akun/credential Neon, Cloudflare R2, Redis, dan project Vercel; jalankan deploy Preview serta uji persistence setelah redeploy.
 - [x] Siapkan jalur deployment cPanel: entry `app.js` untuk Passenger, `cacheDir` persisten di `./.astro`, dan panduan di `docs/10-DEPLOYMENT.md` bagian 14.
 - [x] Cek prasyarat cPanel: Node 24 + Setup Node.js App (Passenger) tersedia. Akun cPanel aktif adalah `securesy` (home `/home/securesy`, IP `36.50.77.147`); path akun lama `asatech1` tidak berlaku.
-- [ ] Upload ulang `deploy/asatech-cpanel.zip` ke `/home/securesy/asatech-app` (akun `securesy`), buat Node.js App di akun ini, lalu selesaikan `npm install` (sebelumnya gagal di paket 1 GB; lihat `docs/13-CPANEL-UPLOAD.md` troubleshooting), Restart, dan pastikan domain melayani aplikasi.
+- [x] Aplikasi Node aktif di `/home/securesy/asatech-app` (Node 24, root `asatech-app`, startup `app.js`, URL `securesystem.id`), dependency terpasang, build ulang bersih sukses (`ROOT=200`, `ADMIN=302`), dan domain sudah dilayani Passenger (wizard setup EmDash tampil).
+- [ ] Selesaikan wizard setup admin (passkey) setelah update `seed/seed.json` + build ulang; sebelumnya gagal `SEED_ERROR: Relation "products_brand" not found` (diperbaiki 2026-12-23, ADR-049).
 - [x] Domain `securesystem.id` aktif: `clientHold` dicabut, A record `36.50.77.147`, NS `ns1/ns2.domainesia.net`, HTTPS aktif (2026-12-22).
-- [ ] Rutekan domain ke Passenger (saat ini masih placeholder DomaiNesia), aktifkan Force HTTPS Redirect, lalu jalankan `npm run verify:deploy -- https://securesystem.id` sampai semua PASS.
-- [ ] Panduan upload cPanel ditulis di `docs/13-CPANEL-UPLOAD.md`; jadikan acuan operasional deploy dan update.
+- [ ] Aktifkan Force HTTPS Redirect, migrasi konten dari lokal lewat `emdash site export/import`, lalu jalankan `npm run verify:deploy -- https://securesystem.id` sampai 13/13 PASS.
+- [x] Panduan upload cPanel ditulis di `docs/13-CPANEL-UPLOAD.md`; jadikan acuan operasional deploy dan update (termasuk troubleshooting `SEED_ERROR`).
 - [ ] Putuskan backup/retensi Neon + R2 dan uji restore production.
 - [ ] `npm run check:launch` harus PASS (saat ini sengaja FAIL karena blocker di atas).
 
