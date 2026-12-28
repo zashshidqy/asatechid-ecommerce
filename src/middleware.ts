@@ -1,5 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { defineMiddleware } from "astro:middleware";
+import { canAccessAdmin, canPerformAdminActions } from "./lib/auth/guard.ts";
+import { readSessionFromCookies } from "./lib/auth/session.ts";
+import { jsonResponse } from "./lib/http/json.ts";
+import { checkSameOrigin } from "./lib/security/origin.ts";
 
 /**
  * Public-site security headers.
@@ -12,6 +16,13 @@ import { defineMiddleware } from "astro:middleware";
  *
  * `/_emdash/*` is intentionally skipped so EmDash's own CSP (which allows the
  * admin's inline bootstrap and React hydration) is not weakened or broken.
+ *
+ * Custom `/admin/*` pages (except `/admin/login`) and `/api/admin/*` routes are
+ * protected here server-side: the session cookie is resolved against the
+ * database, the account must be active, and only the `admin` role is allowed.
+ * Admin-only pages (currently `/admin/inquiries`, `/admin/settings`,
+ * `/admin/redirects`, and `/admin/pages`) and admin APIs require the `admin`
+ * role; the remaining admin shell pages allow any active staff role.
  */
 
 function buildPublicCsp(nonce: string): string {
@@ -42,20 +53,132 @@ function buildPublicCsp(nonce: string): string {
 	].join("; ");
 }
 
+function normalizePathname(pathname: string): string {
+	if (pathname.length <= 1) return pathname;
+	const trimmed = pathname.replace(/\/+$/, "");
+	return trimmed || "/";
+}
+
 function isHttpsRequest(url: URL, headers: Headers): boolean {
 	if (url.protocol === "https:") return true;
 	const forwarded = headers.get("x-forwarded-proto");
 	return forwarded?.split(",")[0]?.trim().toLowerCase() === "https";
 }
 
+function isCustomAdminApi(pathname: string): boolean {
+	return pathname === "/api/admin" || pathname.startsWith("/api/admin/");
+}
+
+function isCustomAdminPage(pathname: string): boolean {
+	if (pathname === "/admin/login") return false;
+	return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
+function isAdminOnlyPage(pathname: string): boolean {
+	return (
+		pathname === "/admin/inquiries" ||
+		pathname.startsWith("/admin/inquiries/") ||
+		pathname === "/admin/settings" ||
+		pathname.startsWith("/admin/settings/") ||
+		pathname === "/admin/redirects" ||
+		pathname.startsWith("/admin/redirects/") ||
+		pathname === "/admin/pages" ||
+		pathname.startsWith("/admin/pages/")
+	);
+}
+
+function isUnsafeMethod(method: string): boolean {
+	const normalized = method.toUpperCase();
+	return (
+		normalized === "POST" ||
+		normalized === "PUT" ||
+		normalized === "PATCH" ||
+		normalized === "DELETE"
+	);
+}
+
+function isAuthMutation(pathname: string): boolean {
+	return pathname === "/api/auth/login" || pathname === "/api/auth/logout";
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
-	const isAdmin = context.url.pathname.startsWith("/_emdash");
-	const nonce = isAdmin ? undefined : randomBytes(16).toString("base64");
+	const pathname = normalizePathname(context.url.pathname);
+	const isEmdashAdmin = pathname.startsWith("/_emdash");
+	const nonce = isEmdashAdmin ? undefined : randomBytes(16).toString("base64");
 	if (nonce) context.locals.cspNonce = nonce;
 
-	const response = await next();
+	let response: Response;
 
-	if (!isAdmin && nonce) {
+	if (isCustomAdminApi(pathname) || isCustomAdminPage(pathname)) {
+		let session = null;
+		try {
+			session = await readSessionFromCookies(context.cookies);
+		} catch {
+			console.error("Admin guard: pemeriksaan sesi gagal.");
+		}
+
+		if (!session) {
+			if (isCustomAdminApi(pathname)) {
+				response = jsonResponse(
+					{ ok: false, error: "Autentikasi diperlukan." },
+					{ status: 401 },
+				);
+			} else {
+				const destination = `${pathname}${context.url.search}`;
+				response = context.redirect(
+					`/admin/login?next=${encodeURIComponent(destination)}`,
+					303,
+				);
+			}
+		} else if (
+			isCustomAdminApi(pathname) || isAdminOnlyPage(pathname)
+				? !canPerformAdminActions(session.user)
+				: !canAccessAdmin(session.user)
+		) {
+			response = isCustomAdminApi(pathname)
+				? jsonResponse({ ok: false, error: "Akses ditolak." }, { status: 403 })
+				: new Response("Akses ditolak.", {
+						status: 403,
+						headers: {
+							"Content-Type": "text/plain; charset=utf-8",
+							"Cache-Control": "no-store",
+						},
+					});
+		} else {
+			context.locals.authUser = session.user;
+			context.locals.sessionId = session.id;
+			const originCheck =
+				(isCustomAdminApi(pathname) || isAdminOnlyPage(pathname)) &&
+				isUnsafeMethod(context.request.method)
+					? checkSameOrigin(context.request, context.url)
+					: { ok: true as const };
+			response = originCheck.ok
+				? await next()
+				: jsonResponse(
+						{ ok: false, error: originCheck.error },
+						{ status: 403 },
+					);
+		}
+	} else if (
+		isAuthMutation(pathname) &&
+		isUnsafeMethod(context.request.method)
+	) {
+		const originCheck = checkSameOrigin(context.request, context.url);
+		response = originCheck.ok
+			? await next()
+			: jsonResponse(
+					{ ok: false, error: originCheck.error },
+					{ status: 403 },
+				);
+	} else {
+		response = await next();
+	}
+
+	if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+		response.headers.set("Cache-Control", "no-store");
+	}
+
+	if (!isEmdashAdmin && nonce) {
 		// Set-if-absent keeps a stricter host/CDN policy authoritative.
 		if (!response.headers.has("Content-Security-Policy")) {
 			response.headers.set("Content-Security-Policy", buildPublicCsp(nonce));

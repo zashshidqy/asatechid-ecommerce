@@ -1,0 +1,579 @@
+---
+import "../../styles/tokens.css";
+import "../../styles/global.css";
+
+const user = Astro.locals.authUser;
+if (!user) {
+	return Astro.redirect("/admin/login", 303);
+}
+---
+
+<!doctype html>
+<html lang="id">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Inquiry — Admin ASATECHID</title>
+	</head>
+	<body>
+		<main class="admin-shell">
+			<header class="admin-shell__head">
+				<div>
+					<p class="admin-shell__eyebrow">ASATECHID</p>
+					<h1>Inquiry Masuk</h1>
+				</div>
+				<div class="admin-shell__actions">
+					<a class="admin-btn admin-btn--secondary" href="/admin">Kembali ke panel</a>
+					<button id="admin-logout" class="admin-btn admin-btn--secondary" type="button">
+						Keluar
+					</button>
+				</div>
+			</header>
+
+			<section class="admin-card" aria-labelledby="inquiry-filter-title">
+				<h2 id="inquiry-filter-title" class="admin-card__title">Filter</h2>
+				<div class="admin-toolbar">
+					<div class="admin-field">
+						<label for="inquiry-status-filter">Status</label>
+						<select id="inquiry-status-filter">
+							<option value="">Semua status</option>
+							<option value="new">Baru</option>
+							<option value="contacted">Dihubungi</option>
+							<option value="closed">Selesai</option>
+							<option value="spam">Spam</option>
+						</select>
+					</div>
+					<button id="inquiry-refresh" class="admin-btn" type="button">
+						Muat ulang
+					</button>
+				</div>
+			</section>
+
+			<p id="inquiry-feedback" class="admin-alert" role="alert" hidden></p>
+
+			<section class="admin-card" aria-labelledby="inquiry-list-title">
+				<h2 id="inquiry-list-title" class="admin-card__title">Daftar inquiry</h2>
+				<div id="inquiry-list" class="inquiry-list" aria-live="polite">
+					<p class="admin-muted">Memuat inquiry…</p>
+				</div>
+				<button id="inquiry-load-more" class="admin-btn admin-btn--secondary" type="button" hidden>
+					Muat lebih banyak
+				</button>
+			</section>
+		</main>
+
+		<script>
+			type InquiryStatus = "new" | "contacted" | "closed" | "spam";
+
+			interface InquiryItem {
+				id: string;
+				name: string;
+				email: string | null;
+				phone: string | null;
+				message: string;
+				productId: string | null;
+				sourceUrl: string | null;
+				status: InquiryStatus;
+				consentAt: string | null;
+				createdAt: string;
+				updatedAt: string;
+			}
+
+			interface InquiryApiResponse {
+				ok?: boolean;
+				error?: string;
+				items?: InquiryItem[];
+				nextOffset?: number | null;
+				item?: InquiryItem;
+			}
+
+			const STATUS_LABELS: Record<InquiryStatus, string> = {
+				new: "Baru",
+				contacted: "Dihubungi",
+				closed: "Selesai",
+				spam: "Spam",
+			};
+
+			const listEl = document.getElementById("inquiry-list");
+			const feedbackEl = document.getElementById("inquiry-feedback");
+			const filterEl = document.getElementById("inquiry-status-filter");
+			const refreshButton = document.getElementById("inquiry-refresh");
+			const loadMoreButton = document.getElementById("inquiry-load-more");
+			const logoutButton = document.getElementById("admin-logout");
+
+			let requestSequence = 0;
+			let nextOffset: number | null = null;
+			let loading = false;
+
+			function setFeedback(
+				message: string,
+				kind: "success" | "error",
+			): void {
+				if (!(feedbackEl instanceof HTMLElement)) return;
+				if (!message) {
+					feedbackEl.hidden = true;
+					feedbackEl.textContent = "";
+					feedbackEl.className = "admin-alert";
+					return;
+				}
+				feedbackEl.textContent = message;
+				feedbackEl.className =
+					kind === "success" ? "admin-notice" : "admin-alert";
+				feedbackEl.hidden = false;
+			}
+
+			function setLoading(value: boolean): void {
+				loading = value;
+				if (refreshButton instanceof HTMLButtonElement) {
+					refreshButton.disabled = value;
+				}
+				if (loadMoreButton instanceof HTMLButtonElement) {
+					loadMoreButton.disabled = value;
+				}
+			}
+
+			function formatDate(value: string): string {
+				const date = new Date(value);
+				if (Number.isNaN(date.getTime())) return value;
+				return new Intl.DateTimeFormat("id-ID", {
+					dateStyle: "medium",
+					timeStyle: "short",
+				}).format(date);
+			}
+
+			function element<K extends keyof HTMLElementTagNameMap>(
+				tag: K,
+				className = "",
+				text?: string,
+			): HTMLElementTagNameMap[K] {
+				const node = document.createElement(tag);
+				if (className) node.className = className;
+				if (text !== undefined) node.textContent = text;
+				return node;
+			}
+
+			function renderEmpty(message: string): void {
+				if (!(listEl instanceof HTMLElement)) return;
+				listEl.replaceChildren(element("p", "admin-muted", message));
+			}
+
+			function buildInquiryItem(item: InquiryItem): HTMLElement {
+				const article = element("article", "inquiry-item");
+				article.dataset.id = item.id;
+
+				const head = element("header", "inquiry-item__head");
+				head.append(element("h3", "inquiry-item__name", item.name));
+
+				const badge = element(
+					"span",
+					`inquiry-badge inquiry-badge--${item.status}`,
+					STATUS_LABELS[item.status] ?? item.status,
+				);
+				head.append(badge);
+				article.append(head);
+
+				article.append(
+					element(
+						"p",
+						"inquiry-item__meta",
+						`Masuk ${formatDate(item.createdAt)}`,
+					),
+				);
+
+				const contactParts: string[] = [];
+				if (item.email) contactParts.push(`Email: ${item.email}`);
+				if (item.phone) contactParts.push(`Telepon: ${item.phone}`);
+				if (contactParts.length > 0) {
+					article.append(
+						element("p", "inquiry-item__contact", contactParts.join(" · ")),
+					);
+				}
+
+				article.append(element("p", "inquiry-item__message", item.message));
+
+				const references: string[] = [];
+				if (item.productId) references.push(`Produk: ${item.productId}`);
+				if (item.sourceUrl) references.push(`Halaman: ${item.sourceUrl}`);
+				if (references.length > 0) {
+					article.append(
+						element("p", "inquiry-item__meta", references.join(" · ")),
+					);
+				}
+
+				const form = element("form", "inquiry-item__status");
+				const selectId = `inquiry-status-${item.id}`;
+				const label = element("label", "", "Ubah status");
+				label.htmlFor = selectId;
+
+				const select = document.createElement("select");
+				select.id = selectId;
+				select.name = "status";
+				for (const [value, text] of Object.entries(STATUS_LABELS)) {
+					const option = document.createElement("option");
+					option.value = value;
+					option.textContent = text;
+					option.selected = value === item.status;
+					select.append(option);
+				}
+
+				const saveButton = element("button", "admin-btn", "Simpan status");
+				saveButton.type = "submit";
+
+				const itemFeedback = element("p", "admin-alert", "");
+				itemFeedback.setAttribute("role", "alert");
+				itemFeedback.hidden = true;
+
+				form.append(label, select, saveButton, itemFeedback);
+				form.addEventListener("submit", async (event) => {
+					event.preventDefault();
+					setFeedback("", "error");
+					itemFeedback.hidden = true;
+					saveButton.disabled = true;
+					const nextStatus = select.value as InquiryStatus;
+					try {
+						const response = await fetch(
+							`/api/admin/inquiries/${encodeURIComponent(item.id)}`,
+							{
+								method: "PATCH",
+								headers: { "Content-Type": "application/json" },
+								body: JSON.stringify({ status: nextStatus }),
+							},
+						);
+						if (response.status === 401) {
+							window.location.assign(
+								"/admin/login?next=" + encodeURIComponent("/admin/inquiries"),
+							);
+							return;
+						}
+						const payload = (await response
+							.json()
+							.catch(() => null)) as InquiryApiResponse | null;
+						if (!response.ok || !payload?.ok) {
+							itemFeedback.textContent =
+								payload?.error ?? "Status gagal diperbarui.";
+							itemFeedback.hidden = false;
+							return;
+						}
+						const updatedStatus = payload.item?.status ?? nextStatus;
+						select.value = updatedStatus;
+						badge.textContent = STATUS_LABELS[updatedStatus] ?? updatedStatus;
+						badge.className = `inquiry-badge inquiry-badge--${updatedStatus}`;
+						setFeedback("Status inquiry berhasil diperbarui.", "success");
+					} catch {
+						itemFeedback.textContent = "Tidak dapat terhubung ke server.";
+						itemFeedback.hidden = false;
+					} finally {
+						saveButton.disabled = false;
+					}
+				});
+
+				article.append(form);
+				return article;
+			}
+
+			async function loadInquiries({
+				reset,
+			}: {
+				reset: boolean;
+			}): Promise<void> {
+				if (!(listEl instanceof HTMLElement)) return;
+				if (!(filterEl instanceof HTMLSelectElement)) return;
+				if (!(loadMoreButton instanceof HTMLButtonElement)) return;
+
+				const sequence = ++requestSequence;
+				const offset = reset ? 0 : (nextOffset ?? 0);
+				setLoading(true);
+				setFeedback("", "error");
+
+				if (reset) {
+					renderEmpty("Memuat inquiry…");
+					loadMoreButton.hidden = true;
+					nextOffset = null;
+				}
+
+				const params = new URLSearchParams({ limit: "20", offset: String(offset) });
+				if (filterEl.value) params.set("status", filterEl.value);
+
+				try {
+					const response = await fetch(`/api/admin/inquiries?${params.toString()}`);
+					if (response.status === 401) {
+						window.location.assign(
+							"/admin/login?next=" + encodeURIComponent("/admin/inquiries"),
+						);
+						return;
+					}
+					const payload = (await response
+						.json()
+						.catch(() => null)) as InquiryApiResponse | null;
+					if (!response.ok || !payload?.ok) {
+						if (reset) renderEmpty("Daftar inquiry gagal dimuat.");
+						setFeedback(payload?.error ?? "Daftar inquiry gagal dimuat.", "error");
+						return;
+					}
+					if (sequence !== requestSequence) return;
+
+					const items = Array.isArray(payload.items) ? payload.items : [];
+					if (reset) listEl.replaceChildren();
+					if (reset && items.length === 0) {
+						renderEmpty(
+							filterEl.value
+								? "Tidak ada inquiry dengan status ini."
+								: "Belum ada inquiry masuk.",
+						);
+					}
+					for (const item of items) {
+						listEl.append(buildInquiryItem(item));
+					}
+					nextOffset =
+						typeof payload.nextOffset === "number" ? payload.nextOffset : null;
+					loadMoreButton.hidden = nextOffset === null;
+				} catch {
+					if (reset) renderEmpty("Tidak dapat terhubung ke server.");
+					setFeedback("Tidak dapat terhubung ke server.", "error");
+				} finally {
+					if (sequence === requestSequence && loading) setLoading(false);
+				}
+			}
+
+			if (
+				refreshButton instanceof HTMLButtonElement &&
+				filterEl instanceof HTMLSelectElement &&
+				loadMoreButton instanceof HTMLButtonElement
+			) {
+				refreshButton.addEventListener("click", () => {
+					loadInquiries({ reset: true });
+				});
+				filterEl.addEventListener("change", () => {
+					loadInquiries({ reset: true });
+				});
+				loadMoreButton.addEventListener("click", () => {
+					if (nextOffset !== null) loadInquiries({ reset: false });
+				});
+				loadInquiries({ reset: true });
+			}
+
+			if (logoutButton instanceof HTMLButtonElement) {
+				logoutButton.addEventListener("click", async () => {
+					logoutButton.disabled = true;
+					try {
+						await fetch("/api/auth/logout", { method: "POST" });
+						window.location.assign("/admin/login");
+					} catch {
+						setFeedback("Gagal keluar. Coba lagi.", "error");
+						logoutButton.disabled = false;
+					}
+				});
+			}
+		</script>
+
+		<style>
+			.admin-shell {
+				width: min(100%, 56rem);
+				margin: 0 auto;
+				padding: var(--space-10) var(--space-6);
+			}
+
+			.admin-shell__head {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: var(--space-4);
+				margin-bottom: var(--space-8);
+			}
+
+			.admin-shell__actions {
+				display: flex;
+				flex-wrap: wrap;
+				gap: var(--space-3);
+			}
+
+			.admin-shell__eyebrow {
+				margin: 0 0 var(--space-1);
+				color: var(--color-muted);
+				font-size: var(--text-xs);
+				font-weight: 700;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+
+			.admin-shell h1 {
+				margin: 0;
+				font-size: var(--text-2xl);
+			}
+
+			.admin-card {
+				margin-bottom: var(--space-6);
+				padding: var(--space-8);
+				background: var(--color-surface);
+				border: 1px solid var(--color-border);
+				border-radius: var(--radius-lg);
+				box-shadow: var(--shadow-card);
+			}
+
+			.admin-card__title {
+				margin: 0 0 var(--space-4);
+				font-size: var(--text-xl);
+			}
+
+			.admin-toolbar {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: end;
+				gap: var(--space-4);
+			}
+
+			.admin-field {
+				display: grid;
+				gap: var(--space-2);
+			}
+
+			.admin-field label {
+				font-size: var(--text-sm);
+				font-weight: 650;
+			}
+
+			.admin-field select,
+			.inquiry-item__status select {
+				min-height: 2.75rem;
+				padding: 0 var(--space-3);
+				background: var(--color-surface);
+				border: 1px solid var(--color-border-strong);
+				border-radius: var(--radius-sm);
+			}
+
+			.admin-muted {
+				margin: 0;
+				color: var(--color-ink-soft);
+				font-size: var(--text-sm);
+			}
+
+			.admin-btn {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 2.75rem;
+				padding: 0 var(--space-5);
+				color: var(--color-accent-contrast);
+				font-weight: 700;
+				text-decoration: none;
+				background: var(--color-accent);
+				border: 0;
+				border-radius: var(--radius-sm);
+				cursor: pointer;
+			}
+
+			.admin-btn:hover {
+				background: var(--color-accent-hover);
+			}
+
+			.admin-btn:disabled {
+				cursor: wait;
+				opacity: 0.7;
+			}
+
+			.admin-btn--secondary {
+				color: var(--color-ink);
+				background: var(--color-surface);
+				border: 1px solid var(--color-border-strong);
+			}
+
+			.admin-btn--secondary:hover {
+				background: var(--color-surface-muted);
+			}
+
+			.admin-alert {
+				margin: 0 0 var(--space-4);
+				padding: var(--space-3);
+				color: var(--color-danger);
+				font-size: var(--text-sm);
+				background: #fff5f3;
+				border: 1px solid #f2c4be;
+				border-radius: var(--radius-sm);
+			}
+
+			.admin-notice {
+				margin: 0 0 var(--space-4);
+				padding: var(--space-3);
+				color: var(--color-ink);
+				font-size: var(--text-sm);
+				background: var(--color-surface-muted);
+				border: 1px solid var(--color-border);
+				border-radius: var(--radius-sm);
+			}
+
+			.inquiry-list {
+				display: grid;
+				gap: var(--space-4);
+				margin-bottom: var(--space-4);
+			}
+
+			.inquiry-item {
+				padding: var(--space-5);
+				border: 1px solid var(--color-border);
+				border-radius: var(--radius-md);
+			}
+
+			.inquiry-item__head {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: var(--space-3);
+				margin-bottom: var(--space-2);
+			}
+
+			.inquiry-item__name {
+				margin: 0;
+				font-size: var(--text-lg);
+			}
+
+			.inquiry-item__meta {
+				margin: 0 0 var(--space-2);
+				color: var(--color-muted);
+				font-size: var(--text-xs);
+			}
+
+			.inquiry-item__contact {
+				margin: 0 0 var(--space-3);
+				font-size: var(--text-sm);
+				font-weight: 600;
+				overflow-wrap: anywhere;
+			}
+
+			.inquiry-item__message {
+				margin: 0 0 var(--space-4);
+				white-space: pre-wrap;
+				overflow-wrap: anywhere;
+			}
+
+			.inquiry-badge {
+				padding: var(--space-1) var(--space-3);
+				font-size: var(--text-xs);
+				font-weight: 700;
+				border: 1px solid var(--color-border-strong);
+				border-radius: 999px;
+			}
+
+			.inquiry-item__status {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: var(--space-3);
+				padding-top: var(--space-4);
+				border-top: 1px solid var(--color-border);
+			}
+
+			.inquiry-item__status label {
+				font-size: var(--text-sm);
+				font-weight: 650;
+			}
+
+			.inquiry-item__status .admin-alert {
+				flex-basis: 100%;
+				margin: 0;
+			}
+		</style>
+	</body>
+</html>

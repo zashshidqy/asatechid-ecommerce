@@ -1,6 +1,134 @@
 # TODO — ASATECHID Commerce
 
-Status per 2026-11-24.
+Status per 2026-12-27.
+
+## Migrasi EmDash → Astro + Drizzle + PostgreSQL
+
+### Fase 0 — Discovery
+
+- [x] Periksa kondisi repo, konfigurasi, route, komponen, seed, dan import EmDash.
+- [x] Inventaris model data serta field yang digunakan UI.
+- [x] Inventaris route dan dependency draft/publish/media/SEO.
+- [x] Buat `docs/MIGRATION-DISCOVERY.md`.
+- [x] Petakan `cctv_packages`, `hero_slides`, authors/bylines, pages, dan site settings ke schema custom.
+- [ ] Putuskan strategi URL media/upload persisten pengganti `/_emdash/api/media/file/*`.
+- [ ] Setujui cakupan MVP untuk preview, revisi, dan penjadwalan konten.
+
+### Fase 1 — Database custom
+
+- [x] Tambah `drizzle.config.ts`.
+- [x] Tambah `src/lib/db/schema/index.ts` dengan 18 tabel custom dan relasi Drizzle.
+- [x] Tambah `src/lib/db/client.ts` dengan PostgreSQL pool kecil (default max 3, dibatasi 1–5) dan lazy init.
+- [x] Tambah dependency `drizzle-orm`, `pg`, `drizzle-kit`, dan `@types/pg`.
+- [x] Tambah script `db:generate`, `db:migrate`, `db:check`.
+- [x] Jalankan `npm install` dan perbarui lockfile.
+- [x] Generate migration pertama `drizzle/0000_init_custom_backend.sql`.
+- [x] `npm run db:check` lulus offline.
+- [ ] Uji migration pada database PostgreSQL kosong — blocker: `DATABASE_URL` dan PostgreSQL belum tersedia.
+- [x] `npm run typecheck` lulus (0 error, 0 warning, 0 hint).
+- [x] `npm test` lulus (48/48).
+- [x] `npm run build` lulus (warning chunk admin EmDash >500 kB tetap dikenal).
+
+### Fase 2 — Repository custom
+
+- [x] Helper visibilitas publik: published + jadwal terbit; draft/arsip/future tidak lolos query.
+- [x] Repository publik: products, posts, categories, brands, pages, site-settings, showcase, redirects.
+- [x] Repository users, sessions, inquiries, dan admin inquiries terpisah di `repositories/admin/`.
+- [x] Query sesi tidak pernah memilih `password_hash`.
+- [x] Pagination aman (`normalizePagination`, `buildPage`) dan escape pola `LIKE`.
+- [x] Unit test tanpa DB untuk pagination, visibilitas, bentuk SQL filter publik, dan normalisasi email (9 test baru).
+- [ ] Integration test repository terhadap PostgreSQL — blocker: `DATABASE_URL` belum tersedia.
+- [ ] Route publik belum memakai repository custom; admin inquiry, pengaturan situs, dan redirect sudah memakai repository custom (lihat Fase 5b dan 6a).
+
+### Fase 3 — API custom
+
+- [x] `GET /api/health` mengecek koneksi PostgreSQL dengan timeout 3 detik; 200 saat terhubung, 503 saat tidak terkonfigurasi/tidak terjangkau, tanpa detail internal.
+- [x] `POST /api/inquiry` dengan validasi field, batas body 16 KB, wajib `application/json`, honeypot `website`, rate limit 5 permintaan/10 menit per IP ter-hash, dan error generik.
+- [x] Helper HTTP (`jsonResponse`, `methodNotAllowed`, `readLimitedJson`) dan rate limiter fixed-window in-memory berbatas jumlah key.
+- [x] Unit test validasi inquiry, pembacaan body, dan rate limit (10 test baru; total 58).
+- [x] Smoke test build produksi: health 503 tanpa DB, inquiry 400/413/415/429/200 (spam)/503 (no DB), method salah 405.
+- [ ] Inquiry tersimpan ke PostgreSQL nyata — blocker: `DATABASE_URL` dan PostgreSQL belum tersedia.
+
+### Fase 4–5 — Auth/session admin custom dan admin awal
+
+- [x] Verifikasi runtime: `node:crypto` Node 22.23.4 belum menyediakan Argon2; `@node-rs/argon2` 2.2.2 menghasilkan dan memverifikasi `$argon2id$` dengan opsi 19 MiB, 2 pass, 1 lane.
+- [x] `src/lib/auth/password.ts` untuk validasi kekuatan password, hash, dan verifikasi Argon2id.
+- [x] `scripts/create-admin.ts` + `npm run admin:create`; kredensial dari env (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, opsional `ADMIN_ROLE`), tanpa kredensial default, tidak mencetak hash/password.
+- [x] Token sesi acak 256-bit; disimpan sebagai HMAC-SHA256 dengan `SESSION_SECRET` (minimal 32 karakter), bukan plaintext; TTL 8 jam.
+- [x] Cookie `asatech_session` HttpOnly, SameSite=Strict, Secure pada HTTPS/production/`X-Forwarded-Proto: https`.
+- [x] `POST /api/auth/login` dan `POST /api/auth/logout`: rate limit login, batas body 4 KB, pesan generik, dummy Argon2 verify untuk email tak dikenal, cabut sesi di DB saat logout.
+- [x] Middleware server-side: `/admin/*` dan `/api/admin/*` dilindungi; API admin butuh role `admin`, halaman admin butuh staf aktif; `Cache-Control: no-store` pada halaman admin.
+- [x] Halaman `/admin/login` dan `/admin` minimal; `next` redirect hanya menerima path `/admin...`; tidak ada pengelolaan konten pada irisan ini.
+- [x] Unit test password, sesi/cookie, dan guard role (15 test baru; total 73).
+- [x] Smoke test build produksi: `/admin` redirect 303, `/api/admin/*` 401, login GET 405, 503 tanpa konfigurasi, error generik tanpa membocorkan `DATABASE_URL`/stack trace.
+- [ ] Login/session dan provisioning admin terhadap PostgreSQL nyata — blocker: `DATABASE_URL` belum tersedia.
+- [x] Pemeriksaan Origin/CSRF eksplisit untuk mutasi admin — lihat Fase 5b.
+- [ ] CRUD admin konten lain (produk, artikel, media) belum dibuat; inquiry minimal tercakup Fase 5b, pengaturan situs dan redirect tercakup Fase 6a, serta halaman statis tercakup Fase 6b.
+
+### Fase 5b — Proteksi Origin/CSRF dan admin inquiry minimal
+
+- [x] `src/lib/security/origin.ts` + test: validasi `Origin`, `Referer`, dan `Sec-Fetch-Site` untuk metode tidak aman; origin yang diterima berasal dari `SITE_URL` dan Host/protokol request tervalidasi; tolak `Origin: null`, origin asing, cross-site, dan permintaan tanpa bukti same-origin.
+- [x] Middleware menerapkan `checkSameOrigin` pada mutasi `/api/admin/*`, halaman `/admin/inquiries`, serta `/api/auth/login` dan `/api/auth/logout`; `/admin/inquiries` hanya untuk role `admin` (staf non-admin 403).
+- [x] `GET /api/admin/inquiries` (filter status, pagination limit maks 50, offset) dan `PATCH /api/admin/inquiries/[id]` (UUID + enum status, body 2 KB, error generik, status 401/403/404/503) memakai repository admin dan guard role ganda.
+- [x] Halaman `/admin/inquiries` untuk daftar/filter/muat lebih banyak/ubah status dan tautan dari `/admin`; elemen dirender lewat DOM `textContent` tanpa `innerHTML`.
+- [x] Unit test parser daftar/update, serialisasi, validasi UUID, Origin/CSRF, dan route admin (guard berlapis, validasi, 405, 503 tanpa DB) (22 test baru; total 100).
+- [ ] Uji UI admin inquiry dan mutasi status dengan sesi login nyata + PostgreSQL — blocker: `DATABASE_URL` dan PostgreSQL belum tersedia.
+- [ ] CRUD admin konten lain: produk, artikel, media — settings dan redirect selesai di Fase 6a; halaman statis selesai di Fase 6b.
+
+### Fase 6a — Admin pengaturan situs & redirect
+
+- [x] Repository admin `saveSiteSettings` (upsert baris `default`) dan `listRedirects`/`getRedirectById`/`findRedirectByFromPath`/`createRedirect`/`updateRedirect`/`deleteRedirect`.
+- [x] API `GET/PUT /api/admin/settings`: guard role `admin` ganda (middleware + handler), body JSON maks 8 KB, validasi judul/tagline/URL origin/gambar OG/pemisah judul, error generik, `no-store`.
+- [x] API `GET/POST /api/admin/redirects` dan `GET/PUT/DELETE /api/admin/redirects/[id]`: filter `active`, pagination limit 20/maks 50, UUID tervalidasi, kode status 301/302/307/308, body maks 4 KB, tolak self-redirect dan duplikat `fromPath` (409, termasuk race unique constraint).
+- [x] Validasi path redirect: `fromPath` dinormalkan tanpa trailing slash, wajib path internal, prefix sistem `/admin`, `/api`, `/media`, `/_astro`, `/_emdash` ditolak; `toPath` internal aman atau URL http(s) tanpa kredensial; segmen `.`/`..` dan percent-encoded traversal (`%2e`/`%2f`/`%5c`) ditolak.
+- [x] Halaman `/admin/settings` dan `/admin/redirects` (form, field error, loading/empty/error, edit/hapus redirect, muat lebih banyak); semua nilai dirender lewat DOM `textContent` tanpa `innerHTML`; tautan dari `/admin` hanya untuk role `admin`.
+- [x] Middleware menambahkan `/admin/settings` dan `/admin/redirects` ke halaman admin-only; mutasi API tetap melewati `checkSameOrigin` sebagai bagian `/api/admin/*`.
+- [x] Unit test validasi, serialisasi, route guard/validasi/405/503 tanpa DB (25 test baru; total 125 lulus).
+- [x] Smoke test build produksi 13/13: API settings/redirect tanpa sesi 401 + `no-store`/`nosniff`; halaman settings/redirect (termasuk trailing slash) 303 ke login dengan `no-store`; route publik `/` dan `/products` tetap 200.
+- [ ] Integration test dan uji UI settings/redirect dengan login nyata + PostgreSQL — blocker: `DATABASE_URL` dan PostgreSQL belum tersedia.
+- [ ] Hubungkan `site_settings` ke head/SEO publik dan `redirects` ke resolusi route publik saat migrasi route (normalisasi trailing slash harus konsisten; saat ini `findActiveRedirect` masih pencocokan exact).
+
+### Fase 6b — Admin halaman statis
+
+- [x] Repository admin `listAdminPages`, `getAdminPageById`, `findAdminPageBySlug`, `createAdminPage`, `updateAdminPage`, `deleteAdminPage` dengan pagination aman dan pemisahan dari repository publik.
+- [x] `src/lib/api/admin-pages.ts`: parser body editor teks minimal (`## ` → `h2`, `### ` → `h3`), analisis kelayakan edit body Portable Text, validasi judul/slug/status/SEO/URL kanonis, query filter status + pagination, dan serialisasi item/ringkasan.
+- [x] API `GET/POST /api/admin/pages` dan `GET/PUT/DELETE /api/admin/pages/[id]`: guard role `admin` ganda, body maks 32 KB, UUID tervalidasi, slug sistem ditolak, duplikat slug 409 termasuk unique violation, `PUT` menolak ubah body pada blok lanjutan tanpa menimpa data lama, error generik, `no-store`/`nosniff`, dan 405 dengan `Allow`.
+- [x] Halaman `/admin/pages`: form tambah/ubah dengan field error, filter status, pagination muat lebih banyak, konfirmasi hapus, peringatan halaman belum tampil di route publik, dan peringatan bila body memakai blok lanjutan (textarea dinonaktifkan, body tidak dikirim saat update). Semua nilai dirender lewat DOM `textContent` tanpa `innerHTML`.
+- [x] Middleware menambahkan `/admin/pages` ke halaman admin-only; tautan halaman statis dari `/admin` hanya muncul untuk role `admin`.
+- [x] Unit test parser/analisis body, validasi field, query, serialisasi, guard route, validasi body/content-type/ukuran, 405, dan 503 tanpa DB (12 test baru; total 137 lulus).
+- [x] Smoke test build produksi 13/13: `/admin/pages` dan `/admin/pages/` tanpa sesi redirect 303 ke login dengan `no-store` + header keamanan; `GET/POST /api/admin/pages` dan `GET/PUT/DELETE /api/admin/pages/[id]` tanpa sesi 401 JSON generik + `no-store`/`nosniff`; `/`, `/products`, dan `/contact` tetap 200; `/api/health` tanpa DB tetap 503 generik.
+- [ ] Integration test dan uji UI halaman statis dengan login nyata + PostgreSQL — blocker: `DATABASE_URL` dan PostgreSQL belum tersedia.
+- [ ] Hubungkan `pages` custom ke route publik `[slug].astro`/head/SEO saat migrasi route; route publik masih memakai EmDash dan halaman custom belum tampil di publik.
+
+### Audit pra-fase berikutnya (2026-12-26)
+
+- [x] Audit kode backend custom, migration/schema, konfigurasi deployment, test, dan dependency tree.
+- [x] Perbaiki pool PostgreSQL: tambah `connectionTimeoutMillis` 5000 ms dan listener `error` agar error idle client tidak mematikan proses.
+- [x] Perbaiki validasi inquiry: tolak NUL/control character, normalisasi CRLF, tolak `sourceUrl` protocol-relative/backslash, dan validasi `productId` harus produk published sebelum insert (mencegah FK violation menjadi 500).
+- [x] Perbaiki mapper brand publik agar menghormati jadwal `publishedAt` (brand terjadwal tidak bocor lewat relasi produk).
+- [x] Samakan atribut cookie saat logout (`HttpOnly`, `Secure`, `SameSite=Strict`) dan tambah `X-Content-Type-Options: nosniff` pada respons JSON.
+- [x] Normalisasi trailing slash pada pengecekan path admin agar `/admin/login/` tidak terjebak redirect login.
+- [x] Tambah unit test untuk temuan tersebut (total 78 test lulus).
+- [ ] Tetapkan kebijakan trusted proxy/IP untuk rate limit di Passenger: `clientAddress` bisa berupa IP proxy bersama (bucket global, rawan lockout) atau `X-Forwarded-For` bisa dipalsukan bila aplikasi dapat diakses langsung. Perlu konfigurasi proxy/`security.allowedDomains` dan verifikasi di cPanel sebelum launch.
+- [ ] Perbarui `scripts/launch-check.ts` ke environment custom (`DATABASE_URL` PostgreSQL, `SESSION_SECRET` min 32 karakter, `SITE_URL`, cek EmDash sudah dihapus); saat ini masih menuntut variabel EmDash/S3/REDIS dan gagal 7 blocker di lingkungan tanpa `.env`.
+- [ ] Bersihkan `.env.example` dari duplikasi `DATABASE_URL` dan instruksi EmDash setelah EmDash dihapus.
+- [ ] Putuskan housekeeping sesi kedaluwarsa (belum ada pembersihan berkala) dan batas offset pagination publik.
+- [ ] Rencanakan perbaikan dependency: dari 23 vulnerability, sebagian besar berasal dari `emdash` (critical `cross-spawn`, high `dompurify`/`sanitize-html`/`parse5`, moderate `hono`/`ws`/`@emdash-cms/auth`) dan `@astrojs/vercel` (`tar`, `svgo`, `css-select`, `domutils`, `minimatch`, dll.); `drizzle-kit`/`esbuild` hanya dev. Tinjau ulang setelah EmDash dan adapter Vercel tidak dipakai, jangan `audit fix --force` yang menurunkan/mengganti major sembarangan.
+
+### Fase 6–12 — Belum dimulai
+
+- [x] API Astro (`/api/health`, inquiry, dsb.) — lihat Fase 3.
+- [x] Auth/session admin custom — lihat Fase 4–5.
+- [ ] Admin custom lanjutan (produk, artikel, media); inquiry minimal selesai di Fase 5b, settings dan redirect selesai di Fase 6a, halaman statis selesai di Fase 6b.
+- [ ] Migrasi route publik.
+- [ ] Search, SEO, sitemap, redirect custom.
+- [ ] Upload/media custom.
+- [ ] Migrasi data EmDash.
+- [ ] Hapus EmDash.
+- [ ] Deployment PostgreSQL cPanel.
+- [ ] Security/release gate.
+- [ ] Audit dependency — `npm audit` masih melaporkan 23 vulnerability (2 low, 11 moderate, 9 high, 1 critical) pada dependency tree; `drizzle-orm` sudah dinaikkan ke `^0.45.4` untuk menutup advisory GHSA-gpj5-g38j-94v9, sisanya belum diaudit/diperbaiki.
+
 
 ## Phase 0 — Discovery & scaffold  ✅ SELESAI
 

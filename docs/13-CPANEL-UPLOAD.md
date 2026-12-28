@@ -163,7 +163,7 @@ Masih di halaman aplikasi yang sama, cari bagian **Environment variables**.
 1. Klik **ADD VARIABLE**.
 2. Isi kolom **Name** dan **Value** sesuai tabel.
 3. Klik **DONE** pada baris itu.
-4. Ulangi untuk keempat baris.
+4. Ulangi untuk semua baris yang diperlukan.
 
 | Name | Value |
 |---|---|
@@ -173,8 +173,12 @@ Masih di halaman aplikasi yang sama, cari bagian **Environment variables**.
 | `EMDASH_SITE_URL` | `https://securesystem.id` |
 | `INQUIRY_WHATSAPP_NUMBER` | nomor WhatsApp format internasional dari `.env` lokal (mis. `+62 8xx...`, tanpa awalan `0`) |
 | `INQUIRY_EMAIL` | email kontak dari `.env` lokal |
+| `DATABASE_URL` | connection string PostgreSQL custom: `postgresql://USER:PASSWORD@HOST:5432/DATABASE` (dari menu PostgreSQL Databases) |
+| `SESSION_SECRET` | string acak minimal 32 karakter untuk sesi admin custom |
+| `SITE_URL` | `https://securesystem.id` |
+| `DATABASE_POOL_MAX` | `3` (opsional, dibatasi 1-5) |
 
-Dua variabel `INQUIRY_*` bersifat opsional tetapi diperlukan agar CTA WhatsApp/email dan halaman kontak aktif; tanpa keduanya tombol tampil nonaktif "Kanal kontak belum tersedia". Setelah menambah/mengubah nilainya, klik **Restart** aplikasi.
+Dua variabel `INQUIRY_*` bersifat opsional tetapi diperlukan agar CTA WhatsApp/email dan halaman kontak aktif; tanpa keduanya tombol tampil nonaktif "Kanal kontak belum tersedia". Empat variabel `DATABASE_URL`, `SESSION_SECRET`, `SITE_URL`, dan `DATABASE_POOL_MAX` (opsional) dibutuhkan oleh backend custom (auth/admin/API); sementara route publik masih memakai EmDash + SQLite `data.db`. Setelah menambah/mengubah nilainya, klik **Restart** aplikasi, lalu terapkan migration custom `npm run db:migrate` lewat Terminal cPanel dengan `DATABASE_URL` tersedia.
 
 Cara menyalin kunci enkripsi dengan aman:
 
@@ -189,8 +193,7 @@ Aturan yang mudah salah:
   garis miring di akhir.
 - Kalau `NODE_ENV` sudah ada otomatis dari mode Production, **jangan
   diduplikasi** — cukup pastikan nilainya `production`.
-- **Jangan** menambahkan `PORT`, `VERCEL`, `DATABASE_URL`, `S3_*`, atau
-  `REDIS_URL`.
+- **Jangan** menambahkan `PORT`, `VERCEL`, `S3_*`, atau `REDIS_URL`.
 
 ---
 

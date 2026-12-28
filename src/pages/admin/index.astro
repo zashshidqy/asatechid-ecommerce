@@ -1,0 +1,216 @@
+---
+import "../../styles/tokens.css";
+import "../../styles/global.css";
+
+const user = Astro.locals.authUser;
+if (!user) {
+	return Astro.redirect("/admin/login", 303);
+}
+---
+
+<!doctype html>
+<html lang="id">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Admin — ASATECHID</title>
+	</head>
+	<body>
+		<main class="admin-shell">
+			<header class="admin-shell__head">
+				<div>
+					<p class="admin-shell__eyebrow">ASATECHID</p>
+					<h1>Panel Admin</h1>
+				</div>
+				<button id="admin-logout" class="admin-btn admin-btn--secondary" type="button">
+					Keluar
+				</button>
+			</header>
+
+			<section class="admin-card" aria-labelledby="admin-session-title">
+				<h2 id="admin-session-title">Sesi aktif</h2>
+				<p>
+					Masuk sebagai <strong>{user.email}</strong> dengan peran
+					<strong>{user.role}</strong>.
+				</p>
+				<p class="admin-muted">
+					Inquiry, pengaturan situs, redirect, dan halaman statis sudah
+					tersedia di backend custom. Produk, artikel, dan route publik masih
+					memakai EmDash sampai fase migrasi route.
+				</p>
+				<p id="admin-logout-error" class="admin-alert" role="alert" hidden></p>
+			</section>
+
+			{
+				user.role === "admin" && (
+					<>
+						<section class="admin-card" aria-labelledby="admin-inquiry-title">
+							<h2 id="admin-inquiry-title">Inquiry</h2>
+							<p>
+								Lihat inquiry masuk dan perbarui status penanganannya.
+							</p>
+							<p class="admin-card__link">
+								<a class="admin-btn" href="/admin/inquiries">
+									Buka inquiry
+								</a>
+							</p>
+						</section>
+
+						<section class="admin-card" aria-labelledby="admin-settings-title">
+							<h2 id="admin-settings-title">Pengaturan situs</h2>
+							<p>
+								Kelola judul, tagline, URL situs, gambar OG default, dan pemisah
+								judul.
+							</p>
+							<p class="admin-card__link">
+								<a class="admin-btn" href="/admin/settings">
+									Buka pengaturan
+								</a>
+							</p>
+						</section>
+
+						<section class="admin-card" aria-labelledby="admin-redirect-title">
+							<h2 id="admin-redirect-title">Redirect</h2>
+							<p>
+								Kelola aturan pengalihan path lama ke tujuan internal atau
+								eksternal.
+							</p>
+							<p class="admin-card__link">
+								<a class="admin-btn" href="/admin/redirects">
+									Buka redirect
+								</a>
+							</p>
+						</section>
+
+						<section class="admin-card" aria-labelledby="admin-pages-title">
+							<h2 id="admin-pages-title">Halaman statis</h2>
+							<p>
+								Kelola halaman statis, status terbit, dan metadata SEO dasar.
+								Halaman ini belum tampil di route publik sampai migrasi route.
+							</p>
+							<p class="admin-card__link">
+								<a class="admin-btn" href="/admin/pages">
+									Buka halaman
+								</a>
+							</p>
+						</section>
+					</>
+				)
+			}
+		</main>
+
+		<script>
+			const logoutButton = document.getElementById("admin-logout");
+			const errorEl = document.getElementById("admin-logout-error");
+
+			if (logoutButton instanceof HTMLButtonElement && errorEl instanceof HTMLElement) {
+				logoutButton.addEventListener("click", async () => {
+					logoutButton.disabled = true;
+					errorEl.hidden = true;
+					try {
+						await fetch("/api/auth/logout", { method: "POST" });
+						window.location.assign("/admin/login");
+					} catch {
+						errorEl.textContent = "Gagal keluar. Coba lagi.";
+						errorEl.hidden = false;
+						logoutButton.disabled = false;
+					}
+				});
+			}
+		</script>
+
+		<style>
+			.admin-shell {
+				width: min(100%, 48rem);
+				margin: 0 auto;
+				padding: var(--space-10) var(--space-6);
+			}
+
+			.admin-shell__head {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: var(--space-4);
+				margin-bottom: var(--space-8);
+			}
+
+			.admin-shell__eyebrow {
+				margin: 0 0 var(--space-1);
+				color: var(--color-muted);
+				font-size: var(--text-xs);
+				font-weight: 700;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+
+			.admin-shell h1 {
+				margin: 0;
+				font-size: var(--text-2xl);
+			}
+
+			.admin-card {
+				padding: var(--space-8);
+				background: var(--color-surface);
+				border: 1px solid var(--color-border);
+				border-radius: var(--radius-lg);
+				box-shadow: var(--shadow-card);
+			}
+
+			.admin-card h2 {
+				margin: 0 0 var(--space-4);
+				font-size: var(--text-xl);
+			}
+
+			.admin-card + .admin-card {
+				margin-top: var(--space-6);
+			}
+
+			.admin-card a.admin-btn {
+				text-decoration: none;
+			}
+
+			.admin-card__link {
+				margin: var(--space-5) 0 0;
+			}
+
+			.admin-muted {
+				margin-bottom: 0;
+				color: var(--color-ink-soft);
+				font-size: var(--text-sm);
+			}
+
+			.admin-btn {
+				min-height: 2.75rem;
+				padding: 0 var(--space-5);
+				color: var(--color-accent-contrast);
+				font-weight: 700;
+				background: var(--color-accent);
+				border: 0;
+				border-radius: var(--radius-sm);
+				cursor: pointer;
+			}
+
+			.admin-btn:hover {
+				background: var(--color-accent-hover);
+			}
+
+			.admin-btn--secondary {
+				color: var(--color-ink);
+				background: var(--color-surface);
+				border: 1px solid var(--color-border-strong);
+			}
+
+			.admin-btn--secondary:hover {
+				background: var(--color-surface-muted);
+			}
+
+			.admin-alert {
+				margin: var(--space-4) 0 0;
+				color: var(--color-danger);
+				font-size: var(--text-sm);
+			}
+		</style>
+	</body>
+</html>

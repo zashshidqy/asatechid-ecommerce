@@ -1,5 +1,140 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-056 - Admin halaman statis memakai editor teks minimal yang tidak menimpa blok lanjutan
+
+**Status:** diterima (2026-12-27)
+
+**Konteks:** Tabel `pages` sudah ada di schema custom dan repository publik `getPublishedPageBySlug`/`listPublishedPages` sudah tersedia, tetapi admin belum dapat mengelola halaman tanpa panel EmDash. Route publik `[slug].astro` masih membaca EmDash, sehingga CRUD halaman harus terisolasi di `/admin/pages` dan `/api/admin/pages`. Editor kaya belum disetujui; menyimpan ulang body hasil parsing sederhana dapat merusak blok Portable Text yang tidak didukung.
+
+**Keputusan:**
+- `GET/POST /api/admin/pages` dan `GET/PUT/DELETE /api/admin/pages/[id]` hanya untuk role `admin`, dengan guard ganda (middleware + handler) dan `checkSameOrigin` untuk mutasi. UUID divalidasi sebelum query; body maks 32 KB; daftar mendukung filter `status=published|draft` dan pagination limit 20/maks 50.
+- Validasi halaman: judul wajib maksimal 160 karakter; slug wajib huruf kecil/angka/tanda hubung tunggal maksimal 100 karakter dan menolak slug route sistem (`admin`, `api`, `media`, `products`, `posts`, `category`, `tag`, `contact`, `404`, `500`, `index`, `search`); `isPublished` dan `noindex` wajib boolean; judul SEO maksimal 160, deskripsi SEO maksimal 320, URL kanonis opsional harus http/https tanpa kredensial/fragmen/backslash; duplikat slug mengembalikan 409 termasuk unique violation.
+- Body disimpan sebagai Portable Text JSONB. Editor teks minimal memetakan satu baris non-kosong menjadi satu blok paragraf, `## ` menjadi `h2`, dan `### ` menjadi `h3`, dengan kunci blok acak dan validasi karakter kontrol, maksimal 20.000 karakter input, 200 blok, dan 4.000 karakter per blok.
+- `analyzePageBody` hanya menandai body dapat disunting bila seluruh blok dapat diputar balik tanpa kehilangan tipe/gaya/mark/link/list. `PUT` yang menyertakan `body` pada halaman dengan blok lanjutan ditolak 409; permintaan tanpa `body` tetap boleh memperbarui judul, slug, status, dan SEO dengan body lama dipertahankan.
+- Saat halaman diterbitkan pertama kali, `publishedAt` diisi waktu sekarang; saat tetap terbit, nilai lama dipertahankan; saat tidak terbit, `publishedAt` dikosongkan. Saat memperbarui halaman yang sudah terbit tanpa tanggal, `publishedAt` null dipertahankan.
+- `/admin/pages` ditambahkan ke halaman admin-only di middleware dan tautan dari `/admin` hanya muncul untuk role `admin`. UI merender semua nilai tidak tepercaya lewat DOM `textContent`/API DOM tanpa `innerHTML`, menampilkan error per field, state loading/kosong/error, konfirmasi hapus, dan peringatan bahwa halaman belum tampil di route publik.
+
+**Konsekuensi:**
+- Halaman dengan blok lanjutan (gambar, list, link, mark, atau blok non-teks) belum dapat diubah isinya lewat UI ini; metadata dan statusnya tetap dapat diubah tanpa menimpa body.
+- Halaman custom belum dibaca route publik `[slug].astro`; integrasi head/SEO dan resolusi route publik tetap menjadi pekerjaan fase migrasi.
+- Bila route tetap baru ditambahkan di root, daftar slug sistem di validator harus diperbarui bersamaan.
+- Integration test dan verifikasi UI dengan login nyata + PostgreSQL belum dapat dijalankan sampai `DATABASE_URL` tersedia.
+
+## ADR-055 - Admin pengaturan situs dan redirect memakai API JSON ber-guard admin
+
+**Status:** diterima (2026-12-26)
+
+**Konteks:** Tabel `site_settings` dan `redirects` sudah ada di schema custom, tetapi admin belum dapat mengelola identitas situs maupun aturan redirect tanpa panel EmDash. Route publik masih memakai EmDash, sehingga fitur ini harus terisolasi di `/admin/*` dan `/api/admin/*` serta tidak mengubah perilaku publik sampai fase migrasi route.
+
+**Keputusan:**
+- `GET/PUT /api/admin/settings` membaca/menulis satu baris `site_settings` id `default` lewat repository admin. Validasi: judul wajib 1–120 karakter; tagline/URL/OG opsional dengan batas panjang; URL situs harus origin http/https tanpa kredensial, path, query, atau fragmen; gambar OG boleh path relatif aman atau URL http/https tanpa kredensial; pemisah judul wajib diisi maksimal 12 karakter dan spasi awal/akhir dipertahankan.
+- `GET/POST /api/admin/redirects` dan `GET/PUT/DELETE /api/admin/redirects/[id]` memakai UUID tervalidasi, filter `active`, pagination limit 20/maks 50, body maks 4 KB, dan kode status 301/302/307/308. Duplikat `fromPath` mengembalikan 409, termasuk saat unique constraint menangkap race; self-redirect ditolak.
+- `fromPath` dinormalkan tanpa trailing slash, wajib path internal, dan tidak boleh menyentuh prefix sistem `/admin`, `/api`, `/media`, `/_astro`, `/_emdash`. `toPath` boleh path internal aman atau URL http/https tanpa kredensial. Segmen `.`/`..` serta percent-encoded traversal (`%2e`, `%2f`, `%5c`) ditolak.
+- `/admin/settings` dan `/admin/redirects` ditambahkan ke daftar halaman admin-only di middleware; API tetap memeriksa role `admin` di handler sebagai pertahanan berlapis, dan mutasi melewati `checkSameOrigin` melalui aturan `/api/admin/*`.
+- UI hanya memakai DOM API/`textContent` (tanpa `innerHTML`), menampilkan error per field, state loading/kosong/error, serta konfirmasi sebelum hapus redirect. Tautan dari `/admin` hanya muncul untuk role `admin`.
+- Error API selalu generik; detail database/constraint tidak dikirim ke klien.
+
+**Konsekuensi:**
+- Pengaturan dan redirect sudah dapat dikelola di backend custom, tetapi belum memengaruhi route publik. Saat migrasi route, resolusi redirect publik harus menormalkan trailing slash dengan aturan yang sama dan memutuskan perilaku rantai redirect; `findActiveRedirect` saat ini masih pencocokan exact.
+- Path sistem sengaja tidak dapat dijadikan sumber redirect. Perubahan aturan prefix harus disertai update test dan review keamanan.
+- Belum ada riwayat perubahan/rollback pengaturan dan belum ada hapus massal redirect (sengaja).
+- Integration test dengan PostgreSQL dan verifikasi UI dengan sesi login nyata masih terblokir sampai `DATABASE_URL` tersedia.
+
+## ADR-054 - Proteksi Origin/CSRF mutasi admin dan admin inquiry minimal
+
+**Status:** diterima (2026-12-26)
+
+**Konteks:** Mutasi admin custom (login/logout, API admin, halaman admin-only) membutuhkan perlindungan CSRF yang tidak bergantung pada header internal EmDash. Setelah audit, inquiry sudah tersimpan ke repository custom, tetapi belum ada API/halaman admin untuk membaca dan mengubah statusnya.
+
+**Keputusan:**
+- `checkSameOrigin` (`src/lib/security/origin.ts`) mewajibkan bukti same-origin untuk metode tidak aman: `Sec-Fetch-Site` harus `same-origin`/`none` bila ada, `Origin` harus cocok dengan `SITE_URL` atau origin Host/protokol request tervalidasi, fallback `Referer` harus same-origin, atau `Sec-Fetch-Site: same-origin` eksplisit. `Origin: null`, origin asing, dan permintaan tanpa bukti ditolak 403 dengan pesan generik.
+- Middleware menerapkan pemeriksaan tersebut pada mutasi `/api/admin/*`, halaman `/admin/inquiries` (bila ada metode tidak aman), `/api/auth/login`, dan `/api/auth/logout`. Route admin API dan halaman `/admin/inquiries` hanya untuk role `admin`; shell `/admin` tetap untuk staf aktif. Route API tetap memeriksa role lagi sebagai pertahanan berlapis.
+- `GET /api/admin/inquiries` memakai parser query ketat (status enum, limit 20/maks 50, offset), dan `PATCH /api/admin/inquiries/[id]` memvalidasi UUID serta enum status dengan body JSON maks 2 KB. Respons selalu `no-store`, error generik, dan tidak ada endpoint hapus massal.
+- Respons item inquiry hanya memuat field yang dibutuhkan admin; tanggal diserialisasi ISO. UI `/admin/inquiries` merender nilai tidak tepercaya memakai `textContent`/DOM API, bukan `innerHTML`.
+
+**Konsekuensi:**
+- Browser same-origin tidak memerlukan token CSRF tambahan; request tanpa `Origin`/`Referer`/Fetch Metadata (misalnya tool CLI atau server-to-server) ditolak untuk mutasi auth/admin.
+- Reverse proxy harus mempertahankan Host publik dan `X-Forwarded-Proto` yang benar, atau `SITE_URL` harus diset sesuai origin publik; jika tidak, mutasi same-origin dapat 403.
+- Cookie `SameSite=Strict` tetap dipertahankan sebagai lapisan tambahan. Bila kelak dibutuhkan alur lintas situs, diperlukan desain CSRF token eksplisit.
+- Data kontak inquiry terekspos hanya lewat API ber-guard admin; UI dan mutasi status tetap memerlukan integration test dengan PostgreSQL nyata.
+
+## ADR-053 - Hardening backend custom hasil audit pra-migrasi route
+
+**Status:** diterima (2026-12-26)
+
+**Konteks:** Audit sebelum menambah mutasi admin menemukan beberapa risiko operasional dan validasi: pool PostgreSQL tanpa listener `error`/timeout koneksi, inquiry dapat memicu error PostgreSQL karena byte NUL atau FK `product_id` yang tidak ada, ringkasan brand publik tidak memeriksa `publishedAt`, cookie logout tidak mencerminkan atribut cookie sesi, dan `/admin/login/` terjebak redirect login. Rate limit per-IP juga bergantung pada cara Passenger meneruskan IP klien.
+
+**Keputusan:**
+- Pool PostgreSQL memakai `connectionTimeoutMillis` 5000 ms dan listener `error` yang hanya mencatat pesan generik; `max` tetap dibatasi 1–5 (default 3).
+- `POST /api/inquiry` menolak karakter kontrol/NUL pada nama/pesan, menormalkan CRLF menjadi LF, menolak `sourceUrl` yang diawali `//` atau mengandung `\`, dan memastikan `productId` (bila diisi) merujuk produk published. Produk tidak ditemukan mengembalikan 400 generik per field, bukan 500 FK.
+- `publicBrandSummary` menerima `now` dan menyaring brand yang belum melewati `publishedAt`, termasuk saat brand datang dari relasi produk.
+- Logout menghapus cookie dengan `HttpOnly`, `Secure` (sesuai request), `SameSite=Strict`, dan `Path=/`. Respons JSON menambahkan `X-Content-Type-Options: nosniff`.
+- Pengecekan path middleware menormalkan trailing slash sebelum klasifikasi `/admin/*` dan `/api/admin/*`.
+- Rate limit tetap memakai `clientAddress` dari Astro; mempercayai `X-Forwarded-For` mentah tidak dilakukan sampai ada kebijakan trusted proxy yang diuji di Passenger. Ini dicatat sebagai blocker deployment.
+
+**Konsekuensi:**
+- Database yang tidak dapat dijangkau gagal lebih cepat (timeout 5 detik) dan error idle client tidak langsung mematikan proses; query aplikasi tetap harus menangani error generik.
+- Inquiry tanpa `productId` valid tetap ditolak; route publik yang mengirim `productId` wajib memakai ID produk published.
+- Kebijakan proxy/IP dan pembaruan `scripts/launch-check.ts` masih menjadi pekerjaan sebelum launch; lihat `docs/TODO.md`.
+
+## ADR-052 - Auth admin custom memakai Argon2id, token sesi HMAC, dan guard middleware
+
+**Status:** diterima (2026-12-26)
+
+**Konteks:** Migrasi dari EmDash membutuhkan auth admin yang tidak bergantung pada passkey/tabel internal EmDash. Runtime target Node 22.23.4 belum menyediakan Argon2 di `node:crypto`. Tidak boleh ada kredensial default atau penyimpanan token plaintext.
+
+**Keputusan:**
+- Gunakan `@node-rs/argon2` setelah verifikasi runtime menghasilkan dan memverifikasi hash `$argon2id$`; parameter 19 MiB, 2 pass, 1 lane (baseline OWASP). Gagal verifikasi/dependency tidak di-fallback diam-diam ke algoritma lain.
+- Password minimal 12 karakter; provisioning hanya lewat `npm run admin:create` dengan `ADMIN_EMAIL`, `ADMIN_PASSWORD`, dan opsional `ADMIN_ROLE`; tidak ada kredensial default.
+- Token sesi 256-bit acak; database hanya menyimpan HMAC-SHA256 dengan `SESSION_SECRET` minimal 32 karakter. Masa berlaku 8 jam; `password_hash` tidak pernah dipilih oleh query sesi.
+- Cookie `asatech_session` memakai HttpOnly, SameSite=Strict, Path=/, dan Secure bila request HTTPS, `X-Forwarded-Proto: https`, atau `NODE_ENV=production`.
+- Middleware server-side memvalidasi cookie ke database untuk `/admin/*` dan `/api/admin/*`; halaman admin butuh staf aktif, API admin butuh role `admin`. Redirect login hanya menerima tujuan `/admin...`.
+- Login memakai rate limit in-memory, batas body 4 KB, pesan generik, dan verifikasi Argon2 dummy untuk email tak dikenal agar timing tidak membedakan akun.
+
+**Konsekuensi:**
+- `DATABASE_URL` dan `SESSION_SECRET` wajib untuk login/admin; tanpa itu endpoint mengembalikan 503 generik.
+- Rate limit hanya per-proses; deployment multi-proses memerlukan penyimpanan bersama.
+- Pemeriksaan Origin/CSRF eksplisit dan pencabutan sesi massal saat perubahan password belum diimplementasikan saat ADR ini ditulis; proteksi Origin/CSRF kemudian ditambahkan di ADR-054, sedangkan pencabutan sesi massal saat perubahan password masih belum ada.
+- Login dan alur admin belum diuji terhadap PostgreSQL nyata.
+
+## ADR-051 - API publik custom memakai validasi ketat, body limit, dan rate limit in-memory
+
+**Status:** diterima (2026-12-26)
+
+**Konteks:** Situs membutuhkan endpoint kesehatan dan inquiry yang aman tanpa menambah layanan eksternal wajib (Redis) atau membocorkan detail internal.
+
+**Keputusan:**
+- `GET /api/health` hanya mengembalikan status service dan database (`connected`/`not_configured`/`unreachable`) dengan cek `select 1` ber-timeout 3 detik.
+- `POST /api/inquiry` mewajibkan `application/json`, membatasi body 16 KB sambil streaming, memvalidasi field secara ketat, memakai honeypot `website`, dan rate limit 5 permintaan/10 menit per IP yang di-hash.
+- Honeypot mengembalikan 200 `{ ok: true }` agar bot tidak belajar; error validasi mengembalikan pesan generik per field; error server tidak pernah mengembalikan `DATABASE_URL` atau stack trace.
+- Respons API memakai `Cache-Control: no-store`, method selain yang didukung mengembalikan 405 dengan header `Allow`.
+
+**Konsekuensi:**
+- Rate limiter hilang saat proses restart dan tidak berbagi antar-proses; cukup untuk satu Passenger process, bukan jaminan global.
+- Penyimpanan inquiry memerlukan PostgreSQL dan migration custom; tanpa itu endpoint mengembalikan 503.
+- Perubahan skema inquiry harus disertai pembaruan validasi dan test.
+
+## ADR-050 - Backend custom memakai Drizzle + PostgreSQL dengan repository publik terpisah
+
+**Status:** diterima (2026-12-26)
+
+**Konteks:** Migrasi bertahap dari EmDash ke Astro SSR membutuhkan schema custom yang tidak menyentuh tabel internal EmDash. Route publik harus tetap berjalan selama migrasi, sementara data draft/terjadwal tidak boleh bocor. PostgreSQL cPanel juga belum diverifikasi sehingga migration harus bisa digenerate dan dicek secara offline.
+
+**Keputusan:**
+- Gunakan `drizzle-orm` + `pg` dengan schema PostgreSQL eksplisit di `src/lib/db/schema/index.ts`; tabel EmDash tidak disentuh dan `drizzle-kit push` tidak dipakai untuk production.
+- `drizzle.config.ts` tidak mewajibkan `DATABASE_URL` untuk `generate`/`check`; koneksi aplikasi dibuat lazy di `src/lib/db/client.ts` dengan pool default 3 (maksimum 5).
+- `cctv_packages`, `hero_slides`, authors/bylines, pages, dan site settings dipertahankan sebagai tabel custom; body Portable Text disimpan sebagai JSONB agar konversi tidak spekulatif.
+- Repository publik hanya mengembalikan data published dan sudah melewati jadwal terbit; draft, arsip, dan konten terjadwal disaring di SQL. Repository admin dipisahkan (mulai dari inquiries) dan guard server wajib sebelum pemanggilan.
+- Query sesi hanya memilih field pengguna yang aman; `password_hash` tidak ikut dikembalikan.
+- Pagination memakai offset dengan pengambilan `limit + 1` untuk menentukan halaman berikutnya; input limit selalu dibatasi.
+- Test unit berjalan tanpa database untuk helper murni dan bentuk SQL filter publik.
+
+**Konsekuensi:**
+- Runtime membutuhkan `DATABASE_URL` yang valid dan PostgreSQL yang tersedia; tanpa itu repository akan gagal saat dipanggil.
+- Migration `0000_init_custom_backend.sql` belum terbukti pada PostgreSQL nyata sampai database test tersedia.
+- Strategi URL media/upload pengganti `/_emdash/api/media/file/*`, preview, revisi, dan penjadwalan tetap keputusan terbuka sebelum route publik dipindahkan.
+- EmDash dan route publik lama tetap aktif sampai fase migrasi route, data, dan penghapusan selesai.
+
 ## ADR-049 - Seed mendeklarasikan relasi `products_brand` untuk produk-merek
 
 **Status:** diterima (2026-12-23)
