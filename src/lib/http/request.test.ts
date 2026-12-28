@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { isJsonContentType, readLimitedJson } from "./request.ts";
+import {
+	isJsonContentType,
+	isMultipartFormData,
+	readLimitedFormData,
+	readLimitedJson,
+} from "./request.ts";
 
 function jsonRequest(body: string, headers: Record<string, string> = {}): Request {
 	return new Request("https://example.test/api", {
@@ -69,4 +74,41 @@ test("readLimitedJson rejects wrong content type, oversized, and malformed bodie
 		status: 400,
 		message: "Body JSON wajib diisi.",
 	});
+});
+
+test("readLimitedFormData parses multipart uploads and enforces type and size", async () => {
+	const form = new FormData();
+	form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" }), "a.png");
+	const request = new Request("https://example.test/upload", {
+		method: "POST",
+		body: form,
+	});
+	assert.equal(isMultipartFormData(request), true);
+
+	const parsed = await readLimitedFormData(request, 64 * 1024);
+	assert.equal(parsed.ok, true);
+	if (parsed.ok) {
+		const entry = parsed.formData.get("file");
+		assert.ok(entry instanceof Blob);
+		assert.equal((entry as File).name, "a.png");
+		assert.deepEqual(Array.from(new Uint8Array(await entry.arrayBuffer())), [1, 2, 3]);
+	}
+
+	const wrongType = await readLimitedFormData(
+		new Request("https://example.test/upload", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: "{}",
+		}),
+		1024,
+	);
+	assert.equal(wrongType.ok, false);
+	if (!wrongType.ok) assert.equal(wrongType.status, 415);
+
+	const tooLarge = await readLimitedFormData(
+		new Request("https://example.test/upload", { method: "POST", body: form }),
+		10,
+	);
+	assert.equal(tooLarge.ok, false);
+	if (!tooLarge.ok) assert.equal(tooLarge.status, 413);
 });

@@ -1,6 +1,6 @@
 # TODO — ASATECHID Commerce
 
-Status per 2026-12-27.
+Status per 2026-12-28.
 
 ## Migrasi EmDash → Astro + Drizzle + PostgreSQL
 
@@ -11,7 +11,7 @@ Status per 2026-12-27.
 - [x] Inventaris route dan dependency draft/publish/media/SEO.
 - [x] Buat `docs/MIGRATION-DISCOVERY.md`.
 - [x] Petakan `cctv_packages`, `hero_slides`, authors/bylines, pages, dan site settings ke schema custom.
-- [ ] Putuskan strategi URL media/upload persisten pengganti `/_emdash/api/media/file/*`.
+- [x] Putuskan strategi URL media/upload persisten pengganti `/_emdash/api/media/file/*` — custom: `/media/<nama-file>` dengan direktori persisten `media-library/` (lihat Fase 7 Irisan 2); route publik lama masih memakai EmDash sampai migrasi selesai.
 - [ ] Setujui cakupan MVP untuk preview, revisi, dan penjadwalan konten.
 
 ### Fase 1 — Database custom
@@ -63,7 +63,7 @@ Status per 2026-12-27.
 - [x] Smoke test build produksi: `/admin` redirect 303, `/api/admin/*` 401, login GET 405, 503 tanpa konfigurasi, error generik tanpa membocorkan `DATABASE_URL`/stack trace.
 - [ ] Login/session dan provisioning admin terhadap PostgreSQL nyata — blocker: `DATABASE_URL` belum tersedia.
 - [x] Pemeriksaan Origin/CSRF eksplisit untuk mutasi admin — lihat Fase 5b.
-- [ ] CRUD admin konten lain (produk, artikel, media) belum dibuat; inquiry minimal tercakup Fase 5b, pengaturan situs dan redirect tercakup Fase 6a, serta halaman statis tercakup Fase 6b.
+- [x] CRUD admin konten custom (produk, artikel, penulis, taksonomi, hero, CCTV, media) dibuat di Fase 7 Irisan 2; inquiry minimal tercakup Fase 5b, pengaturan situs dan redirect tercakup Fase 6a, serta halaman statis tercakup Fase 6b.
 
 ### Fase 5b — Proteksi Origin/CSRF dan admin inquiry minimal
 
@@ -73,7 +73,7 @@ Status per 2026-12-27.
 - [x] Halaman `/admin/inquiries` untuk daftar/filter/muat lebih banyak/ubah status dan tautan dari `/admin`; elemen dirender lewat DOM `textContent` tanpa `innerHTML`.
 - [x] Unit test parser daftar/update, serialisasi, validasi UUID, Origin/CSRF, dan route admin (guard berlapis, validasi, 405, 503 tanpa DB) (22 test baru; total 100).
 - [ ] Uji UI admin inquiry dan mutasi status dengan sesi login nyata + PostgreSQL — blocker: `DATABASE_URL` dan PostgreSQL belum tersedia.
-- [ ] CRUD admin konten lain: produk, artikel, media — settings dan redirect selesai di Fase 6a; halaman statis selesai di Fase 6b.
+- [x] CRUD admin konten lain: produk, artikel, media, taksonomi, penulis, hero, dan CCTV selesai di Fase 7 Irisan 2.
 
 ### Fase 6a — Admin pengaturan situs & redirect
 
@@ -114,6 +114,27 @@ Status per 2026-12-27.
 - [ ] Verifikasi production dengan PostgreSQL nyata: settings custom menggantikan identitas EmDash, halaman published tampil, draft 404, halaman custom menimpa slug EmDash, redirect aktif 301/302/307/308 dengan query string, error DB tidak mematikan situs.
 - [ ] Cache/invalidasi settings dan redirect bila trafik meningkat (saat ini query langsung tiap request).
 
+### Fase 7 (Irisan 2) — Admin custom mirip EmDash (shell, CRUD konten, media)
+
+- [x] Shell admin bersama `src/components/admin/AdminLayout.astro` + `src/styles/admin.css` (`.adm-*`, `body.adm-body`, sidebar, topbar, grup navigasi, responsif) dan helper klien `src/scripts/admin-ui.ts` (DOM `textContent`/`createElement`, `requireEl`, `apiJson`, `showFeedback`, `bindAutoSlug`, tanggal).
+- [x] Halaman `/admin/login`, `/admin` (dashboard), `/admin/inquiries`, `/admin/pages`, `/admin/settings`, `/admin/redirects` dimigrasikan ke shell baru; dashboard memuat statistik PostgreSQL (produk, artikel, halaman, inquiry, redirect aktif) dengan pesan fallback bila DB belum tersedia/tidak terhubung.
+- [x] Modul validasi bersama `src/lib/api/admin-validation.ts` (teks wajib/opsional, boolean, URL http(s)/gambar, tanggal opsional, pagination limit/offset, `ValidationErrors`) dan guard admin seragam di semua handler (role `admin`, `readLimitedJson`, 503 tanpa DB, 404/400, error generik, `no-store`).
+- [x] Taksonomi: repository admin + API `GET/POST/PUT/DELETE /api/admin/{categories,brands,tags}` (termasuk filter `kind` kategori `product`/`post` dan pagination/search) + UI `/admin/categories`, `/admin/brands`, `/admin/tags` (list + form create/edit, filter, muat lebih banyak, hapus).
+- [x] Produk: `src/lib/api/admin-products.ts`, repository transaksi (`products` + `product_images` + `product_related`), API `/api/admin/products` + `[id]`, UI `/admin/products` (nama, slug otomatis, SKU, ringkasan, harga/stok nullable, kategori `kind=product`, brand, status draft/published/archived, featured, jadwal terbit, repeater spesifikasi dan gambar, multi-select produk terkait, SEO, body teks ke Portable Text). Guard relasi diri dan 409 slug duplikat.
+- [x] Artikel: `src/lib/api/admin-posts.ts`, repository transaksi (`posts` + `post_tags` + `post_related`), API `/api/admin/posts` + `[id]`, UI `/admin/posts` (status draft/published/archived, penulis, kategori `kind=post`, tag, artikel terkait, featured image, SEO, jadwal, body teks ke Portable Text). Guard relasi diri dan validasi referensi UUID.
+- [x] Penulis: `src/lib/api/admin-authors.ts`, repository admin, API `/api/admin/authors` + `[id]`, UI `/admin/authors` (nama, slug, bio, avatar URL, link sosial).
+- [x] Hero beranda & paket CCTV: `src/lib/api/admin-showcase.ts`, repository admin, API `/api/admin/hero` + `[id]` dan `/api/admin/cctv` + `[id]`, UI `/admin/hero` dan `/admin/cctv` (headline/badge/subheadline/latar/CTA untuk hero; nama/deskripsi/harga nullable/daftar isi/gambar/jasa pasang untuk CCTV; urutan, aktif/terbit, `publishedAt` otomatis saat pertama terbit).
+- [x] Media library custom: `src/lib/api/admin-media.ts` (magic bytes JPG/PNG/WebP/GIF/AVIF, nama file aman, URL `/media/<nama>`), `src/lib/media/storage.ts` (simpan/baca/daftar/hapus file persisten; default `./media-library`, bisa diatur `MEDIA_STORAGE_DIR`), API `GET/POST/DELETE /api/admin/media` (multipart berlimit streaming via `readLimitedFormData`, maks 5 MB, nama acak 8 byte hex, ekstensi dari magic bytes bukan nama asli), route publik `GET/HEAD /media/[filename]` (tanpa traversal, `Content-Type` dari ekstensi tervalidasi, `Cache-Control` immutable, `nosniff`, `CORP: same-origin`), UI `/admin/media` (unggah, grid, salin URL, hapus).
+- [x] `src/lib/http/request.ts`: ekstrak `readLimitedBytes` streaming dan tambah `readLimitedFormData` (wajib `multipart/form-data`, batas byte streaming + allowance multipart 64 KB).
+- [x] Nav `AdminLayout` memuat tautan Dashboard, Produk, Artikel, Halaman, Penulis, Hero Beranda, Paket CCTV, Kategori, Brand, Tag, Media, Inquiry, Redirect, Pengaturan (item admin-only); `ADMIN_ONLY_PAGE_PREFIXES` di `src/middleware.ts` mencakup seluruh prefix halaman admin baru.
+- [x] `.gitignore` mengabaikan `media-library`; `.env.example` mendokumentasikan `MEDIA_STORAGE_DIR` opsional.
+- [x] Test baru 58 (total 219/219 lulus): validator/route taksonomi, produk, artikel, penulis, hero/CCTV, media (unit storage + route admin/publik), `readLimitedFormData`, dan `request` test lama.
+- [x] `npm run typecheck` 0 error / 0 warning / 0 hint (214 file); `npm run build` sukses (warning chunk admin EmDash >500 kB tetap ada).
+- [ ] Integration test dan uji UI seluruh admin baru dengan sesi login nyata + PostgreSQL production — blocker: `DATABASE_URL` dan PostgreSQL tidak tersedia di lingkungan lokal; production saat ini masih 500 dan belum bisa diverifikasi.
+- [ ] Body produk/artikel/halaman memakai editor teks minimal (heading `##`/`###`, paragraf) yang dikonversi ke Portable Text; belum ada editor kaya WYSIWYG, unggah media inline di editor, revisi, preview draf, atau riwayat versi seperti EmDash.
+- [ ] Route publik produk/artikel/kategori/tag/brand/beranda/hero/CCTV masih membaca EmDash/SQLite; data custom baru tersimpan di PostgreSQL dan belum impor dari EmDash. Media library custom belum terhubung ke field media EmDash.
+- [ ] Verifikasi production 500: belum ada akses log/stderr cPanel dan restart Passenger belum dilakukan setelah deploy.
+
 ### Audit pra-fase berikutnya (2026-12-26)
 
 - [x] Audit kode backend custom, migration/schema, konfigurasi deployment, test, dan dependency tree.
@@ -133,10 +154,10 @@ Status per 2026-12-27.
 
 - [x] API Astro (`/api/health`, inquiry, dsb.) — lihat Fase 3.
 - [x] Auth/session admin custom — lihat Fase 4–5.
-- [ ] Admin custom lanjutan (produk, artikel, media); inquiry minimal selesai di Fase 5b, settings dan redirect selesai di Fase 6a, halaman statis selesai di Fase 6b.
-- [ ] Migrasi route publik (settings, halaman statis, dan redirect custom selesai di Fase 7 Irisan 1; produk, artikel, kategori, dan brand masih EmDash).
+- [x] Admin custom lanjutan (shell, dashboard, produk, artikel, halaman, penulis, taksonomi, hero, CCTV, media, settings, redirect, inquiry) — lihat Fase 7 Irisan 2; body editor masih teks minimal (belum rich text/revisi/preview).
+- [ ] Migrasi route publik (settings, halaman statis, dan redirect custom selesai di Fase 7 Irisan 1; produk, artikel, kategori, brand, beranda, hero, dan CCTV masih EmDash).
 - [ ] Search, SEO, sitemap (JSON-LD dan head dasar sudah pindah ke `Base.astro`; sitemap/robots custom belum).
-- [ ] Upload/media custom.
+- [x] Upload/media custom — `/media/<file>` dan `/admin/media` (Fase 7 Irisan 2); media EmDash lama belum dimigrasikan.
 - [ ] Migrasi data EmDash.
 - [ ] Hapus EmDash.
 - [ ] Deployment PostgreSQL cPanel.

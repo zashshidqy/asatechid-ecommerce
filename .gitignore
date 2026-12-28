@@ -4,6 +4,7 @@ dist
 .vercel
 .emdash/migrations.json
 uploads
+media-library
 
 # Local SQLite database (EmDash dev)
 data.db

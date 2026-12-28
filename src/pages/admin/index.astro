@@ -1,218 +1,171 @@
 ---
-import "../../styles/tokens.css";
-import "../../styles/global.css";
+import AdminLayout from "../../components/admin/AdminLayout.astro";
+import { isDatabaseConfigured } from "../../lib/db/client.ts";
+import {
+	getAdminDashboardStats,
+	type AdminDashboardStats,
+} from "../../lib/db/repositories/admin/dashboard.ts";
 
 const user = Astro.locals.authUser;
 if (!user) {
 	return Astro.redirect("/admin/login", 303);
 }
+
+const isAdmin = user.role === "admin";
+
+let stats: AdminDashboardStats | null = null;
+let statsUnavailable = false;
+if (isAdmin && isDatabaseConfigured()) {
+	try {
+		stats = await getAdminDashboardStats();
+	} catch {
+		console.error("Admin dashboard: gagal memuat statistik.");
+		statsUnavailable = true;
+	}
+} else if (isAdmin) {
+	statsUnavailable = true;
+}
+
+const quickLinks = [
+	{
+		href: "/admin/pages",
+		title: "Tulis halaman",
+		description: "Halaman statis & halaman informasi.",
+	},
+	{
+		href: "/admin/posts",
+		title: "Tulis artikel",
+		description: "Panduan dan berita editorial.",
+	},
+	{
+		href: "/admin/products",
+		title: "Tambah produk",
+		description: "Katalog produk dan spesifikasi.",
+	},
+	{
+		href: "/admin/media",
+		title: "Unggah media",
+		description: "Gambar untuk konten dan katalog.",
+	},
+];
 ---
 
-<!doctype html>
-<html lang="id">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta name="robots" content="noindex, nofollow" />
-		<title>Admin — ASATECHID</title>
-	</head>
-	<body>
-		<main class="admin-shell">
-			<header class="admin-shell__head">
-				<div>
-					<p class="admin-shell__eyebrow">ASATECHID</p>
-					<h1>Panel Admin</h1>
+<AdminLayout
+	title="Dashboard"
+	active="dashboard"
+	description="Ringkasan konten dan aktivitas situs ASATECHID."
+>
+	{
+		isAdmin ? (
+			<>
+				{statsUnavailable && (
+					<p class="adm-alert" role="status">
+						Statistik belum dapat dimuat. Pastikan PostgreSQL production
+						terhubung.
+					</p>
+				)}
+
+				<div class="adm-kpi-grid" aria-label="Ringkasan konten">
+					<a class="adm-kpi" href="/admin/products">
+						<span class="adm-kpi__label">Produk</span>
+						<span class="adm-kpi__value">{stats?.productsTotal ?? "—"}</span>
+						<span class="adm-kpi__hint">
+							{stats ? `${stats.productsPublished} terbit` : "Belum tersedia"}
+						</span>
+					</a>
+					<a class="adm-kpi" href="/admin/posts">
+						<span class="adm-kpi__label">Artikel</span>
+						<span class="adm-kpi__value">{stats?.postsTotal ?? "—"}</span>
+						<span class="adm-kpi__hint">
+							{stats ? `${stats.postsPublished} terbit` : "Belum tersedia"}
+						</span>
+					</a>
+					<a class="adm-kpi" href="/admin/pages">
+						<span class="adm-kpi__label">Halaman</span>
+						<span class="adm-kpi__value">{stats?.pagesTotal ?? "—"}</span>
+						<span class="adm-kpi__hint">
+							{stats ? `${stats.pagesPublished} terbit` : "Belum tersedia"}
+						</span>
+					</a>
+					<a class="adm-kpi" href="/admin/inquiries">
+						<span class="adm-kpi__label">Inquiry baru</span>
+						<span class="adm-kpi__value">{stats?.inquiriesNew ?? "—"}</span>
+						<span class="adm-kpi__hint">
+							{stats ? `${stats.inquiriesTotal} total masuk` : "Belum tersedia"}
+						</span>
+					</a>
+					<a class="adm-kpi" href="/admin/redirects">
+						<span class="adm-kpi__label">Redirect aktif</span>
+						<span class="adm-kpi__value">{stats?.redirectsActive ?? "—"}</span>
+						<span class="adm-kpi__hint">Aturan pengalihan path publik</span>
+					</a>
 				</div>
-				<button id="admin-logout" class="admin-btn admin-btn--secondary" type="button">
-					Keluar
-				</button>
-			</header>
 
-			<section class="admin-card" aria-labelledby="admin-session-title">
-				<h2 id="admin-session-title">Sesi aktif</h2>
-				<p>
-					Masuk sebagai <strong>{user.email}</strong> dengan peran
-					<strong>{user.role}</strong>.
+				<div class="adm-dash-grid">
+					<section class="adm-panel" aria-labelledby="dash-quick-title">
+						<div class="adm-panel__head">
+							<div>
+								<h2 id="dash-quick-title" class="adm-panel__title">
+									Mulai cepat
+								</h2>
+								<p class="adm-panel__sub">
+									Aksi yang sering dilakukan di panel konten.
+								</p>
+							</div>
+						</div>
+						<div class="adm-quick-grid">
+							{quickLinks.map((item) => (
+								<a class="adm-quick" href={item.href}>
+									<strong>{item.title}</strong>
+									<span>{item.description}</span>
+								</a>
+							))}
+						</div>
+					</section>
+
+					<section class="adm-panel" aria-labelledby="dash-status-title">
+						<div class="adm-panel__head">
+							<h2 id="dash-status-title" class="adm-panel__title">
+								Status sistem
+							</h2>
+						</div>
+						<ul class="adm-check-list">
+							<li>
+								<span>Database PostgreSQL</span>
+								<span
+									class:list={[
+										"adm-status",
+										statsUnavailable ? "adm-status--draft" : "adm-status--published",
+									]}
+								>
+									{statsUnavailable ? "Belum tersambung" : "Tersambung"}
+								</span>
+							</li>
+							<li>
+								<span>Route publik EmDash</span>
+								<span class="adm-status adm-status--draft">Migrasi bertahap</span>
+							</li>
+							<li>
+								<span>Halaman, settings, redirect</span>
+								<span class="adm-status adm-status--published">Backend custom</span>
+							</li>
+						</ul>
+						<p class="adm-muted adm-panel__foot">
+							Produk dan artikel yang dibuat di sini tersimpan di PostgreSQL
+							custom. Route publik katalog/artikel masih memakai EmDash sampai
+							fase migrasi berikutnya selesai.
+						</p>
+					</section>
+				</div>
+			</>
+		) : (
+			<section class="adm-panel">
+				<h2 class="adm-panel__title">Panel staf</h2>
+				<p class="adm-muted">
+					Masuk sebagai <strong>{user.email}</strong> ({user.role}). Hubungi
+					administrator bila membutuhkan akses pengelolaan konten.
 				</p>
-				<p class="admin-muted">
-					Inquiry, pengaturan situs, redirect, dan halaman statis sudah
-					tersedia di backend custom. Pengaturan situs, redirect, dan halaman
-					statis sudah dipakai route publik; produk dan artikel masih memakai
-					EmDash sampai fase migrasi berikutnya.
-				</p>
-				<p id="admin-logout-error" class="admin-alert" role="alert" hidden></p>
 			</section>
-
-			{
-				user.role === "admin" && (
-					<>
-						<section class="admin-card" aria-labelledby="admin-inquiry-title">
-							<h2 id="admin-inquiry-title">Inquiry</h2>
-							<p>
-								Lihat inquiry masuk dan perbarui status penanganannya.
-							</p>
-							<p class="admin-card__link">
-								<a class="admin-btn" href="/admin/inquiries">
-									Buka inquiry
-								</a>
-							</p>
-						</section>
-
-						<section class="admin-card" aria-labelledby="admin-settings-title">
-							<h2 id="admin-settings-title">Pengaturan situs</h2>
-							<p>
-								Kelola judul, tagline, URL situs, gambar OG default, dan pemisah
-								judul.
-							</p>
-							<p class="admin-card__link">
-								<a class="admin-btn" href="/admin/settings">
-									Buka pengaturan
-								</a>
-							</p>
-						</section>
-
-						<section class="admin-card" aria-labelledby="admin-redirect-title">
-							<h2 id="admin-redirect-title">Redirect</h2>
-							<p>
-								Kelola aturan pengalihan path lama ke tujuan internal atau
-								eksternal.
-							</p>
-							<p class="admin-card__link">
-								<a class="admin-btn" href="/admin/redirects">
-									Buka redirect
-								</a>
-							</p>
-						</section>
-
-						<section class="admin-card" aria-labelledby="admin-pages-title">
-							<h2 id="admin-pages-title">Halaman statis</h2>
-							<p>
-								Kelola halaman statis, status terbit, dan metadata SEO dasar.
-								Halaman yang diterbitkan tampil di publik pada alamat
-								<code>{"/{slug}"}</code>.
-							</p>
-							<p class="admin-card__link">
-								<a class="admin-btn" href="/admin/pages">
-									Buka halaman
-								</a>
-							</p>
-						</section>
-					</>
-				)
-			}
-		</main>
-
-		<script>
-			const logoutButton = document.getElementById("admin-logout");
-			const errorEl = document.getElementById("admin-logout-error");
-
-			if (logoutButton instanceof HTMLButtonElement && errorEl instanceof HTMLElement) {
-				logoutButton.addEventListener("click", async () => {
-					logoutButton.disabled = true;
-					errorEl.hidden = true;
-					try {
-						await fetch("/api/auth/logout", { method: "POST" });
-						window.location.assign("/admin/login");
-					} catch {
-						errorEl.textContent = "Gagal keluar. Coba lagi.";
-						errorEl.hidden = false;
-						logoutButton.disabled = false;
-					}
-				});
-			}
-		</script>
-
-		<style>
-			.admin-shell {
-				width: min(100%, 48rem);
-				margin: 0 auto;
-				padding: var(--space-10) var(--space-6);
-			}
-
-			.admin-shell__head {
-				display: flex;
-				flex-wrap: wrap;
-				align-items: center;
-				justify-content: space-between;
-				gap: var(--space-4);
-				margin-bottom: var(--space-8);
-			}
-
-			.admin-shell__eyebrow {
-				margin: 0 0 var(--space-1);
-				color: var(--color-muted);
-				font-size: var(--text-xs);
-				font-weight: 700;
-				letter-spacing: 0.08em;
-				text-transform: uppercase;
-			}
-
-			.admin-shell h1 {
-				margin: 0;
-				font-size: var(--text-2xl);
-			}
-
-			.admin-card {
-				padding: var(--space-8);
-				background: var(--color-surface);
-				border: 1px solid var(--color-border);
-				border-radius: var(--radius-lg);
-				box-shadow: var(--shadow-card);
-			}
-
-			.admin-card h2 {
-				margin: 0 0 var(--space-4);
-				font-size: var(--text-xl);
-			}
-
-			.admin-card + .admin-card {
-				margin-top: var(--space-6);
-			}
-
-			.admin-card a.admin-btn {
-				text-decoration: none;
-			}
-
-			.admin-card__link {
-				margin: var(--space-5) 0 0;
-			}
-
-			.admin-muted {
-				margin-bottom: 0;
-				color: var(--color-ink-soft);
-				font-size: var(--text-sm);
-			}
-
-			.admin-btn {
-				min-height: 2.75rem;
-				padding: 0 var(--space-5);
-				color: var(--color-accent-contrast);
-				font-weight: 700;
-				background: var(--color-accent);
-				border: 0;
-				border-radius: var(--radius-sm);
-				cursor: pointer;
-			}
-
-			.admin-btn:hover {
-				background: var(--color-accent-hover);
-			}
-
-			.admin-btn--secondary {
-				color: var(--color-ink);
-				background: var(--color-surface);
-				border: 1px solid var(--color-border-strong);
-			}
-
-			.admin-btn--secondary:hover {
-				background: var(--color-surface-muted);
-			}
-
-			.admin-alert {
-				margin: var(--space-4) 0 0;
-				color: var(--color-danger);
-				font-size: var(--text-sm);
-			}
-		</style>
-	</body>
-</html>
+		)
+	}
+</AdminLayout>

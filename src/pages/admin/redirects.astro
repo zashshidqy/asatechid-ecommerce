@@ -1,36 +1,12 @@
 ---
-import "../../styles/tokens.css";
-import "../../styles/global.css";
-
-const user = Astro.locals.authUser;
-if (!user) {
-	return Astro.redirect("/admin/login", 303);
-}
+import AdminLayout from "../../components/admin/AdminLayout.astro";
 ---
 
-<!doctype html>
-<html lang="id">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta name="robots" content="noindex, nofollow" />
-		<title>Redirect — Admin ASATECHID</title>
-	</head>
-	<body>
-		<main class="admin-shell">
-			<header class="admin-shell__head">
-				<div>
-					<p class="admin-shell__eyebrow">ASATECHID</p>
-					<h1>Redirect</h1>
-				</div>
-				<div class="admin-shell__actions">
-					<a class="admin-btn admin-btn--secondary" href="/admin">Kembali ke panel</a>
-					<button id="admin-logout" class="admin-btn admin-btn--secondary" type="button">
-						Keluar
-					</button>
-				</div>
-			</header>
-
+<AdminLayout
+	title="Redirect"
+	active="redirects"
+	description="Kelola pengalihan path lama ke tujuan internal atau eksternal."
+>
 			<p id="redirect-feedback" class="admin-alert" role="status" hidden></p>
 
 			<section class="admin-card" aria-labelledby="redirect-form-title">
@@ -121,8 +97,6 @@ if (!user) {
 					Muat lebih banyak
 				</button>
 			</section>
-		</main>
-
 		<script>
 			interface RedirectItem {
 				id: string;
@@ -813,5 +787,4 @@ if (!user) {
 				border-radius: 999px;
 			}
 		</style>
-	</body>
-</html>
+</AdminLayout>

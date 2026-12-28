@@ -1,5 +1,43 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-060 - Media library custom berbasis file persisten di `/media` tanpa tabel database
+
+**Status:** diterima (2026-12-28)
+
+**Konteks:** Pengganti `/_emdash/api/media/file/*` diperlukan agar admin custom dapat mengunggah gambar tanpa bergantung pada EmDash. Menambah tabel media berarti migrasi database production baru, sedangkan kebutuhan saat ini hanya menyimpan gambar dan menghasilkan URL publik yang stabil.
+
+**Keputusan:**
+- File disimpan di direktori persisten `media-library/` (dapat diubah lewat `MEDIA_STORAGE_DIR`), terpisah dari `uploads/` EmDash, dan diabaikan git. Nama file hasil `<slug-ascii>-<16 hex>.<ext>` sehingga tidak pernah memakai nama dari klien secara langsung.
+- Tipe file ditentukan dari magic bytes (JPG, PNG, WebP, GIF, AVIF); SVG, HTML, teks, dan format lain ditolak meskipun `Content-Type`/ekstensi klien mengaku gambar. Ukuran maksimal 5 MB dan body multipart dibatasi secara streaming (`readLimitedFormData`, allowance 64 KB untuk overhead multipart).
+- API admin: `GET /api/admin/media` (pagination limit default 24, maks 100), `POST /api/admin/media` (multipart field `file`), `DELETE /api/admin/media/[name]`; semuanya hanya role `admin`, error generik, `no-store`. Daftar dibaca dari direktori dan diurutkan berdasarkan `mtime` terbaru.
+- Route publik `GET/HEAD /media/[filename]` memvalidasi nama dengan allowlist ketat (huruf kecil/angka/`.`/`_`/`-`, ekstensi gambar didukung, tanpa `..`/slash/backslash), mengembalikan `Content-Type` dari ekstensi tervalidasi, `X-Content-Type-Options: nosniff`, `Cache-Control: public, max-age=31536000, immutable`, dan `Cross-Origin-Resource-Policy: same-origin`.
+
+**Konsekuensi:**
+- Tidak ada tabel/relasi media di database; metadata hanya `size`/`mtime` dari filesystem, tidak ada alt text, judul, folder, atau pelacakan penggunaan. Menghapus file yang masih dipakai konten akan membuat URL 404 (UI menampilkan konfirmasi).
+- Direktori `media-library/` wajib dipersistenkan dan di-backup di cPanel; tanpa itu file hilang saat redeploy.
+- Daftar media membaca seluruh isi direktori per request; cukup untuk skala kecil, perlu indeks/cache bila jumlah file besar.
+- Belum ada integrasi dengan field media EmDash atau pembersihan file yatim; file yang diunggah harus disalin URL-nya ke field gambar konten secara manual.
+
+## ADR-059 - Admin custom memakai shell sendiri dan API JSON koleksi ber-guard admin
+
+**Status:** diterima (2026-12-28)
+
+**Konteks:** Admin custom yang ada baru mencakup login, dashboard, inquiry, settings, redirect, dan halaman. Pemilik meminta UI dan fitur admin custom mirip EmDash agar seluruh konten dapat dikelola tanpa panel `/_emdash/admin`, sementara route publik masih berjalan di EmDash dan belum ada PostgreSQL lokal untuk uji integrasi.
+
+**Keputusan:**
+- Shell bersama `AdminLayout.astro` + `styles/admin.css` dengan prefix `.adm-*`/`body.adm-body` agar tidak bocor ke storefront; navigasi dikelompokkan (Utama, Konten, Taksonomi, Aset & komunikasi, Situs), seluruh item konten bersifat admin-only. Halaman lama dimigrasikan tanpa mengubah kontrak API-nya.
+- Pola koleksi: satu halaman `/admin/<koleksi>` berisi daftar + form create/edit (edit memakai state di memori, tanpa route detail terpisah); API `GET/POST /api/admin/<koleksi>` dan `GET/PUT/DELETE /api/admin/<koleksi>/[id]`. Semua endpoint memeriksa `canPerformAdminActions` di handler, memvalidasi query/body lewat `src/lib/api/admin-validation.ts` atau modul per-koleksi, mengembalikan error generik, `no-store`, dan 405 dengan header `Allow`.
+- Body produk/artikel/halaman memakai editor teks minimal (`##`/`###`/paragraf) yang dikonversi ke Portable Text memakai parser yang sama; `PUT` menolak perubahan body (`409`) bila konten lama memuat blok Portable Text lanjutan yang tidak dapat diputar balik oleh editor teks, sehingga metadata/status tetap dapat diubah tanpa menimpa body. Belum ada editor kaya WYSIWYG, preview draf, atau revisi.
+- Relasi produk (`product_images`, `product_related`) dan artikel (`post_tags`, `post_related`) ditulis dalam transaksi; referensi kategori divalidasi sesuai `kind`, brand/penulis/tag/relasi harus ada, dan self-reference ditolak.
+- `publishedAt` diisi otomatis saat pertama kali terbit, dipertahankan saat tetap terbit, dan dikosongkan saat tidak terbit; hero memiliki flag tambahan `isActive`.
+- Media library diputuskan terpisah pada ADR-060.
+
+**Konsekuensi:**
+- UI admin kini mencakup produk, artikel, halaman, penulis, kategori, brand, tag, hero, CCTV, media, settings, redirect, dan inquiry. Seluruh UI memakai DOM API/`textContent` tanpa `innerHTML`.
+- Selama EmDash belum dilepas, data yang dibuat di admin custom belum tampil di route publik produk/artikel/kategori/tag/brand/beranda/hero/CCTV; perlu migrasi route dan impor data sebelum cutover.
+- Karena belum ada PostgreSQL lokal, verifikasi hanya berupa unit/route test tanpa DB, typecheck, dan build. Login, mutasi, dan upload media dengan PostgreSQL production belum teruji dan perlu dicek setelah production 500 teratasi.
+- Editor teks minimal membatasi pengalaman editorial dibanding EmDash; konten dengan blok Portable Text lanjutan hanya dapat diubah metadata/statusnya (body tidak dapat disunting) sampai editor kaya dibuat.
+
 ## ADR-058 - Irisan 1 Fase 7: settings, halaman statis, dan redirect custom terhubung ke publik
 
 **Status:** diterima (2026-12-28)

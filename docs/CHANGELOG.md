@@ -2,6 +2,49 @@
 
 Format ringkas per fase. Tanggal memakai ISO (YYYY-MM-DD).
 
+## 2026-12-28 — Irisan 2 Fase 7: admin custom mirip EmDash, CRUD konten, dan media library
+
+### Added
+
+- Shell admin bersama `src/components/admin/AdminLayout.astro` + `src/styles/admin.css` (sidebar, topbar, grup nav, responsif, `.adm-*`/`body.adm-body`) dan helper klien `src/scripts/admin-ui.ts` (`el`, `requireEl`, `apiJson`, `describeApiError`, `showFeedback`, `bindAutoSlug`, `statusBadge`, helper tanggal).
+- `src/lib/db/repositories/admin/dashboard.ts`: agregasi statistik dashboard (produk, artikel, halaman, inquiry, redirect aktif).
+- `src/lib/api/admin-validation.ts`: validator bersama (teks wajib/opsional, boolean, URL http(s), URL gambar, tanggal opsional, pagination limit/offset, `ValidationErrors`).
+- Taksonomi admin: `src/lib/api/admin-taxonomy.ts`, `src/lib/db/repositories/admin/taxonomy.ts`, API `GET/POST /api/admin/categories|brands|tags` dan `GET/PUT/DELETE .../[id]`, serta halaman `/admin/categories`, `/admin/brands`, `/admin/tags` (kategori mendukung `kind=product|post`).
+- Produk admin: `src/lib/api/admin-products.ts`, `src/lib/db/repositories/admin/products.ts` (transaksi produk + `product_images` + `product_related`), API `/api/admin/products` + `[id]`, halaman `/admin/products` (repeater spesifikasi/gambar, multi-select produk terkait, jadwal, SEO, featured, status draft/published/archived).
+- Artikel admin: `src/lib/api/admin-posts.ts`, `src/lib/db/repositories/admin/posts.ts` (transaksi + `post_tags` + `post_related`), API `/api/admin/posts` + `[id]`, halaman `/admin/posts` (penulis, kategori `kind=post`, tag, artikel terkait, gambar utama, SEO, jadwal).
+- Penulis admin: `src/lib/api/admin-authors.ts`, `src/lib/db/repositories/admin/authors.ts`, API `/api/admin/authors` + `[id]`, halaman `/admin/authors`.
+- Hero & paket CCTV admin: `src/lib/api/admin-showcase.ts`, `src/lib/db/repositories/admin/showcase.ts`, API `/api/admin/hero` + `[id]` dan `/api/admin/cctv` + `[id]`, halaman `/admin/hero` dan `/admin/cctv`.
+- Media library custom: `src/lib/api/admin-media.ts` (deteksi magic bytes JPG/PNG/WebP/GIF/AVIF, validasi nama file, sanitasi nama dasar), `src/lib/media/storage.ts` (simpan/baca/daftar/hapus file persisten di `MEDIA_STORAGE_DIR` atau `./media-library`), API `GET/POST /api/admin/media` + `DELETE /api/admin/media/[name]`, route publik `GET/HEAD /media/[filename]` dengan `Cache-Control: immutable`, `nosniff`, dan `CORP: same-origin`, serta halaman `/admin/media`.
+- `src/lib/http/request.ts`: `readLimitedBytes` streaming dan `readLimitedFormData` (multipart wajib, batas byte streaming + allowance 64 KB).
+- Test baru 58 (total 219/219 lulus): `admin-taxonomy*`, `admin-products*`, `admin-posts*`, `admin-authors*`, `admin-showcase*`, `admin-media*`, `media/storage`, dan test `readLimitedFormData`.
+
+### Changed
+
+- `/admin/login`, `/admin`, `/admin/inquiries`, `/admin/pages`, `/admin/settings`, `/admin/redirects` memakai shell/komponen admin baru; tautan navigasi ke seluruh modul konten admin ditambahkan (admin-only).
+- `src/middleware.ts`: `ADMIN_ONLY_PAGE_PREFIXES` mencakup `authors`, `products`, `posts`, `categories`, `brands`, `tags`, `media`, `hero`, `cctv` di samping halaman admin sensitif yang sudah ada.
+- `.gitignore` mengabaikan `media-library`; `.env.example` mendokumentasikan `MEDIA_STORAGE_DIR`.
+- `docs/DECISIONS.md`: ADR-059 (shell/CRUD admin custom) dan ADR-060 (media library berbasis file persisten).
+
+### Security
+
+- Semua endpoint admin baru memeriksa role `admin` di handler (di samping middleware), memakai `readLimitedJson`/`readLimitedFormData` dengan batas byte, error generik tanpa detail database, serta `Cache-Control: no-store` dan `X-Content-Type-Options: nosniff` dari helper JSON.
+- Upload media memvalidasi tipe dari magic bytes (bukan `Content-Type`/ekstensi klien), menolak SVG/HTML/teks, membatasi 5 MB secara streaming, menghasilkan nama acak aman (`<slug>-<16 hex>.<ext>`), dan route publik menolak traversal/nama tidak valid.
+- UI admin merender seluruh data tidak tepercaya lewat DOM `textContent`/`createElement` tanpa `innerHTML`.
+- Slug/relasi self pada produk dan artikel ditolak; duplikat slug mengembalikan 409 termasuk unique violation.
+
+### Verified
+
+- `npm run typecheck`: 0 error, 0 warning, 0 hint (214 file).
+- `npm test`: 219/219 lulus.
+- `npm run build`: sukses (warning chunk admin EmDash >500 kB tetap ada).
+- Belum diuji: login/sesi nyata + PostgreSQL (UI/mutasi CRUD), upload media di production, dan build production cPanel.
+
+### Status
+
+- Admin custom kini mencakup shell, dashboard, produk, artikel, halaman, penulis, taksonomi, hero, CCTV, media, settings, redirect, dan inquiry. Editor body konten masih teks minimal (`##`/`###`/paragraf) → Portable Text; belum ada WYSIWYG, preview draf, revisi, atau unggah media inline di editor.
+- Route publik produk/artikel/kategori/tag/brand/beranda/hero/CCTV masih membaca EmDash/SQLite. Media library custom belum terhubung ke field media EmDash lama.
+- Production `https://securesystem.id` masih 500 untuk route SSR; restart Passenger/verifikasi log cPanel belum dilakukan.
+
 ## 2026-12-28 — Irisan 1 Fase 7: settings, halaman statis, dan redirect custom ke publik
 
 ### Added

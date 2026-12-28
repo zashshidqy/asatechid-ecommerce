@@ -1,6 +1,7 @@
 ---
 import "../../styles/tokens.css";
 import "../../styles/global.css";
+import "../../styles/admin.css";
 ---
 
 <!doctype html>
@@ -11,21 +12,29 @@ import "../../styles/global.css";
 		<meta name="robots" content="noindex, nofollow" />
 		<title>Masuk Admin — ASATECHID</title>
 	</head>
-	<body>
-		<main class="admin-auth">
-			<section class="admin-auth__card" aria-labelledby="admin-login-title">
-				<p class="admin-auth__eyebrow">ASATECHID</p>
+	<body class="adm-body">
+		<main class="adm-login">
+			<section class="adm-login__card" aria-labelledby="admin-login-title">
+				<div class="adm-login__brand">
+					<span class="adm-brand__mark" aria-hidden="true">AS</span>
+					<div>
+						<strong>ASATECHID</strong>
+						<small>Content Studio</small>
+					</div>
+				</div>
+
 				<h1 id="admin-login-title">Masuk Admin</h1>
-				<p class="admin-auth__lead">
+				<p class="adm-login__lead">
 					Gunakan akun admin yang dibuat melalui provisioning server. Tidak ada
 					kata sandi bawaan.
 				</p>
 
-				<form id="admin-login-form" class="admin-form" method="post" action="/api/auth/login">
-					<div class="admin-field">
+				<form id="admin-login-form" method="post" action="/api/auth/login" novalidate>
+					<div class="adm-field">
 						<label for="admin-email">Email</label>
 						<input
 							id="admin-email"
+							class="adm-input"
 							name="email"
 							type="email"
 							autocomplete="username"
@@ -33,10 +42,11 @@ import "../../styles/global.css";
 							maxlength="254"
 						/>
 					</div>
-					<div class="admin-field">
+					<div class="adm-field">
 						<label for="admin-password">Kata sandi</label>
 						<input
 							id="admin-password"
+							class="adm-input"
 							name="password"
 							type="password"
 							autocomplete="current-password"
@@ -45,9 +55,9 @@ import "../../styles/global.css";
 						/>
 					</div>
 
-					<p id="admin-login-error" class="admin-alert" role="alert" hidden></p>
+					<p id="admin-login-error" class="adm-alert" role="alert" hidden></p>
 
-					<button id="admin-login-submit" class="admin-btn" type="submit">
+					<button id="admin-login-submit" class="adm-btn" type="submit">
 						Masuk
 					</button>
 				</form>
@@ -116,99 +126,5 @@ import "../../styles/global.css";
 				});
 			}
 		</script>
-
-		<style>
-			.admin-auth {
-				display: grid;
-				min-height: 100dvh;
-				place-items: center;
-				padding: var(--space-6);
-				background: var(--color-bg);
-			}
-
-			.admin-auth__card {
-				width: min(100%, 26rem);
-				padding: var(--space-8);
-				background: var(--color-surface);
-				border: 1px solid var(--color-border);
-				border-top: 4px solid var(--color-accent);
-				border-radius: var(--radius-lg);
-				box-shadow: var(--shadow-card);
-			}
-
-			.admin-auth__eyebrow {
-				margin: 0 0 var(--space-2);
-				color: var(--color-muted);
-				font-size: var(--text-xs);
-				font-weight: 700;
-				letter-spacing: 0.08em;
-				text-transform: uppercase;
-			}
-
-			.admin-auth__card h1 {
-				margin: 0 0 var(--space-3);
-				font-size: var(--text-2xl);
-			}
-
-			.admin-auth__lead {
-				margin: 0 0 var(--space-6);
-				color: var(--color-ink-soft);
-				font-size: var(--text-sm);
-			}
-
-			.admin-form {
-				display: grid;
-				gap: var(--space-4);
-			}
-
-			.admin-field {
-				display: grid;
-				gap: var(--space-2);
-			}
-
-			.admin-field label {
-				font-size: var(--text-sm);
-				font-weight: 650;
-			}
-
-			.admin-field input {
-				width: 100%;
-				min-height: 2.75rem;
-				padding: 0 var(--space-3);
-				background: var(--color-surface);
-				border: 1px solid var(--color-border-strong);
-				border-radius: var(--radius-sm);
-			}
-
-			.admin-btn {
-				min-height: 2.75rem;
-				padding: 0 var(--space-5);
-				color: var(--color-accent-contrast);
-				font-weight: 700;
-				background: var(--color-accent);
-				border: 0;
-				border-radius: var(--radius-sm);
-				cursor: pointer;
-			}
-
-			.admin-btn:hover {
-				background: var(--color-accent-hover);
-			}
-
-			.admin-btn:disabled {
-				cursor: wait;
-				opacity: 0.7;
-			}
-
-			.admin-alert {
-				margin: 0;
-				padding: var(--space-3);
-				color: var(--color-danger);
-				font-size: var(--text-sm);
-				background: #fff5f3;
-				border: 1px solid #f2c4be;
-				border-radius: var(--radius-sm);
-			}
-		</style>
 	</body>
 </html>

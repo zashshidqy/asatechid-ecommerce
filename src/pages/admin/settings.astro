@@ -1,36 +1,12 @@
 ---
-import "../../styles/tokens.css";
-import "../../styles/global.css";
-
-const user = Astro.locals.authUser;
-if (!user) {
-	return Astro.redirect("/admin/login", 303);
-}
+import AdminLayout from "../../components/admin/AdminLayout.astro";
 ---
 
-<!doctype html>
-<html lang="id">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta name="robots" content="noindex, nofollow" />
-		<title>Pengaturan Situs — Admin ASATECHID</title>
-	</head>
-	<body>
-		<main class="admin-shell">
-			<header class="admin-shell__head">
-				<div>
-					<p class="admin-shell__eyebrow">ASATECHID</p>
-					<h1>Pengaturan Situs</h1>
-				</div>
-				<div class="admin-shell__actions">
-					<a class="admin-btn admin-btn--secondary" href="/admin">Kembali ke panel</a>
-					<button id="admin-logout" class="admin-btn admin-btn--secondary" type="button">
-						Keluar
-					</button>
-				</div>
-			</header>
-
+<AdminLayout
+	title="Pengaturan Situs"
+	active="settings"
+	description="Identitas situs, gambar OG default, dan pemisah judul SEO."
+>
 			<section class="admin-card" aria-labelledby="settings-form-title">
 				<h2 id="settings-form-title" class="admin-card__title">Identitas &amp; metadata</h2>
 				<p class="admin-muted">
@@ -121,8 +97,6 @@ if (!user) {
 					<p id="settings-updated" class="admin-muted" hidden></p>
 				</form>
 			</section>
-		</main>
-
 		<script>
 			interface SettingsItem {
 				id: string;
@@ -541,5 +515,4 @@ if (!user) {
 				border-radius: var(--radius-sm);
 			}
 		</style>
-	</body>
-</html>
+</AdminLayout>

@@ -85,16 +85,25 @@ function isCustomAdminPage(pathname: string): boolean {
 	return pathname === "/admin" || pathname.startsWith("/admin/");
 }
 
+const ADMIN_ONLY_PAGE_PREFIXES = [
+	"/admin/inquiries",
+	"/admin/settings",
+	"/admin/redirects",
+	"/admin/pages",
+	"/admin/authors",
+	"/admin/products",
+	"/admin/posts",
+	"/admin/categories",
+	"/admin/brands",
+	"/admin/tags",
+	"/admin/media",
+	"/admin/hero",
+	"/admin/cctv",
+];
+
 function isAdminOnlyPage(pathname: string): boolean {
-	return (
-		pathname === "/admin/inquiries" ||
-		pathname.startsWith("/admin/inquiries/") ||
-		pathname === "/admin/settings" ||
-		pathname.startsWith("/admin/settings/") ||
-		pathname === "/admin/redirects" ||
-		pathname.startsWith("/admin/redirects/") ||
-		pathname === "/admin/pages" ||
-		pathname.startsWith("/admin/pages/")
+	return ADMIN_ONLY_PAGE_PREFIXES.some(
+		(prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
 	);
 }
 

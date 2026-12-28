@@ -1,0 +1,347 @@
+---
+import AdminLayout from "../../components/admin/AdminLayout.astro";
+---
+
+<AdminLayout
+	title="Brand"
+	active="brands"
+	description="Kelola brand produk beserta logo, situs resmi, dan status terbit."
+>
+	<p id="brand-feedback" class="adm-alert" role="status" hidden></p>
+
+	<div class="adm-collection">
+		<section class="adm-panel" aria-labelledby="brand-list-title">
+			<div class="adm-panel__head">
+				<div>
+					<h2 id="brand-list-title" class="adm-panel__title">Daftar brand</h2>
+					<p class="adm-panel__sub">Brand dapat dikaitkan ke produk di formulir produk.</p>
+				</div>
+			</div>
+
+			<div class="adm-toolbar">
+				<select id="brand-filter-status" class="adm-select" aria-label="Filter status">
+					<option value="">Semua status</option>
+					<option value="published">Terbit</option>
+					<option value="draft">Draft</option>
+				</select>
+				<input
+					id="brand-search"
+					class="adm-input"
+					type="search"
+					placeholder="Cari nama atau slug"
+					maxlength="100"
+					aria-label="Cari brand"
+				/>
+				<button id="brand-refresh" class="adm-btn adm-btn--secondary adm-btn--sm" type="button">
+					Terapkan
+				</button>
+			</div>
+
+			<ul id="brand-list" class="adm-list" aria-live="polite"></ul>
+			<div class="adm-pagination">
+				<button
+					id="brand-more"
+					class="adm-btn adm-btn--secondary adm-btn--sm"
+					type="button"
+					hidden
+				>
+					Muat lebih banyak
+				</button>
+			</div>
+		</section>
+
+		<aside class="adm-collection__aside">
+			<section class="adm-panel" aria-labelledby="brand-form-title">
+				<div class="adm-panel__head">
+					<h2 id="brand-form-title" class="adm-panel__title">Brand baru</h2>
+				</div>
+				<form id="brand-form" class="admin-form" novalidate>
+					<input type="hidden" id="brand-id" />
+					<div class="adm-field">
+						<label for="brand-name">Nama</label>
+						<input id="brand-name" class="adm-input" type="text" required maxlength="120" />
+					</div>
+					<div class="adm-field">
+						<label for="brand-slug">Slug</label>
+						<input id="brand-slug" class="adm-input" type="text" required maxlength="100" />
+						<p class="adm-hint">Huruf kecil, angka, dan tanda hubung.</p>
+					</div>
+					<div class="adm-field">
+						<label for="brand-description">Deskripsi</label>
+						<textarea id="brand-description" class="adm-textarea" rows="3" maxlength="1200"></textarea>
+					</div>
+					<div class="adm-field">
+						<label for="brand-logo-url">URL logo</label>
+						<input
+							id="brand-logo-url"
+							class="adm-input"
+							type="text"
+							maxlength="500"
+							placeholder="/media/logo.png atau https://…"
+						/>
+					</div>
+					<div class="adm-field">
+						<label for="brand-logo-alt">Alt logo</label>
+						<input id="brand-logo-alt" class="adm-input" type="text" maxlength="120" />
+					</div>
+					<div class="adm-field">
+						<label for="brand-website">Situs resmi</label>
+						<input
+							id="brand-website"
+							class="adm-input"
+							type="url"
+							maxlength="500"
+							placeholder="https://…"
+						/>
+					</div>
+					<div class="adm-field">
+						<label for="brand-published-at">Jadwal terbit (opsional)</label>
+						<input id="brand-published-at" class="adm-input" type="datetime-local" />
+						<p class="adm-hint">Kosongkan untuk terbit sekarang saat status dicentang.</p>
+					</div>
+					<div class="adm-check">
+						<input id="brand-published" type="checkbox" />
+						<label for="brand-published">Terbitkan</label>
+					</div>
+					<div class="adm-editor-actions">
+						<button id="brand-submit" class="adm-btn" type="submit">Simpan</button>
+						<button id="brand-cancel" class="adm-btn adm-btn--secondary" type="button" hidden>
+							Batal edit
+						</button>
+					</div>
+				</form>
+			</section>
+		</aside>
+	</div>
+</AdminLayout>
+
+<script>
+	import {
+		apiJson,
+		bindAutoSlug,
+		describeApiError,
+		el,
+		formatDateTime,
+		fromDateTimeLocalValue,
+		requireEl,
+		showFeedback,
+		statusBadge,
+		toDateTimeLocalValue,
+	} from "../../scripts/admin-ui.ts";
+
+	interface BrandItem {
+		id: string;
+		name: string;
+		slug: string;
+		description: string | null;
+		logoUrl: string | null;
+		logoAlt: string | null;
+		website: string | null;
+		isPublished: boolean;
+		publishedAt: string | null;
+		updatedAt: string;
+	}
+
+	const feedback = requireEl("brand-feedback", HTMLElement);
+	const listEl = requireEl("brand-list", HTMLElement);
+	const moreButton = requireEl("brand-more", HTMLButtonElement);
+	const form = requireEl("brand-form", HTMLFormElement);
+	const idInput = requireEl("brand-id", HTMLInputElement);
+	const nameInput = requireEl("brand-name", HTMLInputElement);
+	const slugInput = requireEl("brand-slug", HTMLInputElement);
+	const descriptionInput = requireEl("brand-description", HTMLTextAreaElement);
+	const logoUrlInput = requireEl("brand-logo-url", HTMLInputElement);
+	const logoAltInput = requireEl("brand-logo-alt", HTMLInputElement);
+	const websiteInput = requireEl("brand-website", HTMLInputElement);
+	const publishedAtInput = requireEl("brand-published-at", HTMLInputElement);
+	const publishedInput = requireEl("brand-published", HTMLInputElement);
+	const submitButton = requireEl("brand-submit", HTMLButtonElement);
+	const cancelButton = requireEl("brand-cancel", HTMLButtonElement);
+	const formTitle = requireEl("brand-form-title", HTMLElement);
+	const filterStatus = requireEl("brand-filter-status", HTMLSelectElement);
+	const searchInput = requireEl("brand-search", HTMLInputElement);
+	const refreshButton = requireEl("brand-refresh", HTMLButtonElement);
+
+	bindAutoSlug(nameInput, slugInput);
+
+	let items: BrandItem[] = [];
+	let nextOffset: number | null = null;
+	let loading = false;
+
+	function resetForm(): void {
+		form.reset();
+		idInput.value = "";
+		slugInput.value = "";
+		slugInput.dispatchEvent(new Event("input"));
+		formTitle.textContent = "Brand baru";
+		cancelButton.hidden = true;
+		submitButton.textContent = "Simpan";
+	}
+
+	function startEdit(item: BrandItem): void {
+		idInput.value = item.id;
+		nameInput.value = item.name;
+		slugInput.value = item.slug;
+		slugInput.dispatchEvent(new Event("input"));
+		descriptionInput.value = item.description ?? "";
+		logoUrlInput.value = item.logoUrl ?? "";
+		logoAltInput.value = item.logoAlt ?? "";
+		websiteInput.value = item.website ?? "";
+		publishedAtInput.value = toDateTimeLocalValue(item.publishedAt);
+		publishedInput.checked = item.isPublished;
+		formTitle.textContent = "Edit brand";
+		cancelButton.hidden = false;
+		submitButton.textContent = "Simpan perubahan";
+		form.scrollIntoView({ behavior: "smooth", block: "start" });
+	}
+
+	function renderList(): void {
+		listEl.textContent = "";
+		if (items.length === 0) {
+			listEl.append(
+				el("li", {}, [
+					el("div", { class: "adm-empty", text: "Belum ada brand yang cocok." }),
+				]),
+			);
+			return;
+		}
+		for (const item of items) {
+			const meta = el("p", {
+				class: "adm-list__meta",
+				text: `/brand/${item.slug}${item.publishedAt ? ` · ${formatDateTime(item.publishedAt)}` : ""}`,
+			});
+			const badge = statusBadge(
+				item.isPublished ? "Terbit" : "Draft",
+				item.isPublished ? "published" : "draft",
+			);
+			const main = el("div", { class: "adm-list__main" }, [
+				el("p", { class: "adm-list__title", text: item.name }),
+				meta,
+			]);
+			const actions = el("div", { class: "adm-list__actions" }, [
+				el("button", {
+					class: "adm-btn adm-btn--secondary adm-btn--sm",
+					text: "Edit",
+					attrs: { type: "button" },
+					on: { click: () => startEdit(item) },
+				}),
+				el("button", {
+					class: "adm-btn adm-btn--danger adm-btn--sm",
+					text: "Hapus",
+					attrs: { type: "button" },
+					on: { click: () => void removeItem(item) },
+				}),
+			]);
+			listEl.append(
+				el("li", { class: "adm-list__row" }, [main, badge, actions]),
+			);
+		}
+	}
+
+	async function loadList(reset: boolean): Promise<void> {
+		if (loading) return;
+		loading = true;
+		moreButton.disabled = true;
+		if (reset) {
+			nextOffset = null;
+			items = [];
+			listEl.textContent = "";
+			listEl.append(
+				el("li", {}, [el("div", { class: "adm-empty", text: "Memuat brand…" })]),
+			);
+		}
+		const params = new URLSearchParams();
+		params.set("limit", "50");
+		params.set("offset", reset ? "0" : String(nextOffset ?? 0));
+		if (filterStatus.value) params.set("status", filterStatus.value);
+		if (searchInput.value.trim()) params.set("q", searchInput.value.trim());
+
+		const result = await apiJson(`/api/admin/brands?${params.toString()}`);
+		loading = false;
+		moreButton.disabled = false;
+		if (!result.ok) {
+			showFeedback(feedback, describeApiError(result, "Gagal memuat brand."));
+			if (reset) {
+				listEl.textContent = "";
+				listEl.append(
+					el("li", {}, [
+						el("div", { class: "adm-empty", text: "Daftar brand tidak tersedia." }),
+					]),
+				);
+			}
+			return;
+		}
+		const newItems = Array.isArray(result.payload?.items)
+			? (result.payload?.items as BrandItem[])
+			: [];
+		items = reset ? newItems : items.concat(newItems);
+		nextOffset =
+			typeof result.payload?.nextOffset === "number"
+				? result.payload.nextOffset
+				: null;
+		moreButton.hidden = nextOffset === null;
+		renderList();
+	}
+
+	async function removeItem(item: BrandItem): Promise<void> {
+		if (!window.confirm(`Hapus brand "${item.name}"?`)) return;
+		showFeedback(feedback, "");
+		const result = await apiJson(`/api/admin/brands/${item.id}`, {
+			method: "DELETE",
+		});
+		if (!result.ok) {
+			showFeedback(feedback, describeApiError(result, "Gagal menghapus brand."));
+			return;
+		}
+		if (idInput.value === item.id) resetForm();
+		showFeedback(feedback, "Brand dihapus.", "success");
+		await loadList(true);
+	}
+
+	form.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		showFeedback(feedback, "");
+		const id = idInput.value.trim();
+		const payload = {
+			name: nameInput.value,
+			slug: slugInput.value,
+			description: descriptionInput.value,
+			logoUrl: logoUrlInput.value,
+			logoAlt: logoAltInput.value,
+			website: websiteInput.value,
+			isPublished: publishedInput.checked,
+			publishedAt: fromDateTimeLocalValue(publishedAtInput.value),
+		};
+		submitButton.disabled = true;
+		submitButton.textContent = "Menyimpan…";
+		const result = await apiJson(
+			id ? `/api/admin/brands/${id}` : "/api/admin/brands",
+			{ method: id ? "PUT" : "POST", body: JSON.stringify(payload) },
+		);
+		submitButton.disabled = false;
+		submitButton.textContent = id ? "Simpan perubahan" : "Simpan";
+		if (!result.ok) {
+			showFeedback(feedback, describeApiError(result, "Gagal menyimpan brand."));
+			return;
+		}
+		showFeedback(feedback, id ? "Brand diperbarui." : "Brand dibuat.", "success");
+		resetForm();
+		await loadList(true);
+	});
+
+	cancelButton.addEventListener("click", () => {
+		resetForm();
+		showFeedback(feedback, "");
+	});
+	refreshButton.addEventListener("click", () => void loadList(true));
+	filterStatus.addEventListener("change", () => void loadList(true));
+	searchInput.addEventListener("keydown", (event) => {
+		if (event.key === "Enter") {
+			event.preventDefault();
+			void loadList(true);
+		}
+	});
+	moreButton.addEventListener("click", () => void loadList(false));
+
+	void loadList(true);
+</script>
