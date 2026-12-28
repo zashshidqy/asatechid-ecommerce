@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-28 — Public routes custom backend slice
+
+- Migrated product/article detail, product category/brand, article category/tag, homepage, hero/CCTV reads, and search to PostgreSQL repositories.
+- Added `/search` page and `GET /api/search`; query length bounded and results limited to published products/posts.
+- Replaced public Portable Text rendering on product/article detail with `renderPortableTextHtml`; headings use `annotateHeadings` for article TOC.
+- Added offset pagination to migrated taxonomy routes.
+- Verification: `npm run typecheck`, `npm test` (220/220), `npm run build` pass.
+- PostgreSQL integration and production route smoke tests remain pending; no EmDash data import performed.
+
+
+## 2026-12-28 — Next phase: public catalog foundation
+
+- Added public PostgreSQL mappers in `src/utils/public-mappers.ts` for product/post cards, terms, and media URLs.
+- Removed EmDash image/search/menu dependencies from public cards, brand/CCTV/hero media, author avatars, and `SiteHeader`.
+- Migrated `/products` and `/posts` listing queries to Drizzle repositories with offset pagination.
+- `loadPublicSiteSettings` now uses custom settings/defaults; legacy EmDash settings fallback removed for this slice.
+- Added mapper self-check `src/lib/content/public-mappers.test.ts`.
+- Remaining: detail routes, taxonomy/brand filters, homepage showcase, custom search, data import, and EmDash removal.
+
+
 Format ringkas per fase. Tanggal memakai ISO (YYYY-MM-DD).
 
 ## 2026-12-28 — Irisan 2 Fase 7: admin custom mirip EmDash, CRUD konten, dan media library

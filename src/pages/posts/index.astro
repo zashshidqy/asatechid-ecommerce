@@ -1,8 +1,7 @@
 ---
-import {
-	getEmDashCollection,
-	getTaxonomyTermsWithCacheHint,
-} from "emdash";
+import { listPublishedPosts } from "../../lib/db/repositories/posts";
+import { listPublishedPostCategories } from "../../lib/db/repositories/categories";
+import { postCardFromRow, termFromRow } from "../../utils/public-mappers";
 import Base from "../../layouts/Base.astro";
 import Container from "../../components/Container.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
@@ -11,32 +10,11 @@ import PostGrid from "../../components/PostGrid.astro";
 import TaxonomyNav from "../../components/TaxonomyNav.astro";
 import { POST_CATEGORY_TAXONOMY } from "../../utils/post";
 
-const cursor = Astro.url.searchParams.get("cursor") || undefined;
-
-const {
-	entries: posts,
-	cacheHint,
-	nextCursor,
-	error,
-} = await getEmDashCollection("posts", {
-	orderBy: { published_at: "desc" },
-	limit: 12,
-	cursor,
-});
-
-if (error) {
-	console.error("Failed to load posts:", error);
-	return new Response("Tidak dapat memuat artikel.", { status: 500 });
-}
-
-const termsResult = await getTaxonomyTermsWithCacheHint(POST_CATEGORY_TAXONOMY, {
-	includeCounts: true,
-});
-
-if (Astro.cache?.enabled) {
-	Astro.cache.set(cacheHint);
-	Astro.cache.set(termsResult.cacheHint);
-}
+const offset = Number.parseInt(Astro.url.searchParams.get("offset") ?? "0", 10) || 0;
+const postsResult = await listPublishedPosts({ limit: 12, offset });
+const posts = postsResult.items.map(postCardFromRow);
+const terms = (await listPublishedPostCategories()).map(termFromRow);
+const nextOffset = postsResult.nextOffset;
 ---
 
 <Base
@@ -56,7 +34,7 @@ if (Astro.cache?.enabled) {
 		</header>
 
 		<TaxonomyNav
-			terms={termsResult.data}
+			terms={terms}
 			hrefBase="/category"
 			label="Kategori artikel"
 			showCounts
@@ -79,21 +57,10 @@ if (Astro.cache?.enabled) {
 			}
 		</section>
 
-		{(cursor || nextCursor) && (
+		{(offset > 0 || nextOffset !== null) && (
 			<nav class="pagination" aria-label="Navigasi halaman artikel">
-				{cursor && (
-					<a class="btn btn--secondary btn--sm" href="/posts">
-						Halaman pertama
-					</a>
-				)}
-				{nextCursor && (
-					<a
-						class="btn btn--secondary btn--sm"
-						href={`/posts?cursor=${encodeURIComponent(nextCursor)}`}
-					>
-						Halaman berikutnya
-					</a>
-				)}
+				{offset > 0 && <a class="btn btn--secondary btn--sm" href="/posts">Halaman pertama</a>}
+				{nextOffset !== null && <a class="btn btn--secondary btn--sm" href={`/posts?offset=${nextOffset}`}>Halaman berikutnya</a>}
 			</nav>
 		)}
 	</Container>

@@ -1,5 +1,12 @@
 ---
-import { getEmDashCollection, getSiteSettings, getTaxonomyTermsWithCacheHint } from "emdash";
+import { isDatabaseConfigured } from "../lib/db/client";
+import { listPublishedProducts } from "../lib/db/repositories/products";
+import { listPublishedPosts } from "../lib/db/repositories/posts";
+import { listPublishedProductCategories } from "../lib/db/repositories/categories";
+import { listPublishedBrands } from "../lib/db/repositories/brands";
+import { listPublishedCctvPackages, listPublishedHeroSlides } from "../lib/db/repositories/showcase";
+import { loadPublicSiteSettings } from "../lib/content/load-site-settings";
+import { productCardFromRow, postCardFromRow, termFromRow } from "../utils/public-mappers";
 import { INQUIRY_WHATSAPP_NUMBER } from "astro:env/server";
 import Base from "../layouts/Base.astro";
 import Container from "../components/Container.astro";
@@ -16,89 +23,24 @@ import { resolveStarterSiteIdentity } from "../utils/site-identity";
 import { resolveSiteOrigin } from "../utils/site-url";
 import { PRODUCT_CATEGORY_TAXONOMY } from "../utils/product";
 
-const postsResult = await getEmDashCollection("posts", {
-	orderBy: { published_at: "desc" },
-	limit: 3,
-});
-if (postsResult.error) {
-	console.error("Failed to load homepage posts:", postsResult.error);
-	return new Response("Tidak dapat memuat beranda.", { status: 500 });
-}
-if (Astro.cache.enabled) Astro.cache.set(postsResult.cacheHint);
-const posts = postsResult.entries;
-
-const productsResult = await getEmDashCollection("products", {
-	orderBy: { published_at: "desc" },
-	limit: 20,
-});
-if (productsResult.error) {
-	console.error("Failed to load homepage products:", productsResult.error);
-	return new Response("Tidak dapat memuat beranda.", { status: 500 });
-}
-if (Astro.cache.enabled) Astro.cache.set(productsResult.cacheHint);
-const allProducts = productsResult.entries;
-const featuredProducts = allProducts
-	.filter((product) => product.data.featured === true)
-	.slice(0, 5);
+const custom = isDatabaseConfigured();
+const posts = custom ? (await listPublishedPosts({ limit: 3 })).items.map(postCardFromRow) : [];
+const allProducts = custom ? (await listPublishedProducts({ limit: 20 })).items.map(productCardFromRow) : [];
+const featuredProducts = custom ? (await listPublishedProducts({ limit: 5, featured: true })).items.map(productCardFromRow) : [];
 const newestProducts = allProducts.slice(0, 5);
 const newestIds = new Set(newestProducts.map((product) => product.id));
-const recommendedProducts = featuredProducts.filter(
-	(product) => !newestIds.has(product.id),
-);
-const shownProductIds = new Set([
-	...newestProducts.map((product) => product.id),
-	...recommendedProducts.map((product) => product.id),
-]);
-const remainingProducts = allProducts
-	.filter((product) => !shownProductIds.has(product.id))
-	.slice(0, 10);
-
-const productCategories = await getTaxonomyTermsWithCacheHint(
-	PRODUCT_CATEGORY_TAXONOMY,
-	{ includeCounts: true },
-);
-if (Astro.cache.enabled) Astro.cache.set(productCategories.cacheHint);
-const categories = productCategories.data;
-
-const brandsResult = await getEmDashCollection("brands", {
-	orderBy: { published_at: "desc" },
-	limit: 10,
-});
-if (brandsResult.error) {
-	console.error("Failed to load homepage brands:", brandsResult.error);
-	return new Response("Tidak dapat memuat beranda.", { status: 500 });
-}
-if (Astro.cache.enabled) Astro.cache.set(brandsResult.cacheHint);
-const brands = brandsResult.entries;
-
-const cctvPackagesResult = await getEmDashCollection("cctv_packages", {
-	limit: 20,
-});
-if (cctvPackagesResult.error) {
-	console.error("Failed to load CCTV packages:", cctvPackagesResult.error);
-	return new Response("Tidak dapat memuat beranda.", { status: 500 });
-}
-if (Astro.cache.enabled) Astro.cache.set(cctvPackagesResult.cacheHint);
-const cctvPackages = cctvPackagesResult.entries.toSorted(
-	(a, b) => a.data.display_order - b.data.display_order,
-);
-
-const heroSlidesResult = await getEmDashCollection("hero_slides", {
-	limit: 10,
-});
-if (heroSlidesResult.error) {
-	console.error("Failed to load hero slides:", heroSlidesResult.error);
-}
-if (Astro.cache.enabled && heroSlidesResult.cacheHint) Astro.cache.set(heroSlidesResult.cacheHint);
-const heroSlides = (heroSlidesResult.entries ?? []) as unknown as HeroSlide[];
-
-const settings = await getSiteSettings();
-const { siteTitle, siteTagline } = resolveStarterSiteIdentity(settings);
-const siteOrigin = resolveSiteOrigin({
-	url: Astro.url,
-	settingsUrl: settings.url,
-	configUrl: Astro.locals.emdash?.config?.siteUrl,
-});
+const recommendedProducts = featuredProducts.filter((product) => !newestIds.has(product.id));
+const shownProductIds = new Set([...newestProducts.map((product) => product.id), ...recommendedProducts.map((product) => product.id)]);
+const remainingProducts = allProducts.filter((product) => !shownProductIds.has(product.id)).slice(0, 10);
+const categories = custom ? (await listPublishedProductCategories()).map(termFromRow) : [];
+const brands = custom ? (await listPublishedBrands({ limit: 10, offset: 0 })).items : [];
+const cctvPackages = custom ? await listPublishedCctvPackages() : [];
+const heroRows = custom ? await listPublishedHeroSlides() : [];
+const heroSlides = heroRows.map((slide) => ({ id: slide.id, data: { headline: slide.headline, badge: slide.badge, subheadline: slide.subheadline, background_image: slide.backgroundImageUrl, cta_text: slide.ctaText, cta_link: slide.ctaLink, display_order: slide.displayOrder, is_active: slide.isActive } })) as HeroSlide[];
+const settings = await loadPublicSiteSettings();
+const siteTitle = settings.title;
+const siteTagline = settings.tagline;
+const siteOrigin = resolveSiteOrigin({ url: Astro.url, settingsUrl: settings.url });
 const inquiryContact = resolveInquiryContact({ INQUIRY_WHATSAPP_NUMBER });
 if (inquiryContact.issues.length > 0) {
 	console.warn("Inquiry CTA configuration:", inquiryContact.issues.join(" "));
@@ -122,9 +64,9 @@ const packagesUrl = new URL("/#cctv-packages-title", siteOrigin).href;
 						{brands.map((brand) => (
 							<li>
 								<BrandTile
-									name={brand.data.name}
-									logo={brand.data.logo}
-									href={`/products/brand/${encodeURIComponent(brand.id)}`}
+									name={brand.name}
+									logo={brand.logoUrl}
+									href={`/products/brand/${encodeURIComponent(brand.slug)}`}
 								/>
 							</li>
 						))}
@@ -149,7 +91,7 @@ const packagesUrl = new URL("/#cctv-packages-title", siteOrigin).href;
 						{categories.slice(0, 8).map((category) => (
 							<li>
 								<CategoryTile
-									title={category.label}
+									title={category.name}
 									count={category.count}
 									href={`/products/category/${category.slug}`}
 								/>
@@ -174,12 +116,12 @@ const packagesUrl = new URL("/#cctv-packages-title", siteOrigin).href;
 						{cctvPackages.map((packageItem) => (
 							<li>
 								<CctvPackageCard
-									name={packageItem.data.name}
-									description={packageItem.data.description}
-									price={packageItem.data.price}
-									items={packageItem.data.items?.map(({ item }) => item) ?? []}
-									installationIncluded={packageItem.data.installation_included}
-									image={packageItem.data.featured_image}
+									name={packageItem.name}
+									description={packageItem.description}
+									price={packageItem.price}
+									items={packageItem.items}
+									installationIncluded={packageItem.installation_included}
+									image={packageItem.featured_image}
 									productUrl={packagesUrl}
 									contact={inquiryContact}
 								/>

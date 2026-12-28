@@ -1,37 +1,23 @@
 ---
-import { getMenuWithCacheHint, getTaxonomyTermsWithCacheHint } from "emdash";
-import LiveSearch from "emdash/ui/search";
+import { listPublishedProductCategories } from "../lib/db/repositories/categories";
 import Logo from "./Logo.astro";
 
 interface Props {
 	siteTitle: string;
 	siteTagline?: string;
-	searchCollections?: string[];
 }
 
 const {
 	siteTitle,
 	siteTagline = "",
-	searchCollections = ["products", "posts", "pages"],
 } = Astro.props;
 
-const searchRouteMap = {
-	products: "/products/:slug",
-	posts: "/posts/:slug",
-	pages: "/:slug",
-};
-
-const { data: menu, cacheHint } = await getMenuWithCacheHint("primary");
-const categoryResult = await getTaxonomyTermsWithCacheHint("product_category", {
-	includeCounts: true,
-});
-if (Astro.cache?.enabled) {
-	Astro.cache.set(cacheHint);
-	Astro.cache.set(categoryResult.cacheHint);
-}
-
-const items = menu?.items ?? [];
-const categoryLinks = categoryResult.data.slice(0, 6);
+const items = [
+	{ label: "Beranda", url: "/", target: undefined },
+	{ label: "Artikel", url: "/posts", target: undefined },
+	{ label: "Tentang", url: "/about", target: undefined },
+];
+const categoryLinks = (await listPublishedProductCategories()).slice(0, 6);
 const path = Astro.url.pathname.replace(/\/+$/, "") || "/";
 
 function isActive(url: string): boolean {
@@ -47,16 +33,10 @@ function isActive(url: string): boolean {
 	<div class="container site-header__main">
 		<Logo title={siteTitle} />
 
-		<div class="site-search site-search--desktop" role="search" aria-label="Pencarian situs">
-			<LiveSearch
-				placeholder="Cari produk, merek, atau artikel..."
-				collections={searchCollections}
-				routeMap={searchRouteMap}
-			>
-				<span slot="loading">Mencari…</span>
-				<span slot="no-results">Tidak ada hasil.</span>
-			</LiveSearch>
-		</div>
+		<form class="site-search site-search--desktop" role="search" action="/search" method="get">
+			<label class="sr-only" for="site-search-desktop">Cari di situs</label>
+			<input id="site-search-desktop" name="q" type="search" placeholder="Cari produk atau artikel..." />
+		</form>
 
 		<details class="nav-disclosure">
 			<summary class="btn btn--secondary btn--sm"><span aria-hidden="true">☰</span> Menu</summary>
@@ -77,16 +57,10 @@ function isActive(url: string): boolean {
 			</nav>
 		</details>
 
-		<div class="site-search site-search--mobile" role="search" aria-label="Pencarian situs seluler">
-			<LiveSearch
-				placeholder="Cari produk atau artikel..."
-				collections={searchCollections}
-				routeMap={searchRouteMap}
-			>
-				<span slot="loading">Mencari…</span>
-				<span slot="no-results">Tidak ada hasil.</span>
-			</LiveSearch>
-		</div>
+		<form class="site-search site-search--mobile" role="search" action="/search" method="get">
+			<label class="sr-only" for="site-search-mobile">Cari di situs</label>
+			<input id="site-search-mobile" name="q" type="search" placeholder="Cari produk atau artikel..." />
+		</form>
 	</div>
 
 	<div class="site-header__nav-row">
@@ -167,21 +141,9 @@ function isActive(url: string): boolean {
 
 	.site-search {
 		min-width: 0;
-		--emdash-search-bg: var(--color-surface);
-		--emdash-search-text: var(--color-ink);
-		--emdash-search-muted: var(--color-muted);
-		--emdash-search-border: var(--color-border);
-		--emdash-search-border-focus: var(--color-accent);
-		--emdash-search-hover: var(--color-surface-muted);
-		--emdash-search-highlight: var(--color-accent-hover);
 	}
 
-	.site-search :global(.emdash-live-search) {
-		display: block;
-		width: 100%;
-	}
-
-	.site-search :global(.emdash-live-search-input) {
+	.site-search input {
 		height: 3rem;
 		padding: 0 var(--space-5);
 		background: var(--color-surface);
@@ -191,16 +153,11 @@ function isActive(url: string): boolean {
 		font-size: var(--text-base);
 	}
 
-	.site-search :global(.emdash-live-search-input:focus) {
+	.site-search input:focus {
 		border-color: var(--color-accent);
 		box-shadow: 0 0 0 3px rgb(217 45 45 / 0.2);
 	}
 
-	.site-search :global(.emdash-live-search-results) {
-		margin-top: var(--space-2);
-		border-radius: var(--radius-md);
-		box-shadow: var(--shadow-md);
-	}
 
 	.site-search--desktop {
 		display: none;

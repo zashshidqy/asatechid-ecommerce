@@ -1,24 +1,20 @@
 ---
-import { Image } from "emdash/ui";
-import type { ImageValue } from "emdash";
-
 interface Props {
 	name: string;
-	logo?: ImageValue | null;
+	logo?: { url: string; alt?: string | null } | string | null;
 	href?: string;
 }
 
 const { name, logo = null, href } = Astro.props;
-const logoWithoutStaleDimensions = logo
-	? { ...logo, width: undefined, height: undefined }
-	: null;
+const logoUrl = typeof logo === "string" ? logo : logo?.url ?? null;
+const logoAlt = typeof logo === "object" && logo ? logo.alt ?? name : name;
 const Tag = href ? "a" : "div";
 ---
 
 <Tag class="brand-tile" href={href}>
 	{
-		logoWithoutStaleDimensions ? (
-			<span class="brand-tile__logo"><Image image={logoWithoutStaleDimensions} alt={name} placeholder={false} /></span>
+		logoUrl ? (
+			<span class="brand-tile__logo"><img src={logoUrl} alt={logoAlt} loading="lazy" decoding="async" /></span>
 		) : (
 			<span class="brand-tile__mark" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
 		)

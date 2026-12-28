@@ -1,5 +1,26 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-062 - Public content routes use custom repositories with safe empty state
+
+**Status:** diterima sementara (2026-12-28)
+
+- Public product, post, taxonomy, homepage, showcase, and search routes read published rows through existing Drizzle repositories.
+- Detail bodies render through `renderPortableTextHtml`; article headings use `annotateHeadings`; unknown Portable Text blocks remain skipped safely.
+- Search uses server-rendered `/search` plus bounded `GET /api/search`; no client inline script or EmDash LiveSearch remains.
+- Missing/unconfigured PostgreSQL returns empty/404 states for migrated routes instead of reading stale SQLite content. Data import must happen before production cutover.
+- EmDash remains installed for admin/runtime compatibility until migration audit, import, sitemap/robots, launch checks, and production verification finish.
+
+
+## ADR-061 - Public listing slice uses custom PostgreSQL rows and structural card mappers
+
+**Status:** diterima sementara (2026-12-28)
+
+- Public product/post listings use existing Drizzle repositories, published visibility SQL, and offset pagination.
+- Card components receive small structural view models from `src/utils/public-mappers.ts`; no EmDash entry shape or image optimizer remains in these components.
+- Public image URLs render as ordinary same-origin `<img>` URLs. Custom `/media/*` remains source for new uploads; old EmDash media migration stays separate.
+- This slice does not change detail routes, taxonomy filters, homepage data, or import/cutover policy.
+
+
 ## ADR-060 - Media library custom berbasis file persisten di `/media` tanpa tabel database
 
 **Status:** diterima (2026-12-28)

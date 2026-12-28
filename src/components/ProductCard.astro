@@ -1,5 +1,4 @@
 ---
-import { Image } from "emdash/ui";
 import Card from "./Card.astro";
 import Badge from "./Badge.astro";
 import MediaPlaceholder from "./MediaPlaceholder.astro";
@@ -32,12 +31,12 @@ const isOutOfStock = availability === "Tidak tersedia";
 ---
 
 <Card class="product-card">
-	<a class="product-card__media-link" href={`/products/${product.id}`} aria-label={`Lihat ${product.data.title}`}>
+	<a class="product-card__media-link" href={`/products/${product.data.slug ?? product.id}`} aria-label={`Lihat ${product.data.title}`}>
 		<div class="card__media product-card__media" {...(product.edit?.featured_image ?? {})}>
 			{
 				image ? (
 					<>
-						<Image image={image} />
+						<img src={image.url} alt={image.alt ?? `Foto ${product.data.title}`} loading="lazy" decoding="async" />
 						<div class="product-card__image-fallback" aria-hidden="true">
 							<span>Gambar produk tidak dapat dimuat</span>
 						</div>
@@ -70,7 +69,7 @@ const isOutOfStock = availability === "Tidak tersedia";
 		}
 
 		<Heading class="card__title product-card__title">
-			<a href={`/products/${product.id}`}>{product.data.title}</a>
+			<a href={`/products/${product.data.slug ?? product.id}`}>{product.data.title}</a>
 		</Heading>
 
 		{

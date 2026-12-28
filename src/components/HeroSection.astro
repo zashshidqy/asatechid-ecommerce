@@ -1,6 +1,4 @@
 ---
-import { Image } from "emdash/ui";
-import type { ImageValue } from "emdash";
 import Container from "./Container.astro";
 
 export interface HeroSlide {
@@ -9,7 +7,7 @@ export interface HeroSlide {
 		headline: string;
 		badge?: string | null;
 		subheadline?: string | null;
-		background_image?: ImageValue | null;
+		background_image?: { url: string; alt?: string | null } | string | null;
 		cta_text?: string | null;
 		cta_link?: string | null;
 		display_order: number;
@@ -22,6 +20,8 @@ interface Props {
 }
 
 const { slides } = Astro.props;
+const imageUrl = (image: HeroSlide["data"]["background_image"]): string | null =>
+	typeof image === "string" ? image : image?.url ?? null;
 
 const activeSlides = slides
 	.filter((slide) => slide.data.is_active)
@@ -36,12 +36,11 @@ const activeSlides = slides
 					<article class={`hero-slide ${index === 0 ? "hero-slide--active" : ""}`} data-index={index} data-slide-id={slide.id}>
 						{slide.data.background_image && (
 							<div class="hero-slide__background" aria-hidden="true">
-								<Image
-									image={slide.data.background_image}
+								<img
+									src={imageUrl(slide.data.background_image)!}
 									alt=""
-									sizes="100vw"
-									quality={85}
-									priority
+									loading={index === 0 ? "eager" : "lazy"}
+									decoding="async"
 								/>
 							</div>
 						)}

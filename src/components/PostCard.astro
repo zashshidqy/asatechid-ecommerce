@@ -1,5 +1,4 @@
 ---
-import { Image } from "emdash/ui";
 import Card from "./Card.astro";
 import AuthorByline from "./AuthorByline.astro";
 import {
@@ -35,7 +34,7 @@ const bylines = post.data.bylines ?? [];
 	<div class="card__media" {...(post.edit?.featured_image ?? {})}>
 		{
 			image ? (
-				<Image image={image} />
+				<img src={image.url} alt={image.alt ?? `Gambar ${post.data.title}`} loading="lazy" decoding="async" />
 			) : (
 				<div class="post-card__placeholder">
 					<span>Gambar belum tersedia</span>
@@ -57,7 +56,7 @@ const bylines = post.data.bylines ?? [];
 		}
 
 		<Heading class="card__title">
-			<a href={`/posts/${post.id}`}>{post.data.title}</a>
+			<a href={`/posts/${post.data.slug ?? post.id}`}>{post.data.title}</a>
 		</Heading>
 
 		{

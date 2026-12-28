@@ -1,4 +1,3 @@
-import { getSiteSettings as getEmDashSiteSettings } from "emdash";
 import { isDatabaseConfigured } from "../db/client.ts";
 import { getSiteSettings as getCustomSiteSettings } from "../db/repositories/site-settings.ts";
 import {
@@ -25,11 +24,5 @@ export async function loadPublicSiteSettings(): Promise<PublicSiteSettings> {
 		return resolvePublicSiteSettings({ custom });
 	}
 
-	try {
-		const legacy = await getEmDashSiteSettings();
-		return resolvePublicSiteSettings({ legacy });
-	} catch {
-		console.error("Site settings: legacy settings lookup failed.");
-		return resolvePublicSiteSettings({});
-	}
+	return resolvePublicSiteSettings({});
 }

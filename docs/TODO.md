@@ -132,7 +132,7 @@ Status per 2026-12-28.
 - [x] `npm run typecheck` 0 error / 0 warning / 0 hint (214 file); `npm run build` sukses (warning chunk admin EmDash >500 kB tetap ada).
 - [ ] Integration test dan uji UI seluruh admin baru dengan sesi login nyata + PostgreSQL production — blocker: `DATABASE_URL` dan PostgreSQL tidak tersedia di lingkungan lokal; production saat ini masih 500 dan belum bisa diverifikasi.
 - [ ] Body produk/artikel/halaman memakai editor teks minimal (heading `##`/`###`, paragraf) yang dikonversi ke Portable Text; belum ada editor kaya WYSIWYG, unggah media inline di editor, revisi, preview draf, atau riwayat versi seperti EmDash.
-- [ ] Route publik produk/artikel/kategori/tag/brand/beranda/hero/CCTV masih membaca EmDash/SQLite; data custom baru tersimpan di PostgreSQL dan belum impor dari EmDash. Media library custom belum terhubung ke field media EmDash.
+- [ ] Route publik custom sudah mencakup katalog, detail produk/artikel, kategori, brand, tag, beranda, hero/CCTV, header, dan search. Fallback/handling legacy masih perlu audit produksi; data custom belum diimpor dari EmDash.
 - [ ] Verifikasi production 500: belum ada akses log/stderr cPanel dan restart Passenger belum dilakukan setelah deploy.
 
 ### Audit pra-fase berikutnya (2026-12-26)

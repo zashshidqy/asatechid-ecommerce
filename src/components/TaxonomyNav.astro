@@ -1,5 +1,9 @@
 ---
-import type { TaxonomyTerm } from "emdash";
+interface TaxonomyTerm {
+	label: string;
+	slug: string;
+	count?: number | null;
+}
 
 interface Props {
 	terms: TaxonomyTerm[];

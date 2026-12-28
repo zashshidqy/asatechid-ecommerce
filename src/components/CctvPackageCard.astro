@@ -1,6 +1,4 @@
 ---
-import type { ImageValue } from "emdash";
-import { Image } from "emdash/ui";
 import InquiryCta from "./InquiryCta.astro";
 import type { InquiryContactResolution } from "../lib/inquiry/contact";
 
@@ -10,7 +8,7 @@ interface Props {
 	price: number;
 	items: string[];
 	installationIncluded?: boolean;
-	image?: ImageValue | null;
+	image?: { url: string; alt?: string | null } | string | null;
 	productUrl: string;
 	contact: InquiryContactResolution;
 }
@@ -25,6 +23,8 @@ const {
 	productUrl,
 	contact,
 } = Astro.props;
+const imageUrl = typeof image === "string" ? image : image?.url ?? null;
+const imageAlt = typeof image === "object" && image ? image.alt ?? `Foto ${name}` : `Foto ${name}`;
 const formattedPrice = new Intl.NumberFormat("id-ID", {
 	style: "currency",
 	currency: "IDR",
@@ -38,8 +38,8 @@ const formattedPrice = new Intl.NumberFormat("id-ID", {
 	</div>
 	<div class="package-card__media">
 		{
-			image ? (
-				<Image image={image} alt={image.alt || `Foto ${name}`} />
+			imageUrl ? (
+				<img src={imageUrl} alt={imageAlt} loading="lazy" decoding="async" />
 			) : (
 				<div class="package-card__placeholder" role="img" aria-label={`Placeholder foto untuk ${name}`}>
 					<svg viewBox="0 0 160 120" aria-hidden="true">

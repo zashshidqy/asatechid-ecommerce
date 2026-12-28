@@ -1,8 +1,8 @@
 ---
-import {
-	getEmDashCollection,
-	getTaxonomyTermsWithCacheHint,
-} from "emdash";
+import { listPublishedProducts } from "../../lib/db/repositories/products";
+import { listPublishedProductCategories } from "../../lib/db/repositories/categories";
+import { listPublishedBrands } from "../../lib/db/repositories/brands";
+import { productCardFromRow, termFromRow } from "../../utils/public-mappers";
 import Base from "../../layouts/Base.astro";
 import Container from "../../components/Container.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
@@ -11,41 +11,14 @@ import ProductGrid from "../../components/ProductGrid.astro";
 import BrandTile from "../../components/BrandTile.astro";
 import CatalogLayout from "../../components/CatalogLayout.astro";
 
-const cursor = Astro.url.searchParams.get("cursor") || undefined;
-
-const { entries: products, cacheHint, nextCursor, error } =
-	await getEmDashCollection("products", {
-		orderBy: { published_at: "desc" },
-		limit: 20,
-		cursor,
-	});
-
-if (error) {
-	console.error("Failed to load products:", error);
-	return new Response("Tidak dapat memuat produk.", { status: 500 });
-}
-
-const termsResult = await getTaxonomyTermsWithCacheHint("product_category", {
-	includeCounts: true,
-});
-
-const brandsResult = await getEmDashCollection("brands", {
-	orderBy: { published_at: "desc" },
-	limit: 10,
-});
-if (brandsResult.error) {
-	console.error("Failed to load brands:", brandsResult.error);
-	return new Response("Tidak dapat memuat merek.", { status: 500 });
-}
-const brands = brandsResult.entries;
-
-if (Astro.cache?.enabled) {
-	Astro.cache.set(cacheHint);
-	Astro.cache.set(termsResult.cacheHint);
-	Astro.cache.set(brandsResult.cacheHint);
-}
-
-const resultLabel = `${products.length} produk${nextCursor ? " pada halaman ini" : ""}`;
+const offset = Number.parseInt(Astro.url.searchParams.get("offset") ?? "0", 10) || 0;
+const productsResult = await listPublishedProducts({ limit: 20, offset });
+const products = productsResult.items.map(productCardFromRow);
+const categories = (await listPublishedProductCategories()).map(termFromRow);
+const brandsResult = await listPublishedBrands({ limit: 10, offset: 0 });
+const brands = brandsResult.items;
+const nextOffset = productsResult.nextOffset;
+const resultLabel = `${products.length} produk${nextOffset !== null ? " pada halaman ini" : ""}`;
 ---
 
 <Base title="Produk" description="Katalog produk ASATECHID Commerce.">
@@ -64,7 +37,7 @@ const resultLabel = `${products.length} produk${nextCursor ? " pada halaman ini"
 		</header>
 
 		{
-			brands.length > 0 && !cursor && (
+			brands.length > 0 && offset === 0 && (
 				<section class="catalog-brands" aria-labelledby="catalog-brands-title">
 					<div class="catalog-section-head">
 						<h2 id="catalog-brands-title">Merek</h2>
@@ -74,9 +47,9 @@ const resultLabel = `${products.length} produk${nextCursor ? " pada halaman ini"
 						{brands.map((brand) => (
 							<li>
 								<BrandTile
-									name={brand.data.name}
-									logo={brand.data.logo}
-									href={`/products/brand/${encodeURIComponent(brand.id)}`}
+									name={brand.name}
+									logo={brand.logoUrl}
+									href={`/products/brand/${encodeURIComponent(brand.slug)}`}
 								/>
 							</li>
 						))}
@@ -87,7 +60,7 @@ const resultLabel = `${products.length} produk${nextCursor ? " pada halaman ini"
 
 		<section aria-labelledby="catalog-results-title">
 			<h2 class="sr-only" id="catalog-results-title">Daftar produk</h2>
-			<CatalogLayout categories={termsResult.data} resultLabel={resultLabel}>
+			<CatalogLayout categories={categories} resultLabel={resultLabel}>
 				{
 					products.length === 0 ? (
 						<EmptyState
@@ -100,18 +73,11 @@ const resultLabel = `${products.length} produk${nextCursor ? " pada halaman ini"
 				}
 
 				<nav class="pagination" aria-label="Navigasi halaman produk">
-					{cursor && (
-						<a class="btn btn--secondary btn--sm" href="/products">
-							Halaman pertama
-						</a>
+					{offset > 0 && (
+						<a class="btn btn--secondary btn--sm" href="/products">Halaman pertama</a>
 					)}
-					{nextCursor && (
-						<a
-							class="btn btn--secondary btn--sm"
-							href={`/products?cursor=${encodeURIComponent(nextCursor)}`}
-						>
-							Halaman berikutnya
-						</a>
+					{nextOffset !== null && (
+						<a class="btn btn--secondary btn--sm" href={`/products?offset=${nextOffset}`}>Halaman berikutnya</a>
 					)}
 				</nav>
 			</CatalogLayout>

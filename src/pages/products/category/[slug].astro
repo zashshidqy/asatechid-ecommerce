@@ -1,120 +1,47 @@
 ---
-import {
-	decodeSlug,
-	getEmDashCollection,
-	getTaxonomyTermsWithCacheHint,
-} from "emdash";
 import Base from "../../../layouts/Base.astro";
 import Container from "../../../components/Container.astro";
 import Breadcrumbs from "../../../components/Breadcrumbs.astro";
 import EmptyState from "../../../components/EmptyState.astro";
 import ProductGrid from "../../../components/ProductGrid.astro";
 import CatalogLayout from "../../../components/CatalogLayout.astro";
+import { isDatabaseConfigured } from "../../../lib/db/client";
+import { listPublishedProducts } from "../../../lib/db/repositories/products";
+import { getPublishedCategoryBySlug, listPublishedProductCategories } from "../../../lib/db/repositories/categories";
+import { productCardFromRow, termFromRow } from "../../../utils/public-mappers";
 
-const slug = decodeSlug(Astro.params.slug);
-const termsResult = await getTaxonomyTermsWithCacheHint("product_category", {
-	includeCounts: true,
-});
-const term = slug
-	? termsResult.data.find((item) => item.slug === slug)
-	: undefined;
-
-if (!term) {
-	return Astro.rewrite("/404");
+const slug = Astro.params.slug ?? "";
+let term = null;
+let products: ReturnType<typeof productCardFromRow>[] = [];
+let categories: ReturnType<typeof termFromRow>[] = [];
+let nextOffset: number | null = null;
+const offset = Number.parseInt(Astro.url.searchParams.get("offset") ?? "0", 10) || 0;
+if (isDatabaseConfigured()) {
+	term = await getPublishedCategoryBySlug("product", slug);
+	if (term) {
+		const result = await listPublishedProducts({ categoryId: term.id, limit: 20, offset });
+		products = result.items.map(productCardFromRow);
+		nextOffset = result.nextOffset;
+		categories = (await listPublishedProductCategories()).map(termFromRow);
+	}
 }
-
-const cursor = Astro.url.searchParams.get("cursor") || undefined;
-
-const { entries: products, cacheHint, nextCursor, error } =
-	await getEmDashCollection("products", {
-		where: { product_category: term.slug },
-		orderBy: { published_at: "desc" },
-		limit: 20,
-		cursor,
-	});
-
-if (error) {
-	console.error("Failed to load products for category:", error);
-	return new Response("Tidak dapat memuat produk.", { status: 500 });
-}
-
-if (Astro.cache?.enabled) {
-	Astro.cache.set(termsResult.cacheHint);
-	Astro.cache.set(cacheHint);
-}
-
-const resultLabel = `${products.length} produk${nextCursor ? " pada halaman ini" : ""}`;
+if (!term) return Astro.rewrite("/404");
+const resultLabel = `${products.length} produk${nextOffset !== null ? " pada halaman ini" : ""}`;
 ---
-
-<Base
-	title={`${term.label} — Produk`}
-	description={`Produk dalam kategori ${term.label}.`}
->
+<Base title={`${term.name} — Produk`} description={`Produk dalam kategori ${term.name}.`}>
 	<Container>
-		<Breadcrumbs
-			items={[
-				{ label: "Beranda", href: "/" },
-				{ label: "Produk", href: "/products" },
-				{ label: term.label },
-			]}
-		/>
-
-		<header class="page-head catalog-head">
-			<p class="page-head__eyebrow">Kategori produk</p>
-			<h1>{term.label}</h1>
-			<p class="page-head__lead">Jelajahi produk dalam kategori {term.label}.</p>
-		</header>
-
-		<CatalogLayout
-			categories={termsResult.data}
-			activeCategory={term.slug}
-			resultLabel={resultLabel}
-		>
-			<span slot="active-filter" class="catalog-chip">Kategori: {term.label}</span>
-			{
-				products.length === 0 ? (
-					<EmptyState
-						title="Produk tidak ditemukan"
-						description={`Belum ada produk yang dipublikasikan dalam kategori ${term.label}.`}
-					>
-						<a class="btn btn--secondary btn--sm" href="/products">Lihat semua produk</a>
-					</EmptyState>
-				) : (
-					<ProductGrid products={products} />
-				)
-			}
-
+		<Breadcrumbs items={[{ label: "Beranda", href: "/" }, { label: "Produk", href: "/products" }, { label: term.name }]} />
+		<header class="page-head catalog-head"><p class="page-head__eyebrow">Kategori produk</p><h1>{term.name}</h1><p class="page-head__lead">Jelajahi produk dalam kategori {term.name}.</p></header>
+		<CatalogLayout categories={categories} activeCategory={term.slug} resultLabel={resultLabel}>
+			<span slot="active-filter" class="catalog-chip">Kategori: {term.name}</span>
+			{products.length === 0 ? <EmptyState title="Produk tidak ditemukan" description={`Belum ada produk yang dipublikasikan dalam kategori ${term.name}.`} /> : <ProductGrid products={products} />}
 			<nav class="pagination" aria-label="Navigasi halaman kategori">
-				{cursor && (
-					<a
-						class="btn btn--secondary btn--sm"
-						href={`/products/category/${term.slug}`}
-					>
-						Halaman pertama
-					</a>
-				)}
-				{nextCursor && (
-					<a
-						class="btn btn--secondary btn--sm"
-						href={`/products/category/${term.slug}?cursor=${encodeURIComponent(nextCursor)}`}
-					>
-						Halaman berikutnya
-					</a>
-				)}
+				{offset > 0 && <a class="btn btn--secondary btn--sm" href={`/products/category/${term.slug}`}>Halaman pertama</a>}
+				{nextOffset !== null && <a class="btn btn--secondary btn--sm" href={`/products/category/${term.slug}?offset=${nextOffset}`}>Halaman berikutnya</a>}
 			</nav>
 		</CatalogLayout>
 	</Container>
 </Base>
-
 <style>
-	.catalog-head {
-		margin-bottom: var(--space-8);
-	}
-
-	.pagination {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-3);
-		margin-top: var(--space-8);
-	}
+.catalog-head{margin-bottom:var(--space-8)}.pagination{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-8)}
 </style>
