@@ -134,6 +134,7 @@ Status per 2026-12-28.
 - [ ] Body produk/artikel/halaman memakai editor teks minimal (heading `##`/`###`, paragraf) yang dikonversi ke Portable Text; belum ada editor kaya WYSIWYG, unggah media inline di editor, revisi, preview draf, atau riwayat versi seperti EmDash.
 - [ ] Route publik custom sudah mencakup katalog, detail produk/artikel, kategori, brand, tag, beranda, hero/CCTV, header, dan search. Fallback/handling legacy masih perlu audit produksi; data custom belum diimpor dari EmDash.
 - [ ] Verifikasi production 500: restart Passenger dan smoke test publik setelah import PostgreSQL perlu dilakukan cPanel.
+- [x] Admin item routes menerima ID UUID dan ID legacy aman hasil import EmDash; hero edit/delete tidak lagi menolak ID legacy.
 
 ### Audit pra-fase berikutnya (2026-12-26)
 

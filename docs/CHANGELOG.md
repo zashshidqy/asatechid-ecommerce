@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-28 — Accept imported EmDash IDs in admin item routes
+
+- Admin item endpoints now accept UUIDs and safe legacy IDs imported from EmDash (`A–Z`, `a–z`, digits, `_`, `-`, max 128 chars).
+- Added identifier tests for UUID, imported IDs, and traversal/space rejection.
+- Fixes hero edit/delete returning `ID slide tidak valid.` after data import.
+
+
 ## 2026-12-28 — Admin status copy aligned with custom public backend
 
 - Updated admin dashboard, product, article, and hero notices to state current behavior: PostgreSQL custom content appears publicly when published/active.
