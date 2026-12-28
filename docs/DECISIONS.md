@@ -1,5 +1,25 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-058 - Irisan 1 Fase 7: settings, halaman statis, dan redirect custom terhubung ke publik
+
+**Status:** diterima (2026-12-28)
+
+**Konteks:** `site_settings`, `pages`, dan `redirects` sudah dapat dikelola lewat admin custom, tetapi route publik dan head/SEO masih membaca EmDash/SQLite. Data production ketiga tabel custom belum diimpor, sehingga peralihan langsung tanpa fallback berisiko membuat situs publik kehilangan identitas atau halaman lama 404. CSP publik juga belum mengizinkan inline script tanpa nonce.
+
+**Keputusan:**
+- `Base.astro` memuat settings publik lewat `loadPublicSiteSettings`: baris `site_settings` id `default` dari PostgreSQL bila ada; bila belum ada baris, `DATABASE_URL` belum tersedia, atau query gagal, fallback ke `getSiteSettings()` EmDash lalu ke default bawaan. Head/SEO (title, description, robots, canonical, Open Graph, Twitter, article meta) dan JSON-LD `WebSite`/`BlogPosting` kini dirender sendiri oleh `Base.astro`, tanpa `EmDashHead`/`EmDashBodyStart`/`EmDashBodyEnd`. Script JSON-LD inline memakai nonce CSP (`Astro.locals.cspNonce`) dan serialisasi aman `safeJsonLdSerialize`; nilai tidak valid diabaikan. `content` prop dipertahankan agar kompatibel selama masa transisi.
+- `[slug].astro` memeriksa halaman custom lewat `getPageBySlug` (semua status) sebelum EmDash. Halaman `isPublished` dan sudah melewati `publishedAt` dirender sebagai konten custom; draft/terjadwal/arsip menghasilkan 404 dan meng-override halaman EmDash dengan slug sama. Bila baris custom tidak ada atau query database gagal, route sementara fallback ke EmDash. SEO halaman custom memakai `seoTitle`, `seoDescription`, `canonicalUrl`, `noindex`, dan `publishedAt`; canonical fallback ke origin + path, dan dihilangkan untuk `noindex`.
+- Body halaman custom dirender oleh `renderPortableTextHtml` (renderer sendiri tanpa dependency baru): allowlist blok paragraf/h2–h6/blockquote/list bullet/number; teks selalu di-escape; mark `strong`/`em`/`code`/`underline`/`strike-through`/`superscript`/`subscript` dan mark link hanya dirender bila href lolos allowlist (`http`, `https`, `mailto`, `tel`, path relatif `/`, fragmen `#`; tanpa kredensial, backslash, kontrol, atau protocol-relative). Blok/mark tak dikenal dilewati dengan aman.
+- Middleware meresolusi redirect aktif untuk request publik `GET`/`HEAD`: lookup `fromPath` dengan normalisasi trailing slash yang sama seperti validator admin, lewati prefix `/admin`, `/api`, `/media`, `/_astro`, `/_emdash` dan root, pertahankan query string ke tujuan, hanya status 301/302/307/308 dan tujuan internal/http(s) aman, abaikan self-loop, dan fail-open bila query database gagal. Respons redirect memakai `Cache-Control: public, max-age=0, must-revalidate` dan tetap mendapat header keamanan/CSP.
+- UI admin halaman statis dan panel admin diperbarui agar tidak lagi menyatakan halaman belum tampil di publik.
+
+**Konsekuensi:**
+- Selama data EmDash belum diimpor, fallback menjaga route lama tetap hidup; begitu baris custom terbit dengan slug sama, baris custom menimpa EmDash. Setelah migrasi data dan EmDash dihapus, fallback harus dilepas.
+- Halaman custom hanya mendukung subset Portable Text teks/link/list; gambar, embed, tabel, atau blok lanjutan belum dirender dan tetap aman dilewati.
+- `EmDashHead/BodyStart/BodyEnd` tidak lagi dirender di halaman publik, sehingga fitur edit bar/plugin/fragment EmDash di frontend publik tidak tersedia; panel `/_emdash` tetap berfungsi.
+- Belum ada cache settings/redirect; setiap request publik melakukan query singkat ke PostgreSQL (dengan pool kecil). Bila trafik naik, pertimbangkan cache TTL pendek dan invalidasi dari admin.
+- Uji dengan PostgreSQL nyata (halaman terbit/draft, override slug EmDash, redirect aktif, settings custom) belum dapat dijalankan di lokal karena PostgreSQL lokal tidak tersedia; verifikasi production diperlukan setelah deploy.
+
 ## ADR-057 - Batas minimum password admin diturunkan menjadi 8 karakter
 
 **Status:** diterima (2026-12-28)

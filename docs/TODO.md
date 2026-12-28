@@ -86,7 +86,7 @@ Status per 2026-12-27.
 - [x] Unit test validasi, serialisasi, route guard/validasi/405/503 tanpa DB (25 test baru; total 125 lulus).
 - [x] Smoke test build produksi 13/13: API settings/redirect tanpa sesi 401 + `no-store`/`nosniff`; halaman settings/redirect (termasuk trailing slash) 303 ke login dengan `no-store`; route publik `/` dan `/products` tetap 200.
 - [ ] Integration test dan uji UI settings/redirect dengan login nyata + PostgreSQL — blocker: `DATABASE_URL` dan PostgreSQL belum tersedia.
-- [ ] Hubungkan `site_settings` ke head/SEO publik dan `redirects` ke resolusi route publik saat migrasi route (normalisasi trailing slash harus konsisten; saat ini `findActiveRedirect` masih pencocokan exact).
+- [x] Hubungkan `site_settings` ke head/SEO publik dan `redirects` ke resolusi route publik — selesai di Fase 7 (Irisan 1).
 
 ### Fase 6b — Admin halaman statis
 
@@ -98,7 +98,21 @@ Status per 2026-12-27.
 - [x] Unit test parser/analisis body, validasi field, query, serialisasi, guard route, validasi body/content-type/ukuran, 405, dan 503 tanpa DB (12 test baru; total 137 lulus).
 - [x] Smoke test build produksi 13/13: `/admin/pages` dan `/admin/pages/` tanpa sesi redirect 303 ke login dengan `no-store` + header keamanan; `GET/POST /api/admin/pages` dan `GET/PUT/DELETE /api/admin/pages/[id]` tanpa sesi 401 JSON generik + `no-store`/`nosniff`; `/`, `/products`, dan `/contact` tetap 200; `/api/health` tanpa DB tetap 503 generik.
 - [ ] Integration test dan uji UI halaman statis dengan login nyata + PostgreSQL — blocker: `DATABASE_URL` dan PostgreSQL belum tersedia.
-- [ ] Hubungkan `pages` custom ke route publik `[slug].astro`/head/SEO saat migrasi route; route publik masih memakai EmDash dan halaman custom belum tampil di publik.
+- [x] Hubungkan `pages` custom ke route publik `[slug].astro`/head/SEO — selesai di Fase 7 (Irisan 1).
+
+### Fase 7 (Irisan 1) — Settings, halaman statis, dan redirect custom ke publik
+
+- [x] `loadPublicSiteSettings` membaca `site_settings` id `default` dari PostgreSQL; fallback ke EmDash lalu default bila baris belum ada, DB belum dikonfigurasi, atau query gagal.
+- [x] `Base.astro` merender head/SEO sendiri (title, description, robots, canonical, OG, Twitter, article meta) dan JSON-LD `WebSite`/`BlogPosting` dengan nonce CSP; `EmDashHead`/`EmDashBodyStart`/`EmDashBodyEnd` tidak dipakai di halaman publik.
+- [x] `[slug].astro` memeriksa `getPageBySlug` (semua status): halaman terbit dirender custom, draft/terjadwal 404 dan menimpa slug EmDash, baris tidak ada atau query gagal fallback ke EmDash.
+- [x] Renderer Portable Text aman (`renderPortableTextHtml`) untuk paragraf, h2–h6, blockquote, list bullet/number, mark teks, dan link tervalidasi; blok/mark tak dikenal dilewati.
+- [x] Middleware meresolusi redirect publik `GET`/`HEAD`: normalisasi trailing slash, lewati prefix sistem, pertahankan query string, validasi status 301/302/307/308 dan tujuan aman, anti self-loop, fail-open saat error DB.
+- [x] UI admin halaman statis/panel admin menyatakan halaman terbit tampil di `/{slug}`.
+- [x] Unit test baru 24 (total 161 lulus).
+- [x] `npm run typecheck` 0 error/0 warning/0 hint; `npm run build` sukses.
+- [x] Smoke build produksi lokal tanpa PostgreSQL: `/`, `/products`, `/posts`, `/contact`, `/admin/login` 200; `/api/health` 503 generik; CSP nonce cocok dengan JSON-LD; canonical/OG benar.
+- [ ] Verifikasi production dengan PostgreSQL nyata: settings custom menggantikan identitas EmDash, halaman published tampil, draft 404, halaman custom menimpa slug EmDash, redirect aktif 301/302/307/308 dengan query string, error DB tidak mematikan situs.
+- [ ] Cache/invalidasi settings dan redirect bila trafik meningkat (saat ini query langsung tiap request).
 
 ### Audit pra-fase berikutnya (2026-12-26)
 
@@ -120,8 +134,8 @@ Status per 2026-12-27.
 - [x] API Astro (`/api/health`, inquiry, dsb.) — lihat Fase 3.
 - [x] Auth/session admin custom — lihat Fase 4–5.
 - [ ] Admin custom lanjutan (produk, artikel, media); inquiry minimal selesai di Fase 5b, settings dan redirect selesai di Fase 6a, halaman statis selesai di Fase 6b.
-- [ ] Migrasi route publik.
-- [ ] Search, SEO, sitemap, redirect custom.
+- [ ] Migrasi route publik (settings, halaman statis, dan redirect custom selesai di Fase 7 Irisan 1; produk, artikel, kategori, dan brand masih EmDash).
+- [ ] Search, SEO, sitemap (JSON-LD dan head dasar sudah pindah ke `Base.astro`; sitemap/robots custom belum).
 - [ ] Upload/media custom.
 - [ ] Migrasi data EmDash.
 - [ ] Hapus EmDash.

@@ -655,6 +655,18 @@ textarea {
 	border-radius: var(--radius-md);
 }
 
+.prose .has-text-align-center {
+	text-align: center;
+}
+
+.prose .has-text-align-right {
+	text-align: right;
+}
+
+.prose .has-text-align-justify {
+	text-align: justify;
+}
+
 /* ---------- Meta ---------- */
 
 .meta {

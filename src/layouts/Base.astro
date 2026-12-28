@@ -1,12 +1,15 @@
 ---
-import { getSiteSettingsWithCacheHint } from "emdash";
-import { EmDashHead, EmDashBodyStart, EmDashBodyEnd } from "emdash/ui";
-import { createPublicPageContext } from "emdash/page";
 import { INQUIRY_EMAIL } from "astro:env/server";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import { loadPublicSiteSettings } from "../lib/content/load-site-settings";
+import { resolveSocialImageUrl } from "../lib/content/site-settings";
 import { normalizeEmail } from "../lib/inquiry/contact";
-import { resolveStarterSiteIdentity } from "../utils/site-identity";
+import {
+	buildBlogPostingJsonLd,
+	buildWebSiteJsonLd,
+	safeJsonLdSerialize,
+} from "../lib/seo/structured-data";
 import { absoluteSiteUrl, resolveSiteOrigin } from "../utils/site-url";
 import "../styles/tokens.css";
 import "../styles/global.css";
@@ -30,7 +33,10 @@ interface Props {
 	articleMeta?: ArticleMeta;
 	/** Explicit robots directive; pages that must not be indexed pass `noindex`. */
 	robots?: string | null;
-	/** Pass content reference for plugin page contributions on content pages */
+	/**
+	 * Kept for template compatibility while EmDash content routes migrate.
+	 * The public head no longer reads EmDash page context.
+	 */
 	content?: { collection: string; id: string; slug?: string | null };
 	/** Optional class on <main> for page-specific layout. */
 	mainClass?: string;
@@ -45,34 +51,34 @@ const {
 	pageType = "website",
 	articleMeta,
 	robots,
-	content,
 	mainClass,
 } = Astro.props;
 
-const { data: settings, cacheHint } = await getSiteSettingsWithCacheHint();
-if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
-
-const { siteTitle, siteTagline } = resolveStarterSiteIdentity(settings);
+const settings = await loadPublicSiteSettings();
+const siteTitle = settings.title;
+const siteTagline = settings.tagline;
 const contactEmail = normalizeEmail(INQUIRY_EMAIL);
 
 const siteOrigin = resolveSiteOrigin({
 	url: Astro.url,
 	settingsUrl: settings.url,
-	configUrl: Astro.locals.emdash?.config?.siteUrl,
 });
 
+const titleSeparator = settings.titleSeparator;
 const titleIncludesSiteName =
 	title === siteTitle ||
+	title.endsWith(`${titleSeparator}${siteTitle}`) ||
 	title.endsWith(` | ${siteTitle}`) ||
-	title.endsWith(` — ${siteTitle}`);
-const fullTitle = titleIncludesSiteName ? title : `${title} — ${siteTitle}`;
+	title.endsWith(` — ${siteTitle}`) ||
+	title.endsWith(` - ${siteTitle}`);
+const fullTitle = titleIncludesSiteName ? title : `${title}${titleSeparator}${siteTitle}`;
 const pageDescription = description ?? siteTagline;
+const ogTitle = pageTitle ?? title;
 
-// Content pages pass the canonical produced by `getSeoMeta()` (which already
-// honours the SEO panel). Everything else canonicalizes to the configured
-// origin plus pathname, dropping query strings so paginated/filtered views do
-// not compete with the base listing in search results. Pages marked noindex
-// (404/500, previews, editor opt-outs) omit the canonical entirely.
+// Content pages pass the canonical produced by the page's SEO helper. Other
+// pages canonicalize to the configured origin plus pathname, dropping query
+// strings so filtered/paginated views do not compete with the base listing.
+// Pages marked noindex omit the canonical entirely.
 const indexable = !robots?.includes("noindex");
 const canonicalUrl = indexable
 	? (canonical ?? absoluteSiteUrl(siteOrigin, Astro.url.pathname))
@@ -80,24 +86,26 @@ const canonicalUrl = indexable
 
 // Site-configured default social image wins; otherwise use the repository's
 // clearly-labelled DEMO placeholder so shared links never render image-less.
-const socialImage =
-	image ?? settings.seo?.defaultOgImage?.url ?? `${siteOrigin}/og-default-demo.png`;
+const socialImage = resolveSocialImageUrl(
+	image ?? settings.defaultOgImageUrl,
+	siteOrigin,
+);
 
-const pageCtx = createPublicPageContext({
-	Astro,
-	kind: content ? "content" : "custom",
-	pageType,
-	title: fullTitle,
-	pageTitle: pageTitle ?? title,
-	description: pageDescription,
-	canonical: canonicalUrl,
-	image: socialImage,
-	content,
-	articleMeta,
-	seo: robots ? { robots } : undefined,
-	siteName: siteTitle,
-	siteUrl: siteOrigin,
-});
+const jsonLd =
+	pageType === "article"
+		? buildBlogPostingJsonLd({
+				headline: ogTitle,
+				description: pageDescription,
+				image: socialImage,
+				url: canonicalUrl,
+				datePublished: articleMeta?.publishedTime,
+				dateModified: articleMeta?.modifiedTime,
+				author: articleMeta?.author,
+				publisher: siteTitle,
+			})
+		: buildWebSiteJsonLd({ siteName: siteTitle, siteUrl: siteOrigin });
+const jsonLdJson = jsonLd ? safeJsonLdSerialize(jsonLd) : null;
+const cspNonce = Astro.locals.cspNonce;
 ---
 
 <!doctype html>
@@ -107,11 +115,50 @@ const pageCtx = createPublicPageContext({
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>{fullTitle}</title>
 		<meta name="generator" content={Astro.generator} />
-		<EmDashHead page={pageCtx} />
+		{pageDescription && <meta name="description" content={pageDescription} />}
+		{robots && <meta name="robots" content={robots} />}
+		{canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+		{settings.faviconUrl && <link rel="icon" href={settings.faviconUrl} />}
+
+		<meta property="og:type" content={pageType} />
+		<meta property="og:title" content={ogTitle} />
+		{pageDescription && <meta property="og:description" content={pageDescription} />}
+		<meta property="og:image" content={socialImage} />
+		{canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+		<meta property="og:site_name" content={siteTitle} />
+
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={ogTitle} />
+		{pageDescription && <meta name="twitter:description" content={pageDescription} />}
+		<meta name="twitter:image" content={socialImage} />
+
+		{
+			pageType === "article" && articleMeta?.publishedTime && (
+				<meta property="article:published_time" content={articleMeta.publishedTime} />
+			)
+		}
+		{
+			pageType === "article" && articleMeta?.modifiedTime && (
+				<meta property="article:modified_time" content={articleMeta.modifiedTime} />
+			)
+		}
+		{
+			pageType === "article" && articleMeta?.author && (
+				<meta property="article:author" content={articleMeta.author} />
+			)
+		}
+		{
+			jsonLdJson && (
+				<script
+					is:inline
+					type="application/ld+json"
+					nonce={cspNonce}
+					set:html={jsonLdJson}
+				></script>
+			)
+		}
 	</head>
 	<body>
-		<EmDashBodyStart page={pageCtx} />
-
 		<a class="skip-link" href="#main">Lewati ke konten utama</a>
 
 		<SiteHeader
@@ -129,8 +176,6 @@ const pageCtx = createPublicPageContext({
 			siteTagline={siteTagline}
 			contactEmail={contactEmail}
 		/>
-
-		<EmDashBodyEnd page={pageCtx} />
 
 		<script>
 			import "../scripts/public-client";

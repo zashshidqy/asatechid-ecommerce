@@ -36,8 +36,9 @@ if (!user) {
 			<section class="admin-card" aria-labelledby="page-form-title">
 				<h2 id="page-form-title" class="admin-card__title">Tambah halaman</h2>
 				<p class="admin-muted admin-card__intro">
-					Halaman statis disimpan di backend custom dan belum tampil di route
-					publik sampai fase migrasi route.
+					Halaman statis disimpan di backend custom. Halaman yang diterbitkan
+					tampil di <code>{"/{slug}"}</code>; draft dan halaman terjadwal tidak
+					tampil di publik.
 				</p>
 				<form id="page-form" class="admin-form" novalidate>
 					<div class="admin-form__grid">

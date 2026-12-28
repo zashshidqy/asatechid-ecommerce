@@ -2,7 +2,13 @@ import { randomBytes } from "node:crypto";
 import { defineMiddleware } from "astro:middleware";
 import { canAccessAdmin, canPerformAdminActions } from "./lib/auth/guard.ts";
 import { readSessionFromCookies } from "./lib/auth/session.ts";
+import { isDatabaseConfigured } from "./lib/db/client.ts";
+import { findActiveRedirect } from "./lib/db/repositories/redirects.ts";
 import { jsonResponse } from "./lib/http/json.ts";
+import {
+	resolvePublicRedirect,
+	shouldResolvePublicRedirect,
+} from "./lib/http/public-redirects.ts";
 import { checkSameOrigin } from "./lib/security/origin.ts";
 
 /**
@@ -23,6 +29,11 @@ import { checkSameOrigin } from "./lib/security/origin.ts";
  * Admin-only pages (currently `/admin/inquiries`, `/admin/settings`,
  * `/admin/redirects`, and `/admin/pages`) and admin APIs require the `admin`
  * role; the remaining admin shell pages allow any active staff role.
+ *
+ * Active custom redirects are resolved for public GET/HEAD requests before
+ * rendering. System prefixes (`/admin`, `/api`, `/media`, `/_astro`,
+ * `/_emdash`) are skipped, query strings are preserved, and lookup failures
+ * are ignored so a database hiccup never takes the public site down.
  */
 
 function buildPublicCsp(nonce: string): string {
@@ -170,6 +181,28 @@ export const onRequest = defineMiddleware(async (context, next) => {
 					{ ok: false, error: originCheck.error },
 					{ status: 403 },
 				);
+	} else if (shouldResolvePublicRedirect(context.request.method, pathname)) {
+		let redirectRow = null;
+		if (isDatabaseConfigured()) {
+			try {
+				redirectRow = await findActiveRedirect(pathname);
+			} catch {
+				console.error("Public redirect lookup failed.");
+			}
+		}
+		const match = resolvePublicRedirect(redirectRow, {
+			pathname,
+			search: context.url.search,
+		});
+		response = match
+			? new Response(null, {
+					status: match.status,
+					headers: {
+						Location: match.location,
+						"Cache-Control": "public, max-age=0, must-revalidate",
+					},
+				})
+			: await next();
 	} else {
 		response = await next();
 	}

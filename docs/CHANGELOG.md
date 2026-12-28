@@ -2,6 +2,40 @@
 
 Format ringkas per fase. Tanggal memakai ISO (YYYY-MM-DD).
 
+## 2026-12-28 — Irisan 1 Fase 7: settings, halaman statis, dan redirect custom ke publik
+
+### Added
+
+- `src/lib/content/site-settings.ts`, `load-site-settings.ts`: resolusi settings publik (custom PostgreSQL → fallback EmDash → default) dan normalisasi gambar sosial/OG.
+- `src/lib/content/page-seo.ts`: builder SEO halaman custom (`seoTitle`, `seoDescription`, `canonicalUrl`, `noindex`, fallback canonical path).
+- `src/lib/content/render-portable-text.ts`: renderer Portable Text aman (escape HTML, allowlist blok/mark/link, skip blok tak dikenal) untuk body halaman custom.
+- `src/lib/content/public-page.ts`: decoding slug aman dan klasifikasi baris halaman (terbit vs draft/terjadwal vs tidak ada).
+- `src/lib/seo/structured-data.ts`: builder JSON-LD `WebSite`/`BlogPosting` yang membersihkan data tidak valid dan serialisasi aman dari breakout `<script>`.
+- `src/lib/http/public-redirects.ts`: normalisasi lookup path, validasi tujuan, penggabungan query string, dan deteksi self-loop untuk redirect publik.
+- Repository `pages`: `getPageBySlug` (semua status) untuk membedakan "tidak ada baris custom" (fallback EmDash) dari draft (404).
+- Unit test baru: `render-portable-text.test.ts`, `site-settings.test.ts`, `page-seo.test.ts`, `public-page.test.ts`, `structured-data.test.ts`, `public-redirects.test.ts` (24 test baru; total 161).
+
+### Changed
+
+- `src/layouts/Base.astro`: memakai settings custom/fallback, merender head SEO, canonical, Open Graph, Twitter, article meta, dan JSON-LD sendiri dengan nonce CSP; `EmDashHead`/`EmDashBodyStart`/`EmDashBodyEnd` tidak dipakai di halaman publik.
+- `src/pages/[slug].astro`: memprioritaskan halaman custom (terbit tampil, draft/terjadwal 404, slug sama menimpa EmDash); fallback ke EmDash bila baris custom belum ada atau DB gagal; body custom dirender lewat renderer aman.
+- `src/middleware.ts`: resolusi redirect aktif untuk `GET`/`HEAD` publik dengan normalisasi trailing slash, query string dipertahankan, prefix sistem dilewati, anti self-loop, dan fail-open saat error DB.
+- `src/pages/admin/pages.astro` dan `src/pages/admin/index.astro`: teks status menyatakan halaman custom yang terbit sudah tampil di `/{slug}`.
+- `src/styles/global.css`: dukungan class alignment Portable Text (`has-text-align-*`).
+- `docs/DECISIONS.md`: ADR-058 mencatat keputusan dan konsekuensi Irisan 1.
+
+### Verified
+
+- `npm test`: 161/161 lulus.
+- `npm run typecheck`: 0 error, 0 warning, 0 hint (157 file).
+- `npm run build`: sukses (warning chunk admin EmDash >500 kB tetap ada).
+- Smoke build produksi lokal (tanpa PostgreSQL): `/`, `/products`, `/posts`, `/contact`, `/admin/login` → 200; `/api/health` → 503 `database: not_configured`; `/about` dan `/halaman-tidak-ada` → 404 (konten EmDash lokal tidak berisi halaman tersebut). Header CSP memuat nonce yang sama dengan JSON-LD `WebSite`; canonical dan OG default benar; tidak ada `EmDashHead/BodyStart/BodyEnd`.
+
+### Status
+
+- Pengujian dengan PostgreSQL nyata (baris settings custom, halaman published/draft/override EmDash, redirect aktif, error DB) belum dijalankan di lokal karena PostgreSQL lokal tidak tersedia; perlu verifikasi di production cPanel setelah deploy.
+- `/api/health` lokal 503 hanya karena `DATABASE_URL` tidak ada di lingkungan lokal.
+
 ## 2026-12-28 — Batas minimum password admin diturunkan menjadi 8 karakter
 
 ### Changed

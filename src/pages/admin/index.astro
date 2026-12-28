@@ -36,8 +36,9 @@ if (!user) {
 				</p>
 				<p class="admin-muted">
 					Inquiry, pengaturan situs, redirect, dan halaman statis sudah
-					tersedia di backend custom. Produk, artikel, dan route publik masih
-					memakai EmDash sampai fase migrasi route.
+					tersedia di backend custom. Pengaturan situs, redirect, dan halaman
+					statis sudah dipakai route publik; produk dan artikel masih memakai
+					EmDash sampai fase migrasi berikutnya.
 				</p>
 				<p id="admin-logout-error" class="admin-alert" role="alert" hidden></p>
 			</section>
@@ -87,7 +88,8 @@ if (!user) {
 							<h2 id="admin-pages-title">Halaman statis</h2>
 							<p>
 								Kelola halaman statis, status terbit, dan metadata SEO dasar.
-								Halaman ini belum tampil di route publik sampai migrasi route.
+								Halaman yang diterbitkan tampil di publik pada alamat
+								<code>{"/{slug}"}</code>.
 							</p>
 							<p class="admin-card__link">
 								<a class="admin-btn" href="/admin/pages">
