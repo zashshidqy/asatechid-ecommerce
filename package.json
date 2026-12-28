@@ -20,7 +20,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:check": "drizzle-kit check",
-    "admin:create": "node --experimental-strip-types scripts/create-admin.ts"
+    "admin:create": "node --experimental-strip-types scripts/create-admin.ts",
+    "db:import:emdash": "node --experimental-strip-types scripts/import-emdash.ts"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.5",

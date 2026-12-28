@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28 — EmDash import foundation
+
+- Added `scripts/import-emdash.ts` and `npm run db:import:emdash`.
+- Default mode is read-only dry-run. `--apply` requires `DATABASE_URL`, backs up `data.db`, imports supported custom collections, and copies referenced local media into `MEDIA_STORAGE_DIR`.
+- Local dry-run result: `ec_products=0 ec_posts=0 ec_pages=0 ec_brands=0 ec_cctv_packages=0 ec_hero_slides=0 media=0`; no PostgreSQL write occurred.
+- Import remains pending on cPanel until source backup, PostgreSQL migration, and production credentials are available.
+
+
 ## 2026-12-28 — Public routes custom backend slice
 
 - Migrated product/article detail, product category/brand, article category/tag, homepage, hero/CCTV reads, and search to PostgreSQL repositories.

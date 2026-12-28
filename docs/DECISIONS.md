@@ -1,5 +1,16 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-063 - EmDash import is explicit, read-only by default, and preserves source
+
+**Status:** diterima sementara (2026-12-28)
+
+- `scripts/import-emdash.ts` reads EmDash SQLite using Node `node:sqlite`; no EmDash internal table is modified.
+- Default command is dry-run. Write mode requires explicit `--apply` and `DATABASE_URL`; source `data.db` gets a timestamped sibling backup before PostgreSQL writes.
+- Only custom schema fields with direct mappings are imported. Unsupported relations/fields stay out of scope rather than being guessed.
+- Media copies from configured `uploads/` to `MEDIA_STORAGE_DIR` and stores same-origin `/media/<name>` URLs; missing media does not fabricate URLs.
+- Local source currently has zero custom content rows, so production import still requires cPanel source inspection and dry-run review.
+
+
 ## ADR-062 - Public content routes use custom repositories with safe empty state
 
 **Status:** diterima sementara (2026-12-28)

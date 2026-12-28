@@ -158,7 +158,7 @@ Status per 2026-12-28.
 - [ ] Migrasi route publik (settings, halaman statis, dan redirect custom selesai di Fase 7 Irisan 1; produk, artikel, kategori, brand, beranda, hero, dan CCTV masih EmDash).
 - [ ] Search, SEO, sitemap (JSON-LD dan head dasar sudah pindah ke `Base.astro`; sitemap/robots custom belum).
 - [x] Upload/media custom — `/media/<file>` dan `/admin/media` (Fase 7 Irisan 2); media EmDash lama belum dimigrasikan.
-- [ ] Migrasi data EmDash.
+- [x] Tambah `scripts/import-emdash.ts` dengan mode dry-run default, backup sumber saat `--apply`, pemetaan koleksi custom, dan salin media ke `MEDIA_STORAGE_DIR`; dry-run lokal selesai (database sumber saat ini berisi 0 baris konten). Import PostgreSQL production belum dijalankan.
 - [ ] Hapus EmDash.
 - [ ] Deployment PostgreSQL cPanel.
 - [ ] Security/release gate.
