@@ -2,6 +2,19 @@
 
 Format ringkas per fase. Tanggal memakai ISO (YYYY-MM-DD).
 
+## 2026-12-28 — Batas minimum password admin diturunkan menjadi 8 karakter
+
+### Changed
+
+- `src/lib/auth/password.ts`: `PASSWORD_MIN_LENGTH` diubah dari 12 menjadi 8 karakter atas permintaan pemilik; maksimum tetap 128 karakter.
+- `docs/DECISIONS.md`: ADR-057 mencatat keputusan dan risiko penurunan batas minimum password admin.
+
+### Verified
+
+- `npm test`: 137/137 lulus (test batas minimum memakai konstanta `PASSWORD_MIN_LENGTH`).
+- `npm run typecheck`: 0 error, 0 warning, 0 hint (144 file).
+- `npm run build`: sukses (warning chunk admin EmDash >500 kB tetap ada).
+
 ## 2026-12-28 — Sinkronisasi panduan env cPanel untuk backend custom
 
 ### Changed

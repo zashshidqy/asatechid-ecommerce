@@ -1,5 +1,21 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-057 - Batas minimum password admin diturunkan menjadi 8 karakter
+
+**Status:** diterima (2026-12-28)
+
+**Konteks:** Pemilik meminta batas minimum password admin aplikasi diturunkan dari 12 menjadi 8 karakter agar provisioning akun lebih mudah. Keputusan ADR-052 sebelumnya menetapkan 12 karakter. Panel admin hanya dilindungi password (Argon2id, rate limit login, cookie sesi HttpOnly/Strict) dan belum memiliki 2FA atau kebijakan rotasi password.
+
+**Keputusan:**
+- `PASSWORD_MIN_LENGTH` di `src/lib/auth/password.ts` menjadi 8 karakter; batas maksimum tetap 128 karakter dan validasi kekuatan lain tidak berubah.
+- Permintaan pemilik diterima dengan risiko disadari: password 8 karakter lebih rentan terhadap tebakan/credential stuffing. Password admin tetap harus acak dan tidak memakai kata umum; rate limit login tetap berlaku per-proses.
+- `npm run admin:create` dan login memakai validasi yang sama sehingga akun dengan password 8 karakter dapat dibuat dan diverifikasi.
+
+**Konsekuensi:**
+- Password admin 8 karakter diterima; pemilik menanggung risiko keamanan yang lebih tinggi dibanding batas 12 karakter.
+- Bila kelak 2FA atau kebijakan password lebih ketat ditambahkan, batas ini perlu ditinjau ulang.
+- ADR-052 poin password minimum 12 karakter digantikan oleh ADR ini; ketentuan lain ADR-052 tetap berlaku.
+
 ## ADR-056 - Admin halaman statis memakai editor teks minimal yang tidak menimpa blok lanjutan
 
 **Status:** diterima (2026-12-27)
@@ -85,7 +101,7 @@
 
 **Keputusan:**
 - Gunakan `@node-rs/argon2` setelah verifikasi runtime menghasilkan dan memverifikasi hash `$argon2id$`; parameter 19 MiB, 2 pass, 1 lane (baseline OWASP). Gagal verifikasi/dependency tidak di-fallback diam-diam ke algoritma lain.
-- Password minimal 12 karakter; provisioning hanya lewat `npm run admin:create` dengan `ADMIN_EMAIL`, `ADMIN_PASSWORD`, dan opsional `ADMIN_ROLE`; tidak ada kredensial default.
+- Password minimal 12 karakter (diubah menjadi 8 karakter oleh ADR-057); provisioning hanya lewat `npm run admin:create` dengan `ADMIN_EMAIL`, `ADMIN_PASSWORD`, dan opsional `ADMIN_ROLE`; tidak ada kredensial default.
 - Token sesi 256-bit acak; database hanya menyimpan HMAC-SHA256 dengan `SESSION_SECRET` minimal 32 karakter. Masa berlaku 8 jam; `password_hash` tidak pernah dipilih oleh query sesi.
 - Cookie `asatech_session` memakai HttpOnly, SameSite=Strict, Path=/, dan Secure bila request HTTPS, `X-Forwarded-Proto: https`, atau `NODE_ENV=production`.
 - Middleware server-side memvalidasi cookie ke database untuk `/admin/*` dan `/api/admin/*`; halaman admin butuh staf aktif, API admin butuh role `admin`. Redirect login hanya menerima tujuan `/admin...`.
