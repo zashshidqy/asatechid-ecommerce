@@ -133,7 +133,7 @@ Status per 2026-12-28.
 - [ ] Integration test dan uji UI seluruh admin baru dengan sesi login nyata + PostgreSQL production — blocker: `DATABASE_URL` dan PostgreSQL tidak tersedia di lingkungan lokal; production saat ini masih 500 dan belum bisa diverifikasi.
 - [ ] Body produk/artikel/halaman memakai editor teks minimal (heading `##`/`###`, paragraf) yang dikonversi ke Portable Text; belum ada editor kaya WYSIWYG, unggah media inline di editor, revisi, preview draf, atau riwayat versi seperti EmDash.
 - [ ] Route publik custom sudah mencakup katalog, detail produk/artikel, kategori, brand, tag, beranda, hero/CCTV, header, dan search. Fallback/handling legacy masih perlu audit produksi; data custom belum diimpor dari EmDash.
-- [ ] Verifikasi production 500: belum ada akses log/stderr cPanel dan restart Passenger belum dilakukan setelah deploy.
+- [ ] Verifikasi production 500: restart Passenger dan smoke test publik setelah import PostgreSQL perlu dilakukan cPanel.
 
 ### Audit pra-fase berikutnya (2026-12-26)
 

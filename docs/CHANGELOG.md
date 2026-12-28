@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28 — Admin status copy aligned with custom public backend
+
+- Updated admin dashboard, product, article, and hero notices to state current behavior: PostgreSQL custom content appears publicly when published/active.
+- Removed stale notices claiming public routes still use EmDash.
+
+
 ## 2026-12-28 — EmDash import foundation
 
 - Added `scripts/import-emdash.ts` and `npm run db:import:emdash`.
