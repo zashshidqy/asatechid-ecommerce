@@ -20,14 +20,25 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 			</div>
 		</div>
 		<form id="media-upload-form" class="adm-upload" novalidate>
-			<input
-				id="media-file"
-				type="file"
-				accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-				aria-label="Pilih file gambar"
-			/>
 			<div>
-				<button id="media-upload-submit" class="adm-btn adm-btn--sm" type="submit">
+				<label class="adm-upload__label" for="media-file">Pilih file gambar</label>
+				<input
+					id="media-file"
+					type="file"
+					accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+					aria-describedby="media-file-status"
+				/>
+			</div>
+			<p id="media-file-status" class="adm-upload__status" role="status" aria-live="polite">
+				Belum ada file dipilih. Klik &ldquo;Choose File&rdquo; untuk memilih gambar.
+			</p>
+			<div>
+				<button
+					id="media-upload-submit"
+					class="adm-btn adm-btn--sm"
+					type="submit"
+					disabled
+				>
 					Unggah
 				</button>
 			</div>
@@ -79,10 +90,16 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	const feedback = requireEl("media-feedback", HTMLElement);
 	const uploadForm = requireEl("media-upload-form", HTMLFormElement);
 	const fileInput = requireEl("media-file", HTMLInputElement);
+	const fileStatus = requireEl("media-file-status", HTMLElement);
 	const uploadButton = requireEl("media-upload-submit", HTMLButtonElement);
 	const listEl = requireEl("media-list", HTMLElement);
 	const moreButton = requireEl("media-more", HTMLButtonElement);
 	const refreshButton = requireEl("media-refresh", HTMLButtonElement);
+
+	const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+	const ALLOWED_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "gif", "avif"];
+	const IDLE_FILE_MESSAGE =
+		"Belum ada file dipilih. Klik \u201cChoose File\u201d untuk memilih gambar.";
 
 	let items: MediaItem[] = [];
 	let nextOffset: number | null = null;
@@ -92,6 +109,68 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 		if (bytes < 1024) return `${bytes} B`;
 		if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
 		return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+	}
+
+	function setFileStatus(
+		message: string,
+		kind: "idle" | "ready" | "error" = "idle",
+	): void {
+		fileStatus.textContent = message;
+		fileStatus.className =
+			kind === "error"
+				? "adm-upload__status adm-upload__status--error"
+				: kind === "ready"
+					? "adm-upload__status adm-upload__status--ready"
+					: "adm-upload__status";
+	}
+
+	/** Returns the selected file only when it passes client-side checks. */
+	function validateSelectedFile(showError: boolean): File | null {
+		const file = fileInput.files?.[0] ?? null;
+		if (!file) {
+			setFileStatus(IDLE_FILE_MESSAGE);
+			uploadButton.disabled = true;
+			if (showError) {
+				showFeedback(feedback, "Pilih file gambar terlebih dahulu, lalu klik Unggah.");
+			}
+			return null;
+		}
+		const lowerName = file.name.toLowerCase();
+		const extension = lowerName.slice(lowerName.lastIndexOf(".") + 1);
+		if (!lowerName.includes(".") || !ALLOWED_EXTENSIONS.includes(extension)) {
+			const message = "Format file tidak didukung. Gunakan JPG, PNG, WebP, GIF, atau AVIF.";
+			setFileStatus(message, "error");
+			uploadButton.disabled = true;
+			if (showError) showFeedback(feedback, message);
+			return null;
+		}
+		if (file.size === 0) {
+			const message = "File kosong. Pilih gambar lain.";
+			setFileStatus(message, "error");
+			uploadButton.disabled = true;
+			if (showError) showFeedback(feedback, message);
+			return null;
+		}
+		if (file.size > MAX_UPLOAD_BYTES) {
+			const message = `Ukuran file ${formatSize(file.size)} melebihi batas 5 MB.`;
+			setFileStatus(message, "error");
+			uploadButton.disabled = true;
+			if (showError) showFeedback(feedback, message);
+			return null;
+		}
+		setFileStatus(
+			`File dipilih: ${file.name} (${formatSize(file.size)}). Klik \u201cUnggah\u201d untuk mengunggah.`,
+			"ready",
+		);
+		uploadButton.disabled = false;
+		if (showError) showFeedback(feedback, "");
+		return file;
+	}
+
+	function resetUploadForm(): void {
+		uploadForm.reset();
+		setFileStatus(IDLE_FILE_MESSAGE);
+		uploadButton.disabled = true;
 	}
 
 	function renderEmpty(message: string): void {
@@ -207,14 +286,16 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 		await loadList(true);
 	}
 
+	fileInput.addEventListener("change", () => {
+		showFeedback(feedback, "");
+		validateSelectedFile(false);
+	});
+
 	uploadForm.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		showFeedback(feedback, "");
-		const file = fileInput.files?.[0];
-		if (!file) {
-			showFeedback(feedback, "Pilih file gambar yang akan diunggah.");
-			return;
-		}
+		const file = validateSelectedFile(true);
+		if (!file) return;
 		const formData = new FormData();
 		formData.append("file", file, file.name);
 		uploadButton.disabled = true;
@@ -240,13 +321,13 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 		} catch {
 			errorMessage = "Tidak dapat terhubung ke server.";
 		}
-		uploadButton.disabled = false;
 		uploadButton.textContent = "Unggah";
 		if (!ok || !uploaded) {
+			validateSelectedFile(false);
 			showFeedback(feedback, errorMessage);
 			return;
 		}
-		uploadForm.reset();
+		resetUploadForm();
 		showFeedback(feedback, `Media diunggah: ${uploaded.url}`, "success");
 		await loadList(true);
 	});

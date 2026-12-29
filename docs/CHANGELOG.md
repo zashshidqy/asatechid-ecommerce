@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29 — Perjelas UX upload Media admin
+
+- Form upload media kini menampilkan label, status file terpilih (nama + ukuran), memvalidasi ekstensi/ukuran di client, dan menonaktifkan tombol **Unggah** sampai file valid dipilih sehingga tidak lagi membingungkan ketika tombol diklik tanpa file.
+- Tombol aktif kembali setelah upload gagal agar bisa dicoba ulang; form direset dan status kembali idle setelah upload sukses.
+
 ## 2026-12-29 — Perbaiki audit sitemap untuk urlset custom
 
 - `scripts/site-audit.mjs` kini membaca `/sitemap.xml` baik sebagai sitemap index maupun urlset langsung. Sebelumnya sitemap custom dianggap index sehingga audit melaporkan `0 URL(s) checked` dan melewatkan pengecekan status/canonical seluruh URL konten.
