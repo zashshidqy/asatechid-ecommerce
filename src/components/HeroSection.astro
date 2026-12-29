@@ -53,9 +53,15 @@ const activeSlides = slides
 									{slide.data.badge && (
 										<span class="hero-slide__badge">{slide.data.badge}</span>
 									)}
-									<h1 id="hero-title" class="hero-slide__headline">
-										{slide.data.headline}
-									</h1>
+									{index === 0 ? (
+										<h1 id="hero-title" class="hero-slide__headline">
+											{slide.data.headline}
+										</h1>
+									) : (
+										<h2 class="hero-slide__headline">
+											{slide.data.headline}
+										</h2>
+									)}
 
 									{slide.data.subheadline && (
 										<p class="hero-slide__subheadline">

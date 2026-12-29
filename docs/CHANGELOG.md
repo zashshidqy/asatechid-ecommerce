@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 — Perbaiki heading/ID duplikat hero beranda
+
+- Hero carousel kini hanya memakai satu `<h1 id="hero-title">` (slide pertama); slide lain memakai `<h2>` tanpa ID duplikat, sehingga `audit:site` tidak lagi gagal karena 3 `<h1>` dan duplikat `hero-title`.
+
 ## 2026-12-29 — Hapus EmDash, sitemap/robots custom, hardening proxy & pagination
 
 - Menghapus EmDash dan dependency terkait (`emdash`, `@emdash-cms/blocks`, `@astrojs/react`, `react`, `react-dom`, `@astrojs/vercel`, `@aws-sdk/*`, `ioredis`), plugin SEO Review EmDash, live config, tipe generated, fallback legacy `[slug].astro`, dan komponen `PortableBlock.astro`. Situs kini 100% Astro SSR + Drizzle/PostgreSQL.
