@@ -175,7 +175,7 @@ test("admin media upload validates multipart, file type, and persists the file",
 		};
 		assert.equal(payload.ok, true);
 		assert.match(payload.item.name, /^kamera-indoor-[a-f0-9]{16}\.png$/);
-		assert.equal(payload.item.url, `/media/${payload.item.name}`);
+		assert.match(payload.item.url, /^\/media\/kamera-indoor-[a-f0-9]{16}~png$/);
 		assert.equal(payload.item.mimeType, "image/png");
 
 		const listResponse = await adminMedia.GET(makeContext({ locals }));
@@ -185,10 +185,11 @@ test("admin media upload validates multipart, file type, and persists the file",
 		assert.equal(listBody.items.length, 1);
 		assert.equal(listBody.items[0]?.name, payload.item.name);
 
+		const token = payload.item.url.slice("/media/".length);
 		const readResponse = await publicMedia.GET(
 			makeContext({
 				url: `http://localhost${payload.item.url}`,
-				params: { filename: payload.item.name },
+				params: { filename: token },
 			}),
 		);
 		assert.equal(readResponse.status, 200);

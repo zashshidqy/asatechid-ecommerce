@@ -38,7 +38,7 @@ test("media storage saves, lists, reads, and deletes persisted images", async ()
 
 		const first = await saveMediaFile("Kamera Indoor.png", PNG_BYTES);
 		assert.match(first.name, /^kamera-indoor-[a-f0-9]{16}\.png$/);
-		assert.equal(first.url, `/media/${first.name}`);
+		assert.match(first.url, /^\/media\/kamera-indoor-[a-f0-9]{16}~png$/);
 		assert.equal(first.mimeType, "image/png");
 		assert.equal(first.size, PNG_BYTES.byteLength);
 

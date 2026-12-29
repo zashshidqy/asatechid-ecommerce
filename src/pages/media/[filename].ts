@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { isValidMediaFileName } from "../../lib/api/admin-media.ts";
+import { resolveMediaFileName } from "../../lib/api/admin-media.ts";
 import { readMediaFile } from "../../lib/media/storage.ts";
 
 export const prerender = false;
@@ -16,8 +16,9 @@ function notFound(): Response {
 }
 
 export const GET: APIRoute = async ({ params, request }) => {
-	const name = typeof params.filename === "string" ? params.filename : "";
-	if (!isValidMediaFileName(name)) return notFound();
+	const token = typeof params.filename === "string" ? params.filename : "";
+	const name = resolveMediaFileName(token);
+	if (!name) return notFound();
 
 	let file: Awaited<ReturnType<typeof readMediaFile>>;
 	try {
@@ -49,8 +50,8 @@ export const GET: APIRoute = async ({ params, request }) => {
 };
 
 export const ALL: APIRoute = async ({ params }) => {
-	const name = typeof params.filename === "string" ? params.filename : "";
-	if (!isValidMediaFileName(name)) return notFound();
+	const token = typeof params.filename === "string" ? params.filename : "";
+	if (!resolveMediaFileName(token)) return notFound();
 	return new Response("Metode tidak diizinkan.", {
 		status: 405,
 		headers: {

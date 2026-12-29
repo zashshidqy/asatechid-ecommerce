@@ -1,6 +1,20 @@
 # TODO — ASATECHID Commerce
 
-Status per 2026-12-28.
+Status per 2026-12-29.
+
+## Perbaikan pasca-import production (2026-12-29)
+
+- [x] Ganti URL media publik menjadi extensionless `/media/<base>~<ext>` agar lolos LiteSpeed/DomaiNesia; file fisik tetap `<base>.<ext>` di `MEDIA_STORAGE_DIR` (ADR-064).
+- [x] Perbaiki validasi ID admin: terima UUID, ULID/legacy ID hasil import, dan slug pendek lowercase; tolak ID rusak/traversal (ADR-056 lanjutan).
+- [x] Normalisasi `cctv_packages.items` objek repeater `{item}` menjadi `string[]` di importer, repository publik, dan repository admin.
+- [x] Perluas `scripts/import-emdash.ts` menjadi resync idempoten: taxonomy tag/kategori produk/kategori artikel, relasi brand/produk terkait/artikel terkait, penulis/byline, rewrite URL media lama di PostgreSQL (ADR-065).
+- [x] Perbaiki error typecheck komponen/halaman publik dan salin teks URL media di admin.
+- [x] `npm run typecheck` 0 error/0 warning/0 hint; `npm test` 224/224 pass; `npm run build` pass.
+- [ ] Deploy production: pull, `npm ci`, `npm run build`, restart Passenger.
+- [ ] Backup PostgreSQL production lalu jalankan `npm run db:import:emdash` dry-run dan `npm run db:import:emdash -- --apply`; verifikasi relasi/media/CCTV.
+- [ ] Verifikasi production: `/media/<base>~<ext>` 200 dari Node, `/products/brand/hikvision` berisi produk, `/products/category/cctv` 200, `/posts` punya kategori/tag/terkait, item CCTV tidak `[object Object]`, login admin asli + edit + upload media.
+- [ ] Rotasi password PostgreSQL production dan konfirmasi backup `pg_dump` sebelum resync.
+- [ ] Update `docs/10-DEPLOYMENT.md` untuk alur media extensionless dan resync (masih menyebut EmDash/`uploads/`).
 
 ## Migrasi EmDash → Astro + Drizzle + PostgreSQL
 
@@ -11,7 +25,7 @@ Status per 2026-12-28.
 - [x] Inventaris route dan dependency draft/publish/media/SEO.
 - [x] Buat `docs/MIGRATION-DISCOVERY.md`.
 - [x] Petakan `cctv_packages`, `hero_slides`, authors/bylines, pages, dan site settings ke schema custom.
-- [x] Putuskan strategi URL media/upload persisten pengganti `/_emdash/api/media/file/*` — custom: `/media/<nama-file>` dengan direktori persisten `media-library/` (lihat Fase 7 Irisan 2); route publik lama masih memakai EmDash sampai migrasi selesai.
+- [x] Putuskan strategi URL media/upload persisten pengganti `/_emdash/api/media/file/*` — custom: `/media/<base>~<ext>` (extensionless, lihat ADR-064) dengan direktori persisten `media-library/` (lihat Fase 7 Irisan 2); route publik lama masih memakai EmDash sampai migrasi selesai.
 - [ ] Setujui cakupan MVP untuk preview, revisi, dan penjadwalan konten.
 
 ### Fase 1 — Database custom

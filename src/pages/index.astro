@@ -19,9 +19,7 @@ import PostGrid from "../components/PostGrid.astro";
 import SectionHead from "../components/SectionHead.astro";
 import HeroSection, { type HeroSlide } from "../components/HeroSection.astro";
 import { resolveInquiryContact } from "../lib/inquiry/contact";
-import { resolveStarterSiteIdentity } from "../utils/site-identity";
 import { resolveSiteOrigin } from "../utils/site-url";
-import { PRODUCT_CATEGORY_TAXONOMY } from "../utils/product";
 
 const custom = isDatabaseConfigured();
 const posts = custom ? (await listPublishedPosts({ limit: 3 })).items.map(postCardFromRow) : [];
@@ -91,7 +89,7 @@ const packagesUrl = new URL("/#cctv-packages-title", siteOrigin).href;
 						{categories.slice(0, 8).map((category) => (
 							<li>
 								<CategoryTile
-									title={category.name}
+									title={category.label}
 									count={category.count}
 									href={`/products/category/${category.slug}`}
 								/>
@@ -118,10 +116,10 @@ const packagesUrl = new URL("/#cctv-packages-title", siteOrigin).href;
 								<CctvPackageCard
 									name={packageItem.name}
 									description={packageItem.description}
-									price={packageItem.price}
+									price={packageItem.price ?? null}
 									items={packageItem.items}
-									installationIncluded={packageItem.installation_included}
-									image={packageItem.featured_image}
+									installationIncluded={packageItem.installationIncluded}
+									image={packageItem.imageUrl ? { url: packageItem.imageUrl, alt: packageItem.imageAlt } : null}
 									productUrl={packagesUrl}
 									contact={inquiryContact}
 								/>

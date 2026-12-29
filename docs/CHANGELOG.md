@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-29 — Fix production media URLs, import relations, and admin ID validation
+
+- Public media URLs are now extensionless `/media/<base>~<ext>` (`mediaUrlForName`, `resolveMediaFileName`, `canonicalMediaUrl`); physical files remain `<base>.<ext>` in `media-library/`. `jpeg` is supported. Fixes production 404 caused by LiteSpeed intercepting image extensions before Node.
+- `scripts/import-emdash.ts` rewritten as an idempotent resync: taxonomy kind mapping (`tags` vs product/post `categories`), brand/related relations from EmDash reference tables, post authors/bylines, legacy media URL rewrite in PostgreSQL, and media reference parsing for ID/JSON/URL values. Apply mode upserts and replaces imported child rows; documented as unsafe to re-run after admin edits.
+- Normalized `cctv_packages.items` repeater objects (`{item}`) to `string[]` in importer, public repository, and admin repository; added `normalizeCctvItems` tests.
+- Admin identifier validation now accepts UUIDs, ULID/imported legacy IDs, and lowercase short slugs (e.g. `about`) while rejecting malformed IDs/traversal; strict UUID validation kept for inquiry IDs.
+- Fixed Astro typecheck errors in home/hero, product/post cards, header, listing/detail pages, and admin media copy.
+- Verification: `npm run typecheck` 0 error/0 warning/0 hint, `npm test` 224/224 pass, `npm run build` pass. Production resync/deploy verification pending user cPanel run.
+
+
 ## 2026-12-28 — Accept imported EmDash IDs in admin item routes
 
 - Admin item endpoints now accept UUIDs and safe legacy IDs imported from EmDash (`A–Z`, `a–z`, digits, `_`, `-`, max 128 chars).

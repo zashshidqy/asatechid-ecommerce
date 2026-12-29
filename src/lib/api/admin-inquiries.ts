@@ -1,4 +1,4 @@
-import { isUuid } from "./identifiers.ts";
+import { isStrictUuid } from "./identifiers.ts";
 
 export const ADMIN_INQUIRY_STATUSES = [
 	"new",
@@ -23,7 +23,7 @@ export function isAdminInquiryStatus(
  * before hitting the database keeps invalid URLs cheap and deterministic.
  */
 export function isInquiryId(value: string): boolean {
-	return isUuid(value);
+	return isStrictUuid(value);
 }
 
 export interface AdminInquiryItem {

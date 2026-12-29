@@ -3,9 +3,9 @@ import {
 	parsePageBodyText,
 	type PortableTextBlock,
 } from "./admin-pages.ts";
+import { isUuid } from "./identifiers.ts";
 import {
 	type ValidationErrors,
-	UUID_PATTERN,
 	hasOwn,
 	isPlainObject,
 	parseBoolean,
@@ -333,7 +333,7 @@ function parseRelatedIds(
 	const seen = new Set<string>();
 	const ids: string[] = [];
 	for (const entry of value) {
-		if (typeof entry !== "string" || !UUID_PATTERN.test(entry.trim())) {
+		if (typeof entry !== "string" || !isUuid(entry.trim())) {
 			errors.relatedProductIds = "Referensi produk terkait tidak valid.";
 			return [];
 		}

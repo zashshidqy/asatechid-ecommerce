@@ -7,7 +7,7 @@ import AuthorByline from "../../components/AuthorByline.astro";
 import TableOfContents from "../../components/TableOfContents.astro";
 import { isDatabaseConfigured } from "../../lib/db/client";
 import { getPublishedPostBySlug, listPublishedRelatedPosts } from "../../lib/db/repositories/posts";
-import { annotateHeadings, formatPostDate, getPostCategories, getPostTags, getReadingTime, wasUpdated } from "../../utils/post";
+import { annotateHeadings, formatPostDate, getReadingTime, wasUpdated } from "../../utils/post";
 import { postCardFromRow } from "../../utils/public-mappers";
 import { renderPortableTextHtml } from "../../lib/content/render-portable-text";
 

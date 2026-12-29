@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+	canonicalMediaUrl,
 	detectImageExtension,
 	getMediaMimeTypeFromName,
 	isValidMediaFileName,
+	mediaUrlForName,
 	parseMediaListQuery,
+	resolveMediaFileName,
 	sanitizeMediaBaseName,
 } from "./admin-media.ts";
 
@@ -69,6 +72,21 @@ test("sanitizeMediaBaseName produces safe URL slugs", () => {
 	assert.equal(sanitizeMediaBaseName(""), "media");
 	assert.equal(sanitizeMediaBaseName("..."), "media");
 	assert.ok(sanitizeMediaBaseName("A".repeat(200)).length <= 48);
+});
+
+test("media URLs are extensionless and round-trip to stored filenames", () => {
+	assert.equal(mediaUrlForName("kamera-1.jpg"), "/media/kamera-1~jpg");
+	assert.equal(canonicalMediaUrl("/media/kamera-1.jpg"), "/media/kamera-1~jpg");
+	assert.equal(canonicalMediaUrl("/media/kamera-2.jpeg"), "/media/kamera-2~jpeg");
+	assert.equal(canonicalMediaUrl("/media/not%20valid.jpg"), "/media/not%20valid.jpg");
+	assert.equal(canonicalMediaUrl("/media/kamera-1~jpg"), "/media/kamera-1~jpg");
+	assert.equal(canonicalMediaUrl("https://example.test/a.jpg"), "https://example.test/a.jpg");
+	assert.equal(resolveMediaFileName("kamera-1~jpg"), "kamera-1.jpg");
+	assert.equal(resolveMediaFileName("kamera-1.jpg"), "kamera-1.jpg");
+	assert.equal(resolveMediaFileName("kamera-2~jpeg"), "kamera-2.jpeg");
+	assert.equal(getMediaMimeTypeFromName("kamera-2.jpeg"), "image/jpeg");
+	assert.equal(resolveMediaFileName("../secret~jpg"), null);
+	assert.equal(resolveMediaFileName("file~svg"), null);
 });
 
 test("media mime lookup and list query validation", () => {

@@ -6,10 +6,11 @@ export const MEDIA_UPLOAD_BODY_LIMIT_BYTES = MEDIA_MAX_FILE_BYTES + 64 * 1024;
 export const MEDIA_LIST_DEFAULT_LIMIT = 24;
 export const MEDIA_LIST_MAX_LIMIT = 100;
 
-export type MediaExtension = "jpg" | "png" | "webp" | "gif" | "avif";
+export type MediaExtension = "jpg" | "jpeg" | "png" | "webp" | "gif" | "avif";
 
 export const MEDIA_MIME_BY_EXTENSION: Record<MediaExtension, string> = {
 	jpg: "image/jpeg",
+	jpeg: "image/jpeg",
 	png: "image/png",
 	webp: "image/webp",
 	gif: "image/gif",
@@ -130,6 +131,56 @@ export function parseMediaListQuery(
 	});
 }
 
+/**
+ * Rewrites a stored legacy `/media/<file>.<ext>` URL to the canonical
+ * extensionless form. External URLs and already-canonical tokens are returned
+ * unchanged.
+ */
+export function canonicalMediaUrl(url: string): string {
+	if (!url.startsWith("/media/")) return url;
+	const raw = url.slice("/media/".length);
+	if (!raw) return url;
+	let decoded: string;
+	try {
+		decoded = decodeURIComponent(raw);
+	} catch {
+		return url;
+	}
+	if (decoded.includes("~")) return url;
+	if (!isValidMediaFileName(decoded)) return url;
+	return mediaUrlForName(decoded);
+}
+
+/**
+ * Public media URLs deliberately carry no static file extension at the end.
+ *
+ * Shared hosting front-ends (for example LiteSpeed/cPanel before Passenger)
+ * intercept any path ending in `.png`/`.jpg` and serve a CDN 404 when the file
+ * is not in the document root, so the request never reaches Astro. Encoding the
+ * extension after `~` keeps the path extensionless while staying reversible.
+ */
 export function mediaUrlForName(name: string): string {
-	return `/media/${name}`;
+	const dot = name.lastIndexOf(".");
+	if (dot <= 0 || dot === name.length - 1) return `/media/${encodeURIComponent(name)}`;
+	const base = name.slice(0, dot);
+	const extension = name.slice(dot + 1).toLowerCase();
+	return `/media/${encodeURIComponent(base)}~${extension}`;
+}
+
+/**
+ * Resolves a public media path token back to a stored filename.
+ *
+ * Accepts the canonical extensionless token (`<base>~<ext>`) and, for direct
+ * app requests/tests, a complete valid filename (`<base>.<ext>`).
+ */
+export function resolveMediaFileName(token: string): string | null {
+	if (typeof token !== "string" || !token || token.includes("/") || token.includes("\\")) {
+		return null;
+	}
+	const separator = token.lastIndexOf("~");
+	if (separator > 0 && separator < token.length - 1) {
+		const candidate = `${token.slice(0, separator)}.${token.slice(separator + 1).toLowerCase()}`;
+		return isValidMediaFileName(candidate) ? candidate : null;
+	}
+	return isValidMediaFileName(token) ? token : null;
 }

@@ -3,6 +3,8 @@
  * side-effect free so they can be unit tested without a database.
  */
 
+import { isUuid } from "./identifiers.ts";
+
 export const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const UUID_PATTERN =
@@ -212,7 +214,7 @@ export function parseOptionalUuid(
 	errors: ValidationErrors,
 ): string | null {
 	if (value === undefined || value === null || value === "") return null;
-	if (typeof value !== "string" || !UUID_PATTERN.test(value.trim())) {
+	if (typeof value !== "string" || !isUuid(value.trim())) {
 		errors[field] = "Referensi data tidak valid.";
 		return null;
 	}

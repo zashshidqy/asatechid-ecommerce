@@ -32,7 +32,7 @@ const isOutOfStock = availability === "Tidak tersedia";
 
 <Card class="product-card">
 	<a class="product-card__media-link" href={`/products/${product.data.slug ?? product.id}`} aria-label={`Lihat ${product.data.title}`}>
-		<div class="card__media product-card__media" {...(product.edit?.featured_image ?? {})}>
+		<div class="card__media product-card__media">
 			{
 				image ? (
 					<>
@@ -74,7 +74,7 @@ const isOutOfStock = availability === "Tidak tersedia";
 
 		{
 			showExcerpt && product.data.excerpt && (
-				<p class="card__excerpt product-card__excerpt" {...product.edit?.excerpt}>
+				<p class="card__excerpt product-card__excerpt">
 					{product.data.excerpt}
 				</p>
 			)

@@ -3,6 +3,7 @@ import { asc, desc, eq, type SQL } from "drizzle-orm";
 import { getDb, type Database } from "../../client.ts";
 import { cctvPackages, heroSlides } from "../../schema/index.ts";
 import { buildPage } from "../pagination.ts";
+import { normalizeCctvItems } from "../../../content/cctv-items.ts";
 import type {
 	AdminCctvPackageInput,
 	AdminHeroSlideInput,
@@ -122,7 +123,14 @@ export async function listAdminCctvPackages(
 		.orderBy(asc(cctvPackages.displayOrder), desc(cctvPackages.updatedAt))
 		.limit(query.limit + 1)
 		.offset(query.offset);
-	return buildPage(rows, query.limit, query.offset);
+	const page = buildPage(rows, query.limit, query.offset);
+	return {
+		...page,
+		items: page.items.map((row) => ({
+			...row,
+			items: normalizeCctvItems(row.items),
+		})),
+	};
 }
 
 export async function getAdminCctvPackageById(

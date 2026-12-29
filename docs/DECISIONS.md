@@ -1,5 +1,30 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-065 - EmDash resync maps taxonomy, relations, bylines, and normalizes CCTV items
+
+**Status:** diterima sementara (2026-12-29)
+
+- `scripts/import-emdash.ts` is now an explicit resync: `--apply` upserts rows by source ID and replaces product images, post tags, and related edges for imported entities. It will overwrite admin edits to imported fields on the next run; document/avoid running it after editing those records in admin.
+- Taxonomy kind is derived from `_emdash_taxonomy_defs`/`taxonomies.name`/usage: `tag` terms go to `tags`, product categories to `categories.kind=product`, post categories to `categories.kind=post`. Old wrongly imported tag rows in `categories` are removed.
+- Relations are read from `_emdash_relations` + `_emdash_content_references`: product→brand fills `products.brand_id`, related products/posts fill `product_related`/`post_related` in `sort_order`.
+- Post authors come from `_emdash_bylines` + `_emdash_content_bylines` (fallback `primary_byline_id`), with `role_label` mapped to `author_role`.
+- `cctv_packages.items` repeater objects (`{ item }`) are normalized to `string[]`; legacy objects already stored in PostgreSQL are also normalized on read. Collection names accept both `products`/`posts` and `ec_products`/`ec_posts`.
+- Media references accept raw IDs, JSON objects/strings, and external URLs. Legacy `/media/<file>.<ext>` URLs already in PostgreSQL are rewritten to canonical extensionless URLs during apply.
+
+## ADR-064 - Public media URLs are extensionless (`/media/<base>~<ext>`)
+
+**Status:** diterima (2026-12-29)
+
+**Konteks:** Production LiteSpeed/DomaiNesia intercepts requests ending in an image extension before they reach Node, so `/media/<file>.<ext>` returned 404 from CDN/cache even though files exist in `media-library/`.
+
+**Keputusan:**
+- Physical files stay in `MEDIA_STORAGE_DIR` as `<base>.<ext>`.
+- Public URLs use `/media/<base>~<ext>` via `mediaUrlForName`; `resolveMediaFileName`/route `/media/[filename]` maps tokens back to `<base>.<ext>` and still accepts legacy full names for direct/Node access.
+- `jpeg` is accepted as a supported extension next to `jpg`.
+- Existing PostgreSQL rows with legacy `/media/<file>.<ext>` URLs are migrated with `canonicalMediaUrl` (importer apply step); external URLs are untouched.
+
+**Konsekuensi:** Cache/CDN rules must treat `/media/*` extensionless URLs as dynamic or proxy to Node. Old links ending in `.jpg`/`.png` remain intercepted by LiteSpeed until content URLs are resynced; no physical media is renamed.
+
 ## ADR-063 - EmDash import is explicit, read-only by default, and preserves source
 
 **Status:** diterima sementara (2026-12-28)
@@ -7,8 +32,9 @@
 - `scripts/import-emdash.ts` reads EmDash SQLite using Node `node:sqlite`; no EmDash internal table is modified.
 - Default command is dry-run. Write mode requires explicit `--apply` and `DATABASE_URL`; source `data.db` gets a timestamped sibling backup before PostgreSQL writes.
 - Only custom schema fields with direct mappings are imported. Unsupported relations/fields stay out of scope rather than being guessed.
-- Media copies from configured `uploads/` to `MEDIA_STORAGE_DIR` and stores same-origin `/media/<name>` URLs; missing media does not fabricate URLs.
+- Media copies from configured `uploads/` to `MEDIA_STORAGE_DIR` and stores same-origin canonical `/media/<base>~<ext>` URLs (ADR-064); missing media does not fabricate URLs.
 - Local source currently has zero custom content rows, so production import still requires cPanel source inspection and dry-run review.
+- Production first apply (2026-12-28) imported rows but missed relations/taxonomy/items mapping; ADR-065 resync fixes that mapping and requires a follow-up `--apply` after backup.
 
 
 ## ADR-062 - Public content routes use custom repositories with safe empty state

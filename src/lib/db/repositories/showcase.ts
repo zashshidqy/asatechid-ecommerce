@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull, lte, or } from "drizzle-orm";
 import { getDb, type Database } from "../client.ts";
 import { cctvPackages, heroSlides } from "../schema/index.ts";
+import { normalizeCctvItems } from "../../content/cctv-items.ts";
 
 export type CctvPackageRow = typeof cctvPackages.$inferSelect;
 export type HeroSlideRow = typeof heroSlides.$inferSelect;
@@ -17,7 +18,7 @@ export async function listPublishedCctvPackages(
 	now: Date = new Date(),
 ): Promise<CctvPackageRow[]> {
 	const safeLimit = clampLimit(limit, 20);
-	return db
+	const rows = await db
 		.select()
 		.from(cctvPackages)
 		.where(
@@ -28,6 +29,10 @@ export async function listPublishedCctvPackages(
 		)
 		.orderBy(asc(cctvPackages.displayOrder), asc(cctvPackages.name))
 		.limit(safeLimit);
+	return rows.map((row) => ({
+		...row,
+		items: normalizeCctvItems(row.items),
+	}));
 }
 
 export async function listPublishedHeroSlides(

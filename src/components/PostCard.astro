@@ -31,7 +31,7 @@ const bylines = post.data.bylines ?? [];
 ---
 
 <Card>
-	<div class="card__media" {...(post.edit?.featured_image ?? {})}>
+	<div class="card__media">
 		{
 			image ? (
 				<img src={image.url} alt={image.alt ?? `Gambar ${post.data.title}`} loading="lazy" decoding="async" />
@@ -61,7 +61,7 @@ const bylines = post.data.bylines ?? [];
 
 		{
 			post.data.excerpt && (
-				<p class="card__excerpt" {...(post.edit?.excerpt ?? {})}>
+				<p class="card__excerpt">
 					{post.data.excerpt}
 				</p>
 			)
