@@ -217,18 +217,28 @@ async function auditSitemap() {
 		fail(`/sitemap.xml: expected 200, got ${index.response.status}`);
 		return [];
 	}
-	const children = [...index.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-	if (children.length === 0) fail("/sitemap.xml: no child sitemaps");
+	const locs = [...index.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) =>
+		decodeEntities(match[1]),
+	);
+	const isSitemapIndex = /<sitemapindex\b/i.test(index.body);
 	const urls = [];
-	for (const child of children) {
-		const response = await fetch(child);
-		if (response.status !== 200) {
-			fail(`${child}: sitemap returned ${response.status}`);
-			continue;
+	if (isSitemapIndex) {
+		if (locs.length === 0) fail("/sitemap.xml: sitemap index has no child sitemaps");
+		for (const child of locs) {
+			const response = await fetch(child);
+			if (response.status !== 200) {
+				fail(`${child}: sitemap returned ${response.status}`);
+				continue;
+			}
+			const body = await response.text();
+			for (const match of body.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+				urls.push(decodeEntities(match[1]));
+			}
 		}
-		const body = await response.text();
-		for (const match of body.matchAll(/<loc>([^<]+)<\/loc>/g)) urls.push(match[1]);
+	} else {
+		urls.push(...locs);
 	}
+	if (urls.length === 0) fail("/sitemap.xml: no URLs found");
 	for (const url of urls) {
 		const parsed = new URL(url);
 		const page = await fetchPage(parsed.pathname + parsed.search);

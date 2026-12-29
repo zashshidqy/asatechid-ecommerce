@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 — Perbaiki audit sitemap untuk urlset custom
+
+- `scripts/site-audit.mjs` kini membaca `/sitemap.xml` baik sebagai sitemap index maupun urlset langsung. Sebelumnya sitemap custom dianggap index sehingga audit melaporkan `0 URL(s) checked` dan melewatkan pengecekan status/canonical seluruh URL konten.
+
 ## 2026-12-29 — Perbaiki heading/ID duplikat hero beranda
 
 - Hero carousel kini hanya memakai satu `<h1 id="hero-title">` (slide pertama); slide lain memakai `<h2>` tanpa ID duplikat, sehingga `audit:site` tidak lagi gagal karena 3 `<h1>` dan duplikat `hero-title`.

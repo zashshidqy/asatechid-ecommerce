@@ -13,6 +13,7 @@ Status per 2026-12-29.
 - [x] EmDash dihapus: dependency `emdash`, `@emdash-cms/blocks`, React/`@astrojs/react`, `@astrojs/vercel`, AWS SDK, `ioredis`, plugin SEO Review EmDash, `src/live.config.ts`, `emdash-env.d.ts`, fallback legacy `[slug].astro`, dan `PortableBlock.astro` dihapus.
 - [x] Baseline header keamanan yang sebelumnya dipasang EmDash (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) ditambahkan ke middleware custom; terverifikasi pada respons `/` dan `/admin` build lokal.
 - [x] Perbaiki hero beranda: hanya slide pertama memakai `<h1 id="hero-title">`, slide lain `<h2>`, menghilangkan 3 `<h1>` dan ID duplikat yang ditemukan `audit:site` production.
+- [x] Perbaiki `site-audit.mjs` agar mendukung sitemap urlset custom (bukan hanya sitemap index); audit production kini memeriksa seluruh URL sitemap dan canonical-nya.
 - [x] Override transitive `css-select`/`css-what`/`domutils` menutup advisory runtime; `npm audit --omit=dev` = 0 vulnerability, sisa 4 moderate dev-only `drizzle-kit`/esbuild tanpa fix non-breaking.
 - [x] `docs/10-DEPLOYMENT.md`, `docs/13-CPANEL-UPLOAD.md`, `docs/12-OPEN-DECISIONS.md`, dan `README.md` ditulis ulang untuk PostgreSQL/cPanel tanpa EmDash.
 - [x] `npm run typecheck` 0 error/0 warning/0 hint; `npm test` 232/232 lulus; `npm run build` sukses.
