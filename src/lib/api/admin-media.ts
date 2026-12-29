@@ -17,7 +17,9 @@ export const MEDIA_MIME_BY_EXTENSION: Record<MediaExtension, string> = {
 	avif: "image/avif",
 };
 
-const MEDIA_FILENAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,150}$/;
+// Base names may contain uppercase letters because EmDash media IDs are ULIDs
+// (for example `01M83BH46F01D6J2HKM7GMA7WC.png`). Extensions remain lowercase.
+const MEDIA_FILENAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,150}$/;
 const MEDIA_BASE_MAX_LENGTH = 48;
 
 function ascii(bytes: Uint8Array, start: number, length: number): string {
@@ -91,6 +93,10 @@ export function isValidMediaFileName(name: string): boolean {
 	if (name.includes("..") || name.includes("\\") || name.includes("/")) {
 		return false;
 	}
+	const dot = name.lastIndexOf(".");
+	if (dot <= 0 || dot === name.length - 1) return false;
+	const rawExtension = name.slice(dot + 1);
+	if (rawExtension !== rawExtension.toLowerCase()) return false;
 	return getMediaExtensionFromName(name) !== null;
 }
 

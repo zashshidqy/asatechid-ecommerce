@@ -21,6 +21,7 @@
 - Physical files stay in `MEDIA_STORAGE_DIR` as `<base>.<ext>`.
 - Public URLs use `/media/<base>~<ext>` via `mediaUrlForName`; `resolveMediaFileName`/route `/media/[filename]` maps tokens back to `<base>.<ext>` and still accepts legacy full names for direct/Node access.
 - `jpeg` is accepted as a supported extension next to `jpg`.
+- Media base names may contain uppercase letters (EmDash ULIDs such as `01M83BH46F01D6J2HKM7GMA7WC.png`); extensions must be lowercase. This lets imported media files be served/listed without renaming physical files.
 - Existing PostgreSQL rows with legacy `/media/<file>.<ext>` URLs are migrated with `canonicalMediaUrl` (importer apply step); external URLs are untouched.
 
 **Konsekuensi:** Cache/CDN rules must treat `/media/*` extensionless URLs as dynamic or proxy to Node. Old links ending in `.jpg`/`.png` remain intercepted by LiteSpeed until content URLs are resynced; no physical media is renamed.

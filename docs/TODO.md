@@ -9,7 +9,8 @@ Status per 2026-12-29.
 - [x] Normalisasi `cctv_packages.items` objek repeater `{item}` menjadi `string[]` di importer, repository publik, dan repository admin.
 - [x] Perluas `scripts/import-emdash.ts` menjadi resync idempoten: taxonomy tag/kategori produk/kategori artikel, relasi brand/produk terkait/artikel terkait, penulis/byline, rewrite URL media lama di PostgreSQL (ADR-065).
 - [x] Perbaiki error typecheck komponen/halaman publik dan salin teks URL media di admin.
-- [x] `npm run typecheck` 0 error/0 warning/0 hint; `npm test` 224/224 pass; `npm run build` pass.
+- [x] Validasi nama file media menerima base name huruf besar (ULID EmDash) dengan ekstensi huruf kecil; perbaikan 404 media import pasca-deploy.
+- [x] `npm run typecheck` 0 error/0 warning/0 hint; `npm test` lulus; `npm run build` pass.
 - [ ] Deploy production: pull, `npm ci`, `npm run build`, restart Passenger.
 - [ ] Backup PostgreSQL production lalu jalankan `npm run db:import:emdash` dry-run dan `npm run db:import:emdash -- --apply`; verifikasi relasi/media/CCTV.
 - [ ] Verifikasi production: `/media/<base>~<ext>` 200 dari Node, `/products/brand/hikvision` berisi produk, `/products/category/cctv` 200, `/posts` punya kategori/tag/terkait, item CCTV tidak `[object Object]`, login admin asli + edit + upload media.

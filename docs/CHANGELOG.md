@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29 — Accept uppercase ULID base names for imported media
+
+- `isValidMediaFileName` now allows uppercase letters in the base name while keeping extensions lowercase; fixes `/media/<ULID>~png` returning 404 for EmDash-imported files in `media-library/`.
+- Added regression tests for ULID media filename validation and route token round-trip.
+- Verification after deploy: media URL returns 200, admin media list shows imported files.
+
+
 ## 2026-12-29 — Fix production media URLs, import relations, and admin ID validation
 
 - Public media URLs are now extensionless `/media/<base>~<ext>` (`mediaUrlForName`, `resolveMediaFileName`, `canonicalMediaUrl`); physical files remain `<base>.<ext>` in `media-library/`. `jpeg` is supported. Fixes production 404 caused by LiteSpeed intercepting image extensions before Node.

@@ -50,6 +50,8 @@ test("detectImageExtension reads magic bytes for supported formats", () => {
 test("media filename validation only allows safe names with supported images", () => {
 	assert.equal(isValidMediaFileName("kamera-indoor-a1b2c3d4e5f6a7b8.jpg"), true);
 	assert.equal(isValidMediaFileName("logo.png"), true);
+	// EmDash-imported media uses uppercase ULID base names.
+	assert.equal(isValidMediaFileName("01M83BH46F01D6J2HKM7GMA7WC.png"), true);
 	for (const bad of [
 		"../secret.jpg",
 		"..\\secret.jpg",
@@ -84,6 +86,8 @@ test("media URLs are extensionless and round-trip to stored filenames", () => {
 	assert.equal(resolveMediaFileName("kamera-1~jpg"), "kamera-1.jpg");
 	assert.equal(resolveMediaFileName("kamera-1.jpg"), "kamera-1.jpg");
 	assert.equal(resolveMediaFileName("kamera-2~jpeg"), "kamera-2.jpeg");
+	assert.equal(mediaUrlForName("01M83BH46F01D6J2HKM7GMA7WC.png"), "/media/01M83BH46F01D6J2HKM7GMA7WC~png");
+	assert.equal(resolveMediaFileName("01M83BH46F01D6J2HKM7GMA7WC~png"), "01M83BH46F01D6J2HKM7GMA7WC.png");
 	assert.equal(getMediaMimeTypeFromName("kamera-2.jpeg"), "image/jpeg");
 	assert.equal(resolveMediaFileName("../secret~jpg"), null);
 	assert.equal(resolveMediaFileName("file~svg"), null);
