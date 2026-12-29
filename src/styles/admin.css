@@ -6,9 +6,14 @@ body.adm-body {
 	color: #111827;
 	font-family:
 		"Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-	background: #f3f4f6;
+	background: #f5f7fb;
 	line-height: 1.5;
 	-webkit-font-smoothing: antialiased;
+}
+
+body.adm-body ::selection {
+	color: #fff;
+	background: #4f46e5;
 }
 
 body.adm-body *,
@@ -211,14 +216,23 @@ body.adm-body [hidden] {
 .adm-topbar__title h1 {
 	margin: 0;
 	color: #111827;
-	font-size: 1.2rem;
-	font-weight: 700;
+	font-size: clamp(1.15rem, 2vw, 1.35rem);
+	font-weight: 750;
 	line-height: 1.25;
-	letter-spacing: -0.015em;
+	letter-spacing: -0.02em;
 }
 
-.adm-topbar__title p {
-	margin: 2px 0 0;
+.adm-topbar__eyebrow {
+	margin: 0 0 0.15rem !important;
+	color: #6366f1 !important;
+	font-size: 0.65rem !important;
+	font-weight: 750;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+}
+
+.adm-topbar__title > p:not(.adm-topbar__eyebrow) {
+	margin: 3px 0 0;
 	color: #6b7280;
 	font-size: 0.8rem;
 }
@@ -250,7 +264,8 @@ body.adm-body [hidden] {
 .adm-content {
 	flex: 1;
 	min-width: 0;
-	padding: 1.75rem;
+	width: min(100%, 1440px);
+	padding: clamp(1rem, 2.5vw, 2rem);
 }
 
 /* Legacy `.admin-shell` used by existing pages inside the new layout. */
@@ -281,8 +296,8 @@ body.adm-body .admin-btn {
 	align-items: center;
 	justify-content: center;
 	gap: 0.4rem;
-	min-height: 2.35rem;
-	padding: 0 0.95rem;
+	min-height: 2.55rem;
+	padding: 0 1rem;
 	color: #fff;
 	font: inherit;
 	font-size: 0.82rem;
@@ -377,11 +392,11 @@ body.adm-body .admin-btn--danger:hover {
 
 .adm-panel,
 body.adm-body .admin-card {
-	padding: 1.4rem;
+	padding: clamp(1rem, 2vw, 1.4rem);
 	background: #fff;
 	border: 1px solid #e5e7eb;
-	border-radius: 12px;
-	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+	border-radius: 14px;
+	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(15, 23, 42, 0.025);
 }
 
 body.adm-body .admin-card {
@@ -391,10 +406,10 @@ body.adm-body .admin-card {
 .adm-panel__head {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
+	align-items: flex-start;
 	justify-content: space-between;
 	gap: 0.75rem;
-	margin-bottom: 1rem;
+	margin-bottom: 1.15rem;
 }
 
 .adm-panel__title,
@@ -404,6 +419,18 @@ body.adm-body .admin-card__title {
 	font-size: 1rem;
 	font-weight: 700;
 	letter-spacing: -0.01em;
+}
+
+.adm-view-site {
+	color: #3730a3;
+	background: #eef2ff;
+	border-color: #c7d2fe;
+}
+
+.adm-view-site:hover {
+	color: #312e81;
+	background: #e0e7ff;
+	border-color: #a5b4fc;
 }
 
 .adm-panel__sub {
@@ -679,6 +706,9 @@ body.adm-body .admin-form__actions {
 	flex-wrap: wrap;
 	gap: 0.6rem;
 	align-items: center;
+	margin-top: 0.25rem;
+	padding-top: 1rem;
+	border-top: 1px solid #e5e7eb;
 }
 
 /* ---------- Alerts / notices ---------- */
@@ -877,9 +907,13 @@ body.adm-body .admin-muted {
 .adm-toolbar {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.6rem;
-	margin-bottom: 0.9rem;
+	align-items: end;
+	gap: 0.65rem;
+	margin-bottom: 1rem;
+	padding: 0.75rem;
+	background: #f8fafc;
+	border: 1px solid #eef2f7;
+	border-radius: 10px;
 }
 
 .adm-toolbar .adm-input,
@@ -998,6 +1032,137 @@ body.adm-body .admin-muted {
 	color: #b91c1c;
 }
 
+/* ---------- Legacy page surfaces ---------- */
+
+body.adm-body .inquiry-list,
+body.adm-body .redirect-list {
+	display: grid;
+	gap: 0.75rem;
+}
+
+body.adm-body .inquiry-item,
+body.adm-body .redirect-item {
+	padding: 1rem;
+	background: #fff;
+	border: 1px solid #e5e7eb;
+	border-radius: 12px;
+	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+body.adm-body .inquiry-item__head,
+body.adm-body .redirect-item__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+body.adm-body .inquiry-item__name,
+body.adm-body .redirect-item__title {
+	margin: 0;
+	color: #111827;
+	font-size: 0.95rem;
+	font-weight: 700;
+}
+
+body.adm-body .inquiry-item__meta,
+body.adm-body .inquiry-item__contact,
+body.adm-body .redirect-item__meta,
+body.adm-body .admin-muted {
+	color: #6b7280;
+	font-size: 0.78rem;
+}
+
+body.adm-body .inquiry-item__message {
+	margin: 0.75rem 0;
+	padding: 0.75rem;
+	color: #374151;
+	white-space: pre-wrap;
+	background: #f8fafc;
+	border: 1px solid #eef2f7;
+	border-radius: 8px;
+}
+
+body.adm-body .inquiry-item__status {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 0.55rem;
+	padding-top: 0.75rem;
+	border-top: 1px solid #eef2f7;
+}
+
+body.adm-body .inquiry-item__status label {
+	width: 100%;
+	color: #374151;
+	font-size: 0.75rem;
+	font-weight: 650;
+}
+
+body.adm-body .inquiry-item__status select,
+body.adm-body .redirect-list select {
+	min-height: 2.35rem;
+	padding: 0.4rem 0.65rem;
+	font: inherit;
+	font-size: 0.82rem;
+	background: #fff;
+	border: 1px solid #d1d5db;
+	border-radius: 8px;
+}
+
+body.adm-body .inquiry-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.2rem 0.6rem;
+	font-size: 0.7rem;
+	font-weight: 700;
+	border-radius: 999px;
+}
+
+body.adm-body .inquiry-badge--new {
+	color: #1d4ed8;
+	background: #dbeafe;
+}
+
+body.adm-body .inquiry-badge--contacted {
+	color: #92400e;
+	background: #fef3c7;
+}
+
+body.adm-body .inquiry-badge--closed {
+	color: #047857;
+	background: #d1fae5;
+}
+
+body.adm-body .inquiry-badge--spam {
+	color: #b91c1c;
+	background: #fee2e2;
+}
+
+body.adm-body .admin-field--checkbox {
+	display: flex;
+	align-items: center;
+	min-height: 2.4rem;
+}
+
+body.adm-body .admin-field--checkbox label {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	cursor: pointer;
+}
+
+body.adm-body .admin-field--checkbox input[type="checkbox"] {
+	width: 1.05rem;
+	height: 1.05rem;
+	accent-color: #4f46e5;
+}
+
+body.adm-body .admin-card__intro {
+	margin: 0.25rem 0 1rem;
+}
+
 /* ---------- Login ---------- */
 
 .adm-login {
@@ -1101,7 +1266,19 @@ body.adm-body .admin-muted {
 	}
 
 	.adm-topbar {
-		padding: 0.75rem 1rem;
+		padding: 0.7rem 0.85rem;
+	}
+
+	.adm-topbar__actions {
+		gap: 0.35rem;
+	}
+
+	.adm-topbar__user {
+		max-width: 9rem;
+	}
+
+	.adm-view-site {
+		display: none;
 	}
 
 	.adm-form-grid,
@@ -1112,6 +1289,20 @@ body.adm-body .admin-muted {
 
 	.adm-col-span-2 {
 		grid-column: auto;
+	}
+
+	.adm-panel__head .adm-btn,
+	.adm-panel__head .admin-btn {
+		width: 100%;
+	}
+
+	.adm-toolbar .adm-btn,
+	.adm-toolbar .admin-btn {
+		flex: 1 1 auto;
+	}
+
+	body.adm-body .inquiry-item__status .admin-btn {
+		flex: 1 1 100%;
 	}
 }
 

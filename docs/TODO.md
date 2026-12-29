@@ -1,6 +1,15 @@
 # TODO — ASATECHID Commerce
 
-Status per 2026-12-29.
+Status per 2026-12-30.
+
+## UX admin custom (2026-12-30)
+
+- [x] Rapikan shell admin: topbar responsif, aksi Lihat situs, hierarki judul, sidebar mobile auto-close, card/toolbar/button konsisten.
+- [x] Selaraskan styling halaman Inquiry dan Redirect lama dengan collection custom.
+- [ ] Uji manual seluruh halaman admin pada desktop dan mobile dengan akun admin production.
+- [ ] Tambah preview media inline pada field URL gambar bila editor sering memasukkan URL manual.
+
+
 
 ## Hardening & penghapusan EmDash (2026-12-29)
 

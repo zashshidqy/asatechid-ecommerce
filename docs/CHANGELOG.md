@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30 — Rapikan seluruh shell admin custom
+
+- Admin shell kini punya hierarki visual lebih jelas: breadcrumb kecil, judul responsif, aksi `Lihat situs` di topbar, panel dengan spacing/border/shadow konsisten, toolbar filter yang mudah dibaca, dan target tombol lebih nyaman.
+- Navigasi sidebar mobile menutup otomatis setelah menu dipilih.
+- Form legacy `Inquiry`/`Redirect` mendapat styling yang sama dengan halaman collection: card, badge status, pesan inquiry, checkbox, select, dan layout responsif.
+- Topbar mobile diringkas agar tidak penuh; panel/form tetap satu kolom pada layar kecil.
+
 ## 2026-12-29 — Perjelas UX upload Media admin
 
 - Form upload media kini menampilkan label, status file terpilih (nama + ukuran), memvalidasi ekstensi/ukuran di client, dan menonaktifkan tombol **Unggah** sampai file valid dipilih sehingga tidak lagi membingungkan ketika tombol diklik tanpa file.

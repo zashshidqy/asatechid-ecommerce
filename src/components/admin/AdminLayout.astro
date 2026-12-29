@@ -244,16 +244,27 @@ const groups = navGroups
 						type="button"
 						aria-controls="adm-sidebar"
 						aria-expanded="false"
+						aria-label="Buka menu navigasi"
 					>
-						Menu
+						<span aria-hidden="true">☰</span>
+						<span>Menu</span>
 					</button>
 					<div class="adm-topbar__title">
+						<p class="adm-topbar__eyebrow">ASATECHID / Admin</p>
 						<h1>{title}</h1>
 						{description && <p>{description}</p>}
 					</div>
 					<div class="adm-topbar__actions">
 						<a class="adm-btn adm-btn--secondary adm-btn--sm" href="/admin">
 							Dashboard
+						</a>
+						<a
+							class="adm-btn adm-btn--secondary adm-btn--sm adm-view-site"
+							href="/"
+							target="_blank"
+							rel="noopener"
+						>
+							Lihat situs
 						</a>
 						<span class="adm-topbar__user" title={user.email}>
 							{user.email}
@@ -291,6 +302,9 @@ const groups = navGroups
 			}
 			if (overlay instanceof HTMLElement) {
 				overlay.addEventListener("click", () => setMenu(false));
+			}
+			for (const link of document.querySelectorAll(".adm-nav__link")) {
+				link.addEventListener("click", () => setMenu(false));
 			}
 			window.addEventListener("keydown", (event) => {
 				if (event.key === "Escape") setMenu(false);
