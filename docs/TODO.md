@@ -2,7 +2,28 @@
 
 Status per 2026-12-29.
 
-## Perbaikan pasca-import production (2026-12-29)
+## Hardening & penghapusan EmDash (2026-12-29)
+
+- [x] Custom sitemap/robots (`src/lib/seo/sitemap.ts`, `src/pages/sitemap.xml.ts`, `src/pages/robots.txt.ts`) menggantikan output EmDash; terverifikasi pada build lokal.
+- [x] `scripts/launch-check.ts`, `.env.example`, `scripts/verify-deploy.mjs`, `scripts/site-audit.mjs` disesuaikan ke backend custom (PostgreSQL, `SESSION_SECRET`, `SITE_URL`, media, `TRUST_PROXY`).
+- [x] `normalizePagination` membatasi offset maksimum 100.000 (bisa dikonfigurasi via `defaults.maxOffset`).
+- [x] Resolusi IP rate limit login/inquiry via `src/lib/security/client-ip.ts`; `X-Forwarded-For` hanya dipercaya bila `TRUST_PROXY=true` (entri paling kanan).
+- [x] Pembersihan sesi kedaluwarsa dipanggil setelah login berhasil (best-effort, error tidak menggagalkan login).
+- [x] Dry-run importer mencetak ringkasan published/total dan jumlah edge relasi cocok/tidak cocok untuk diagnosis brand/produk.
+- [x] EmDash dihapus: dependency `emdash`, `@emdash-cms/blocks`, React/`@astrojs/react`, `@astrojs/vercel`, AWS SDK, `ioredis`, plugin SEO Review EmDash, `src/live.config.ts`, `emdash-env.d.ts`, fallback legacy `[slug].astro`, dan `PortableBlock.astro` dihapus.
+- [x] Baseline header keamanan yang sebelumnya dipasang EmDash (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) ditambahkan ke middleware custom; terverifikasi pada respons `/` dan `/admin` build lokal.
+- [x] Override transitive `css-select`/`css-what`/`domutils` menutup advisory runtime; `npm audit --omit=dev` = 0 vulnerability, sisa 4 moderate dev-only `drizzle-kit`/esbuild tanpa fix non-breaking.
+- [x] `docs/10-DEPLOYMENT.md`, `docs/13-CPANEL-UPLOAD.md`, `docs/12-OPEN-DECISIONS.md`, dan `README.md` ditulis ulang untuk PostgreSQL/cPanel tanpa EmDash.
+- [x] `npm run typecheck` 0 error/0 warning/0 hint; `npm test` 232/232 lulus; `npm run build` sukses.
+- [ ] Commit + push perubahan hardening/penghapusan EmDash, lalu deploy production (`git pull --ff-only`, `npm ci`, `npm run build`, `touch tmp/restart.txt`).
+- [ ] Verifikasi production pasca-deploy: `/robots.txt` & `/sitemap.xml` custom, `/api/health` connected, `verify:deploy`, `audit:site`, `check:launch` dengan env production.
+- [ ] Konfirmasi produk Hikvision (0 tampil di `/products/brand/hikvision`): jalankan dry-run importer baru untuk melihat ringkasan published/edge, atau cek status 4 produk di admin/DB production; jangan ubah mapping tanpa bukti.
+- [ ] Login admin production nyata + uji Media (daftar file import, upload baru, salin/hapus URL) dan CRUD hero/produk/CCTV/artikel/halaman/settings/redirect/inquiry.
+- [ ] Rotasi password PostgreSQL production bila belum dikonfirmasi; `unset DATABASE_URL` setiap selesai sesi SSH.
+- [ ] Putuskan apakah `TRUST_PROXY=true` di cPanel benar membaca IP klien asli (cek log/rate limit) sebelum mengandalkan header proxy.
+- [ ] Tambah housekeeping sesi berkala (cron) bila traffic meningkat.
+
+## Perbaikan pasca-import production (2026-12-29, selesai di production `ca25fc9`)
 
 - [x] Ganti URL media publik menjadi extensionless `/media/<base>~<ext>` agar lolos LiteSpeed/DomaiNesia; file fisik tetap `<base>.<ext>` di `MEDIA_STORAGE_DIR` (ADR-064).
 - [x] Perbaiki validasi ID admin: terima UUID, ULID/legacy ID hasil import, dan slug pendek lowercase; tolak ID rusak/traversal (ADR-056 lanjutan).
@@ -10,12 +31,9 @@ Status per 2026-12-29.
 - [x] Perluas `scripts/import-emdash.ts` menjadi resync idempoten: taxonomy tag/kategori produk/kategori artikel, relasi brand/produk terkait/artikel terkait, penulis/byline, rewrite URL media lama di PostgreSQL (ADR-065).
 - [x] Perbaiki error typecheck komponen/halaman publik dan salin teks URL media di admin.
 - [x] Validasi nama file media menerima base name huruf besar (ULID EmDash) dengan ekstensi huruf kecil; perbaikan 404 media import pasca-deploy.
-- [x] `npm run typecheck` 0 error/0 warning/0 hint; `npm test` lulus; `npm run build` pass.
-- [ ] Deploy production: pull, `npm ci`, `npm run build`, restart Passenger.
-- [ ] Backup PostgreSQL production lalu jalankan `npm run db:import:emdash` dry-run dan `npm run db:import:emdash -- --apply`; verifikasi relasi/media/CCTV.
-- [ ] Verifikasi production: `/media/<base>~<ext>` 200 dari Node, `/products/brand/hikvision` berisi produk, `/products/category/cctv` 200, `/posts` punya kategori/tag/terkait, item CCTV tidak `[object Object]`, login admin asli + edit + upload media.
-- [ ] Rotasi password PostgreSQL production dan konfirmasi backup `pg_dump` sebelum resync.
-- [ ] Update `docs/10-DEPLOYMENT.md` untuk alur media extensionless dan resync (masih menyebut EmDash/`uploads/`).
+- [x] Deploy production `ca25fc9` dan verifikasi `/api/health` connected, route publik 200, media 200, relasi brand Bardi/Dahua, tag/kategori artikel, detail artikel, dan resync `--apply`.
+- [x] Backup PostgreSQL production `/home/securesy/backup-securesy-db-2026-12-29-1657.dump` dan `data.db.import-backup-*` dibuat sebelum resync.
+- [ ] Rotasi password PostgreSQL production dan konfirmasi selesai.
 
 ## Migrasi EmDash → Astro + Drizzle + PostgreSQL
 

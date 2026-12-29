@@ -161,9 +161,6 @@ function auditPage(path, page, options = {}) {
 
 	for (const match of body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
 		const attrs = parseAttributes(match[1]);
-		// EmDash LiveSearch renders an empty result template inside a hidden
-		// container. It is not a real link until JS fills it.
-		if ((attrs.get("class") ?? "").includes("emdash-live-search-result")) continue;
 		const href = attrs.get("href") ?? "";
 		if (href.startsWith("/") && !href.startsWith("//")) {
 			const url = new URL(href, `${base}/`);
@@ -186,11 +183,7 @@ function auditPage(path, page, options = {}) {
 			Boolean(input.get("aria-labelledby")) ||
 			(input.has("id") && new RegExp(`<label[^>]*\\bfor="${input.get("id")}"`, "i").test(body));
 		if (!labelled) {
-			if ((input.get("class") ?? "").includes("emdash-live-search-input")) {
-				warn(`${path}: LiveSearch input has no server-rendered label (client script adds aria-label)`);
-			} else {
-				fail(`${path}: input without label/aria-label`);
-			}
+			fail(`${path}: input without label/aria-label`);
 		}
 	}
 
@@ -260,9 +253,10 @@ async function auditRobots() {
 		fail(`/robots.txt: expected 200, got ${robots.response.status}`);
 		return;
 	}
-	if (!robots.body.includes("Disallow: /_emdash/")) fail("/robots.txt: missing admin disallow");
+	if (!robots.body.includes("Disallow: /admin")) fail("/robots.txt: missing admin disallow");
+	if (!robots.body.includes("Disallow: /api/")) fail("/robots.txt: missing API disallow");
 	if (!robots.body.includes("Sitemap:")) fail("/robots.txt: missing Sitemap line");
-	pass("robots.txt: admin disallow + sitemap present");
+	pass("robots.txt: admin/API disallow + sitemap present");
 }
 
 async function auditInternalLinks() {
@@ -282,20 +276,21 @@ async function auditInternalLinks() {
 async function auditAdminSurface() {
 	if (!production) return;
 	for (const [path, expected] of [
-		["/_emdash/api/auth/dev-bypass", 403],
-		["/_emdash/api/setup/dev-bypass", 403],
-		["/_emdash/api/content/posts", 401],
+		["/api/admin/products", 401],
+		["/api/admin/posts", 401],
+		["/api/admin/settings", 401],
+		["/api/admin/media", 401],
 	]) {
 		const response = await fetch(new URL(path, `${base}/`), { redirect: "manual" });
 		if (response.status !== expected) {
 			fail(`${path}: expected ${expected}, got ${response.status}`);
 		}
 	}
-	const admin = await fetch(new URL("/_emdash/admin", `${base}/`), { redirect: "manual" });
+	const admin = await fetch(new URL("/admin", `${base}/`), { redirect: "manual" });
 	if (![301, 302, 303, 307, 308].includes(admin.status)) {
-		fail(`/_emdash/admin: expected auth redirect, got ${admin.status}`);
+		fail(`/admin: expected auth redirect, got ${admin.status}`);
 	}
-	pass("admin surface: dev bypass disabled, API requires auth, admin redirects to login");
+	pass("admin surface: API requires auth, admin redirects to login");
 }
 
 const sitemapPaths = await auditSitemap();

@@ -4,11 +4,11 @@ Aturan kerja lengkap untuk agent ada di **[`docs/AGENTS.md`](docs/AGENTS.md)** �
 
 ## Ringkasan cepat
 
-- Stack: Astro 7 + TypeScript + EmDash CMS (Node.js + SQLite + local storage untuk development).
+- Stack: Astro 7 SSR + TypeScript + Drizzle ORM + PostgreSQL + admin custom (`/admin`), media lokal persisten (`media-library/`).
 - Bahasa konten: Bahasa Indonesia.
 - Jangan mengarang API, data produk, harga, domain, nomor kontak, atau konfigurasi pembayaran.
 - Data contoh harus ditandai **DEMO/SEED**.
-- Gunakan fitur bawaan EmDash lebih dulu (collections, drafts, preview, SEO, sitemap, robots, redirects).
+- Gunakan backend custom yang sudah ada (repositories Drizzle, API/admin, sitemap/robots/redirect custom); jangan menambahkan kembali EmDash.
 - Untuk setiap fase: baca acceptance criteria → rencana singkat → implementasi kecil → jalankan typecheck/build/test → perbarui `docs/TODO.md`, `docs/CHANGELOG.md`, `docs/DECISIONS.md` → laporkan hasil jujur.
 
 ## Perintah proyek
@@ -26,8 +26,8 @@ Dev server membutuhkan Node.js >= 22.23.4.
 
 | Path | Fungsi |
 |---|---|
-| `astro.config.mjs` | Integrasi EmDash, adapter Node, SQLite, storage lokal |
-| `seed/seed.json` | Schema + konten DEMO |
+| `astro.config.mjs` | Adapter Node standalone, env inquiry, konfigurasi Vite |
+| `seed/seed.json` | Fixture pengembangan (DEMO) historis |
 | `src/layouts/Base.astro` | Layout publik & head |
 | `src/pages/` | Route publik (server-rendered) |
 | `docs/` | PRD, roadmap, TODO, changelog, keputusan |

@@ -6,7 +6,7 @@ Dokumen ini adalah aturan kerja utama untuk seluruh agent yang mengerjakan proye
 
 Bangun website kedua ASATECHID berupa storefront/katalog produk dan pusat konten edukasi. Website harus memiliki tujuan bisnis mandiri; tautan ke website utama ASATECHID hanya ditambahkan saat relevan bagi pengguna. Website tidak boleh dibangun sebagai doorway site, content farm, atau jaringan backlink manipulatif.
 
-Stack target: Astro + TypeScript + EmDash CMS. Desain harus orisinal, modern, ringan, rapi, dan berorientasi konversi; situs Rabit hanya referensi kategori/jenis pengalaman, bukan untuk disalin.
+Stack aktual: Astro 7 SSR + TypeScript + Drizzle ORM + PostgreSQL + admin custom di `/admin`. EmDash sudah dihapus dari runtime (ADR-066); data historisnya di `data.db`/`uploads/` hanya sumber import/backup. Desain harus orisinal, modern, ringan, rapi, dan berorientasi konversi; situs Rabit hanya referensi kategori/jenis pengalaman, bukan untuk disalin.
 
 ## 2. Urutan baca wajib
 
@@ -15,17 +15,16 @@ Stack target: Astro + TypeScript + EmDash CMS. Desain harus orisinal, modern, ri
 3. `docs/01-PRD.md`
 4. `docs/02-ARCHITECTURE.md`
 5. Dokumen relevan dari `docs/03` sampai `docs/15`
-6. Dokumentasi resmi EmDash/Astro terkini sebelum memakai API, konfigurasi, integrasi, atau plugin.
+6. Dokumentasi resmi Astro/Drizzle/PostgreSQL terkini sebelum memakai API, konfigurasi, integrasi, atau plugin.
 
 ## 3. Aturan implementasi
 
 - **Periksa repository terlebih dahulu.** Jangan menimpa implementasi atau scaffold yang sudah ada tanpa memeriksa keadaan aktual.
-- Untuk proyek baru, gunakan jalur starter resmi EmDash yang sesuai dengan target deployment, misalnya `npm create emdash@latest`. Ikuti opsi CLI aktual; jangan mengasumsikan template atau versi tanpa mengeceknya.
 - Gunakan TypeScript dan pertahankan pemeriksaan tipe yang ketat. Hindari `any` kecuali ada alasan teknis yang terdokumentasi.
 - Jangan mengarang API, nama fungsi, konfigurasi, field CMS, adapter, plugin, atau perintah CLI. Periksa dokumentasi resmi dan versi dependency yang benar-benar terpasang.
-- Gunakan built-in EmDash untuk collections, editorial workflow, media, preview, SEO metadata, sitemap, robots, dan redirects jika memenuhi kebutuhan. Jangan membangun ulang fitur bawaan tanpa alasan.
+- Konten, media, SEO metadata, sitemap, robots, redirect, inquiry, dan auth admin dikelola lewat backend custom (Drizzle/PostgreSQL + `/admin`). Jangan menambah kembali EmDash atau fallback-nya; gunakan pola repository/API/komponen yang sudah ada.
 - SERP preview dan SEO audit ala Yoast adalah fitur tambahan yang perlu diverifikasi/diimplementasikan terpisah. Jangan menyatakan fitur mockup sudah terhubung ke data sungguhan.
-- Jangan memodifikasi tabel internal EmDash dengan SQL langsung. Untuk data commerce transaksional, gunakan lapisan repository dan schema/migration yang eksplisit; pisahkan database commerce jika dibutuhkan atau jika dokumentasi adapter tidak menjamin integrasi aman.
+- Jangan memodifikasi database production langsung dengan SQL manual di luar migration/repository. Semua perubahan skema lewat migration Drizzle yang di-review; jangan jalankan `drizzle-kit push` ke production.
 - Jangan memasukkan secret/token/password ke repository, source frontend, screenshot, seed, atau log.
 - Jangan mengimplementasikan pembayaran produksi menggunakan mock yang seolah-olah nyata. Jika provider pembayaran belum dipilih, gunakan alur inquiry/WhatsApp yang dikonfigurasi dan dokumentasikan batasannya.
 - Jangan hard-code nomor WhatsApp, domain produksi, harga, SKU, stok, data pelanggan, kategori final, atau informasi bisnis yang belum diberikan.

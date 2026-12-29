@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-29 — Hapus EmDash, sitemap/robots custom, hardening proxy & pagination
+
+- Menghapus EmDash dan dependency terkait (`emdash`, `@emdash-cms/blocks`, `@astrojs/react`, `react`, `react-dom`, `@astrojs/vercel`, `@aws-sdk/*`, `ioredis`), plugin SEO Review EmDash, live config, tipe generated, fallback legacy `[slug].astro`, dan komponen `PortableBlock.astro`. Situs kini 100% Astro SSR + Drizzle/PostgreSQL.
+- Menambah sitemap/robots custom dari PostgreSQL (`src/lib/seo/sitemap.ts`, route `sitemap.xml.ts`/`robots.txt.ts`) dan menimpanya pada build lokal.
+- Menyesuaikan `scripts/launch-check.ts`, `scripts/verify-deploy.mjs`, `scripts/site-audit.mjs`, dan `.env.example` ke environment custom (PostgreSQL, `SESSION_SECRET`, `SITE_URL`, `MEDIA_STORAGE_DIR`, `TRUST_PROXY`).
+- Middleware custom kini memasang baseline header yang sebelumnya datang dari EmDash: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, dan `Permissions-Policy` selain CSP/X-Frame-Options/HSTS yang sudah ada.
+- Route publik `products`/`posts` dan header navigasi kini tetap 200 dengan empty state saat database belum dikonfigurasi (sebelumnya 500).
+- `docs/08-SECURITY.md`, `docs/09-TESTING.md`, `docs/AGENTS.md`, dan `AGENTS.md` diperbarui ke arsitektur custom aktual.
+- `normalizePagination` membatasi offset maksimum (default 100.000) untuk mencegah query offset ekstrem.
+- Rate limit login/inquiry memakai `resolveClientIp` (`src/lib/security/client-ip.ts`); `X-Forwarded-For` hanya dipercaya dengan `TRUST_PROXY=true` dan mengambil entri paling kanan. Sesi kedaluwarsa dibersihkan setelah login sukses.
+- Dry-run importer menambah ringkasan published/total dan jumlah edge relasi cocok/tidak cocok.
+- Override `css-select`/`css-what`/`domutils` menutup advisory runtime; `npm audit --omit=dev` 0 vulnerability (sisa 4 moderate dev-only `drizzle-kit`/esbuild).
+- Dokumentasi `docs/10-DEPLOYMENT.md`, `docs/13-CPANEL-UPLOAD.md`, `docs/12-OPEN-DECISIONS.md`, dan `README.md` diperbarui ke arsitektur custom cPanel/PostgreSQL.
+- Verifikasi: typecheck 0 error/0 warning/0 hint, `npm test` 232/232 lulus, `npm run build` sukses (warning chunk >500 kB hilang).
+
 ## 2026-12-29 — Accept uppercase ULID base names for imported media
 
 - `isValidMediaFileName` now allows uppercase letters in the base name while keeping extensions lowercase; fixes `/media/<ULID>~png` returning 404 for EmDash-imported files in `media-library/`.

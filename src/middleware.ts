@@ -12,16 +12,10 @@ import {
 import { checkSameOrigin } from "./lib/security/origin.ts";
 
 /**
- * Public-site security headers.
+ * Security headers and route guards.
  *
- * EmDash already sets a conservative baseline on every response
- * (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
- * `X-Frame-Options`) and a strict, admin-specific CSP on `/_emdash/*`.
- * This middleware adds a public-page CSP that does not rely on
- * `'unsafe-inline'` for scripts, plus HSTS when the request is HTTPS.
- *
- * `/_emdash/*` is intentionally skipped so EmDash's own CSP (which allows the
- * admin's inline bootstrap and React hydration) is not weakened or broken.
+ * Every response gets a CSP that does not rely on `'unsafe-inline'` for
+ * scripts, plus HSTS when the request is HTTPS.
  *
  * Custom `/admin/*` pages (except `/admin/login`) and `/api/admin/*` routes are
  * protected here server-side: the session cookie is resolved against the
@@ -123,9 +117,8 @@ function isAuthMutation(pathname: string): boolean {
 
 export const onRequest = defineMiddleware(async (context, next) => {
 	const pathname = normalizePathname(context.url.pathname);
-	const isEmdashAdmin = pathname.startsWith("/_emdash");
-	const nonce = isEmdashAdmin ? undefined : randomBytes(16).toString("base64");
-	if (nonce) context.locals.cspNonce = nonce;
+	const nonce = randomBytes(16).toString("base64");
+	context.locals.cspNonce = nonce;
 
 	let response: Response;
 
@@ -220,13 +213,23 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		response.headers.set("Cache-Control", "no-store");
 	}
 
-	if (!isEmdashAdmin && nonce) {
-		// Set-if-absent keeps a stricter host/CDN policy authoritative.
-		if (!response.headers.has("Content-Security-Policy")) {
-			response.headers.set("Content-Security-Policy", buildPublicCsp(nonce));
-		}
-		response.headers.set("X-Frame-Options", "SAMEORIGIN");
+	// Set-if-absent keeps a stricter host/CDN policy authoritative.
+	if (!response.headers.has("Content-Security-Policy")) {
+		response.headers.set("Content-Security-Policy", buildPublicCsp(nonce));
 	}
+	if (!response.headers.has("X-Content-Type-Options")) {
+		response.headers.set("X-Content-Type-Options", "nosniff");
+	}
+	if (!response.headers.has("Referrer-Policy")) {
+		response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+	}
+	if (!response.headers.has("Permissions-Policy")) {
+		response.headers.set(
+			"Permissions-Policy",
+			"camera=(), microphone=(), geolocation=(), payment=()",
+		);
+	}
+	response.headers.set("X-Frame-Options", "SAMEORIGIN");
 
 	if (isHttpsRequest(context.url, context.request.headers)) {
 		response.headers.set(

@@ -9,6 +9,7 @@ import { createInquiry } from "../../lib/db/repositories/inquiries.ts";
 import { findPublishedProductId } from "../../lib/db/repositories/products.ts";
 import { jsonResponse, methodNotAllowed } from "../../lib/http/json.ts";
 import { readLimitedJson } from "../../lib/http/request.ts";
+import { resolveClientIp } from "../../lib/security/client-ip.ts";
 import { createRateLimiter } from "../../lib/security/rate-limit.ts";
 
 export const prerender = false;
@@ -21,19 +22,16 @@ const inquiryLimiter = createRateLimiter({
 
 function clientRateLimitKey(
 	clientAddress: string | undefined,
-	forwardedFor: string | null,
+	headers: Headers,
 ): string {
-	const ip =
-		clientAddress?.trim() ||
-		forwardedFor?.split(",")[0]?.trim() ||
-		"unknown";
+	const ip = resolveClientIp({ clientAddress, headers });
 	return createHash("sha256").update(ip).digest("hex");
 }
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
 	const rateLimitKey = clientRateLimitKey(
 		typeof clientAddress === "string" ? clientAddress : undefined,
-		request.headers.get("x-forwarded-for"),
+		request.headers,
 	);
 	const limit = inquiryLimiter.check(rateLimitKey);
 	if (!limit.allowed) {

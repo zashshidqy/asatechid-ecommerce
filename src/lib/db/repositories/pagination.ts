@@ -9,18 +9,21 @@ export interface Pagination {
 }
 
 const DEFAULT_MAX_LIMIT = 50;
+const DEFAULT_MAX_OFFSET = 100_000;
 
 /**
  * Normalizes caller-supplied pagination so a public API can never request an
- * unbounded result set. Invalid values fall back to safe defaults instead of
- * producing SQL errors.
+ * unbounded result set or an absurdly deep offset (which is also a cheap way
+ * to make PostgreSQL scan and discard many rows). Invalid values fall back to
+ * safe defaults instead of producing SQL errors.
  */
 export function normalizePagination(
 	input: PaginationInput = {},
-	defaults: { limit?: number; maxLimit?: number } = {},
+	defaults: { limit?: number; maxLimit?: number; maxOffset?: number } = {},
 ): Pagination {
 	const defaultLimit = Math.max(1, defaults.limit ?? 20);
 	const maxLimit = Math.max(1, defaults.maxLimit ?? DEFAULT_MAX_LIMIT);
+	const maxOffset = Math.max(0, defaults.maxOffset ?? DEFAULT_MAX_OFFSET);
 	const requestedLimit =
 		typeof input.limit === "number" && Number.isFinite(input.limit)
 			? Math.trunc(input.limit)
@@ -32,7 +35,7 @@ export function normalizePagination(
 
 	return {
 		limit: Math.min(maxLimit, Math.max(1, requestedLimit)),
-		offset: Math.max(0, requestedOffset),
+		offset: Math.min(maxOffset, Math.max(0, requestedOffset)),
 	};
 }
 

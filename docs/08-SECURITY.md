@@ -1,173 +1,128 @@
 # Keamanan & Privasi
 
-Status: Phase 7 (launch hardening), 2026-10-28.
+Status: 2026-12-29. Arsitektur: **Astro 7 SSR + Drizzle/PostgreSQL + admin custom**. EmDash sudah dihapus dari runtime dan dependency.
 
-Dokumen ini mencatat kontrol keamanan yang **sudah diverifikasi**, risiko yang
-masih terbuka, dan hal yang wajib dilakukan sebelum situs dipublikasikan.
-Jangan menganggap dokumen ini sebagai jaminan keamanan menyeluruh.
+Dokumen ini mencatat kontrol keamanan yang **sudah diterapkan** di kode, risiko yang masih terbuka, dan hal yang wajib dicek sebelum/ setelah rilis. Jangan menganggap dokumen ini jaminan keamanan menyeluruh.
 
 ## 1. Lingkup & model ancaman
 
 Aset yang dilindungi:
 
-- Akun admin EmDash dan sesi login.
-- Database SQLite (`data.db`) dan file upload (`uploads/`).
-- Secret plugin (`EMDASH_ENCRYPTION_KEY`) dan nilai environment server.
-- Konten draft/preview yang belum boleh dibaca publik.
-- Integritas halaman publik (XSS, clickjacking, open redirect).
+- Akun admin custom dan sesi login (`asatech_session`).
+- Database PostgreSQL (konten, user, sesi, inquiry, redirect).
+- File media persisten di `MEDIA_STORAGE_DIR` (default `./media-library`).
+- Secret server: `DATABASE_URL`, `SESSION_SECRET`, nilai `INQUIRY_*`, env cPanel.
+- Konten draft/noindex yang belum boleh dibaca publik.
+- Integritas halaman publik (XSS, clickjacking, open redirect, CSRF).
 
-Di luar lingkup saat ini: pembayaran, data order, data pelanggan, form lead,
-dan pengiriman email server-side. Fitur-fitur itu belum ada.
+Di luar lingkup saat ini: pembayaran, order, pengiriman email server-side, object storage/CDN, dan analytics pihak ketiga.
 
-Ancaman utama yang relevan untuk fase ini:
+Ancaman utama:
 
-- Akses tidak sah ke admin/API.
-- XSS melalui konten CMS atau parameter URL.
-- Clickjacking dan pemuatan resource pihak ketiga.
-- Kebocoran secret/data lokal ke repository.
-- Akses ke database/backup oleh pihak yang tidak berhak.
-- Penyalahgunaan endpoint development.
+- Akses tidak sah ke `/admin/*` dan `/api/admin/*`.
+- XSS lewat konten/admin atau parameter URL.
+- CSRF pada mutasi admin/auth/inquiry.
+- Clickjacking/pemuatan resource pihak ketiga.
+- Penyalahgunaan login/inquiry (brute force, spam) dan spoofing IP.
+- Kebocoran secret/kredensial ke repo atau log.
+- Akses tidak sah ke database/backup/media.
 
 ## 2. Autentikasi & otorisasi admin
 
-- Admin memakai sistem autentikasi EmDash (passkey). Tidak ada implementasi
-  login kustom di aplikasi.
-- `/_emdash/admin` tanpa sesi mengembalikan **302** ke halaman login.
-- `GET /_emdash/api/content/posts` tanpa sesi mengembalikan **401
-  `NOT_AUTHENTICATED`**.
-- `POST /_emdash/api/content/posts` tanpa header `X-EmDash-Request: 1`
-  mengembalikan **403 `CSRF_REJECTED`**; dengan header tersebut tetapi tanpa
-  sesi tetap **401**.
-- Endpoint development `/_emdash/api/auth/dev-bypass` dan
-  `/_emdash/api/setup/dev-bypass` hanya aktif saat `astro dev`. Pada build
-  produksi keduanya mengembalikan **403 `FORBIDDEN`** (diverifikasi).
-- Cookie sesi Astro disetel dengan `httpOnly: true`, `sameSite: "lax"`, dan
-  `secure: true` pada runtime produksi (dibaca dari implementasi sesi Astro
-  yang terpasang). Login passkey penuh tidak diuji ulang di fase ini karena
-  memerlukan browser/authenticator.
-- Hak akses diperiksa di server oleh EmDash, bukan hanya dengan
-  menyembunyikan tombol di UI.
-
-**Aturan operasional:** jangan pernah menjalankan `npm run dev` pada interface
-publik. Dev server membuka dev-bypass dan memakai cookie non-secure.
+- Password di-hash dengan `@node-rs/argon2` (Argon2id). Verifikasi login memakai hash dummy saat email tidak ditemukan agar timing tetap mirip.
+- Sesi dibuat acak 32 byte, disimpan di PostgreSQL sebagai HMAC-SHA256 dengan `SESSION_SECRET` (token mentah tidak disimpan di DB).
+- Cookie `asatech_session`: `httpOnly`, `sameSite: strict`, `secure` pada HTTPS/`X-Forwarded-Proto: https`/`NODE_ENV=production`, `path=/`, TTL 8 jam.
+- Middleware memeriksa sesi server-side untuk `/admin/*` (kecuali `/admin/login`) dan `/api/admin/*`:
+  - tanpa sesi: halaman diarahkan **303** ke `/admin/login?next=...`; API mengembalikan **401**;
+  - role tidak cukup: halaman/API mengembalikan **403**;
+  - halaman/aksi khusus admin (mis. inquiries, settings, redirects, pages, media, konten) mewajibkan role `admin`; halaman shell tertentu boleh untuk staff aktif.
+- Mutasi admin (`POST/PUT/PATCH/DELETE`) dan endpoint auth (`/api/auth/login`, `/api/auth/logout`) melewati pemeriksaan same-origin (`Origin`/`Referer`/`Sec-Fetch-Site`).
+- Rate limit in-memory per proses untuk login (10 percobaan/15 menit) dan inquiry (5/10 menit). IP klien di-resolve lewat `resolveClientIp`:
+  - `X-Forwarded-For`/`X-Real-IP` **hanya** dipakai bila `TRUST_PROXY` truthy (`1/true/yes/on`), mengambil entri paling kanan yang valid;
+  - selain itu memakai `clientAddress`; gagal semua menjadi `unknown`;
+  - key disimpan sebagai hash SHA-256, bukan IP mentah.
+- Sesi kedaluwarsa dibersihkan best-effort setelah login sukses; kegagalan pembersihan tidak menggagalkan login.
+- Tidak ada password default. Akun dibuat lewat `npm run admin:create` dengan env sementara.
 
 ## 3. Header keamanan
 
-EmDash memasang baseline pada semua respons:
+`src/middleware.ts` memasang pada semua respons (set-if-absent untuk CSP/nosniff/referrer/permissions agar kebijakan CDN lebih ketat tetap berlaku):
 
+- `Content-Security-Policy`:
+  - `default-src 'self'`, `base-uri 'self'`, `object-src 'none'`,
+    `frame-ancestors 'self'`, `form-action 'self'`, `img-src 'self' data: https:`,
+    `font-src 'self' data:`, `media-src 'self' https:`, `manifest-src 'self'`;
+  - `style-src 'self' 'unsafe-inline'` (Astro scoped style);
+  - `script-src 'self' 'nonce-...'` (nonce per request; script publik same-origin);
+  - `connect-src 'self'`; hanya saat `astro dev` ditambah `'unsafe-eval'`/`ws:`/`wss:`.
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`
 - `X-Frame-Options: SAMEORIGIN`
-- CSP ketat khusus `/_emdash/*` (admin + API).
-
-`src/middleware.ts` menambahkan untuk halaman publik:
-
-- `Content-Security-Policy` dengan `default-src 'self'`, `script-src 'self'
-  'nonce-…'`, `object-src 'none'`, `frame-ancestors 'self'`,
-  `form-action 'self'`, `base-uri 'self'`, dan `connect-src 'self'`.
-- Nonce per request untuk satu inline bootstrap header; script lain
-  same-origin. `style-src` masih memakai `'unsafe-inline'` karena Astro
-  merender scoped style sebagai blok `<style>` inline.
-- **Hanya saat `astro dev`**, CSP menambah `'unsafe-eval'` pada `script-src`
-  dan `ws:`/`wss:` pada `connect-src` agar Vite HMR tidak diblokir. Build
-  produksi tidak memuat keduanya (diverifikasi dari header build produksi).
-- `X-Frame-Options: SAMEORIGIN` untuk halaman publik.
-- `Strict-Transport-Security: max-age=31536000; includeSubDomains` hanya bila
-  request HTTPS (langsung atau `X-Forwarded-Proto: https`).
-
-CSP admin EmDash sengaja tidak ditimpa agar panel admin tetap berfungsi.
-CSP publik tidak memakai `report-uri`/`report-to`; pelanggaran hanya terlihat
-di console browser.
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains` bila request HTTPS (langsung atau `X-Forwarded-Proto: https`).
+- Respons admin memakai `Cache-Control: no-store`; JSON API memakai `nosniff` dan tidak di-cache.
 
 ## 4. XSS, HTML, dan tautan
 
-- Tidak ada `set:html`, `innerHTML`, `dangerouslySetInnerHTML`, `<iframe>`,
-  `<object>`, atau `<embed>` di kode aplikasi.
-- Konten Portable Text dirender lewat `PortableText`/`PortableBlock` EmDash;
-  atribut class memakai allowlist. URL menu disanitasi oleh EmDash
-  (`sanitizeHref`).
-- Semua teks CMS di-escape oleh Astro secara default.
-- JSON-LD dibangun dari data situs/konten yang dikendalikan admin, bukan input
-  pengguna.
+- Teks CMS di-escape oleh Astro secara default.
+- Body halaman/artikel dirender lewat renderer Portable Text custom (`renderPortableTextHtml`) dengan escaping; tidak ada `innerHTML` dari input pengguna.
+- JSON-LD diserialisasi dengan `safeJsonLdSerialize` (escape karakter berbahaya).
 - Tautan WhatsApp memakai `target="_blank"` + `rel="noopener noreferrer"`.
-- Redirect publik memakai redirect manager EmDash; aturan seed hanya
-  `/posts/welcome` → `/posts` (301). Tidak ada endpoint redirect buatan sendiri.
-- Query string tidak dipantulkan ke HTML kecuali sebagai parameter paginasi
-  yang di-encode.
+- Redirect publik diambil dari tabel `redirects`; aturan validasi menolak URL berbahaya/eksternal dan middleware melewati prefix sistem (`/admin`, `/api`, `/media`, `/_astro`, `/_emdash`).
+- Query string tidak dipantulkan ke HTML kecuali parameter paginasi yang di-encode dan divalidasi; offset pagination dibatasi (default maks 100.000).
 
 ## 5. Secret & data lokal
 
 - `.env` di-gitignore; hanya `.env.example` yang dilacak.
-- `EMDASH_ENCRYPTION_KEY` wajib ada dan bukan placeholder. Kunci yang hilang
-  membuat secret plugin terenkripsi tidak bisa didekripsi.
-- Nilai `INQUIRY_*` adalah konfigurasi server; tidak dikirim ke bundle client.
-- `data.db`, `data.db-*`, `data.db.*`, dan `uploads/` di-gitignore.
-- **Temuan Phase 7:** `data.db.bak-20261026` sebelumnya terlacak di Git dan
-  sudah ada di remote `main`. File berisi user dev (`dev@emdash.local`) dan
-  konten demo; tidak ada API token/kredensial aktif saat diperiksa. File sudah
-  di-untrack secara lokal dan pola backup ditambahkan ke `.gitignore`.
-- **Tindakan wajib sebelum repo dianggap aman/publik:** purge file tersebut
-  dari seluruh history Git (termasuk remote), lalu rotasi
-  `EMDASH_ENCRYPTION_KEY` dan sesi admin. Menghapus dari commit terbaru saja
-  tidak menghapus data dari history.
-- Backup database/upload harus disimpan di luar repository dan dienkripsi.
+- Secret produksi hanya di env cPanel/Passenger. `SESSION_SECRET` minimal 32 karakter; rotasi mencabut semua sesi aktif.
+- `DATABASE_URL` harus URL-encoded untuk karakter khusus di password; jangan pernah ditempel ke chat/log/commit.
+- `data.db*`, `uploads/`, `media-library/`, `.env`, dan dump/backup di-gitignore serta diperiksa `check:launch`.
+- History Git lama masih memuat `data.db` backup: bila repo dipublikasikan, purge history dan rotasi kredensial terkait (lihat `docs/12-OPEN-DECISIONS.md`).
+- Backup PostgreSQL (`pg_dump -Fc`) dan `media-library/` disimpan di luar repo, dibackup rutin, dan diuji restore.
+- Log hanya mencatat error generik; tidak mencetak password, token, atau connection string.
 
 ## 6. Privasi
 
-- Tidak ada form inquiry, tabel lead, atau penyimpanan isi pesan. CTA membuka
-  WhatsApp/email di aplikasi pengunjung.
+- Form inquiry menyimpan nama, kontak, pesan, dan produk terkait ke PostgreSQL; hanya dapat dibaca admin (`/admin/inquiries`). Honeypot dan rate limit mengurangi spam.
 - Tidak ada analytics, cookie iklan, atau tracking pihak ketiga.
-- Log server hanya mencatat error/peringatan konfigurasi; tidak mencetak
-  password, token, atau nilai kontak mentah. Nilai `INQUIRY_*` yang tidak valid
-  dilaporkan sebagai pesan aturan, bukan nilainya.
 - Halaman error 404/500 memakai pesan generik dan `noindex, nofollow`.
-- Bila form/lead ditambahkan nanti, wajib ada validasi server, persetujuan
-  privasi, pembatasan akses admin, dan kontrol spam/rate limit.
+- Teks kebijakan privasi final belum tersedia; jangan mengklaim kepatuhan sebelum teks resmi ditambahkan. Form hanya menyimpan data yang dikirim pengguna.
 
 ## 7. Upload & media
 
-- Development memakai storage lokal `./uploads` (di-gitignore).
-- EmDash menyajikan file media dengan `X-Content-Type-Options: nosniff` dan CSP
-  sandbox untuk artefak yang tidak dipercaya.
-- Belum ada pemindaian malware, pembatasan tipe file kustom, atau CDN.
-- Untuk produksi, gunakan storage persisten dengan backup, batasi akses tulis,
-  dan pertimbangkan object storage (S3/R2) bila target deployment mendukung.
+- File disimpan di `MEDIA_STORAGE_DIR` (default `./media-library`, persisten, di luar `dist/`).
+- URL publik extensionless `/media/<base>~<ext>`; validasi nama file memakai allowlist karakter dan ekstensi lowercase, serta magic bytes untuk tipe yang didukung (`jpg/jpeg/png/webp/gif/avif`).
+- Batas upload 5 MB; nama file baru memakai suffix acak; respons media memakai `X-Content-Type-Options: nosniff`, `Content-Type` eksplisit, dan cache panjang.
+- Hanya admin/editor berwenang yang dapat mengunggah/menghapus media lewat API admin.
+- Belum ada pemindaian malware atau CDN.
 
 ## 8. Dependensi
 
-- `npm audit` pada Phase 7 semula melaporkan **6 high** dari `zod@4.5.4`
-  (GHSA-mrhx-c7xc-m3w5, memory exhaustion saat validasi collection besar).
-- `package.json` memakai override `zod: 4.6.7`; setelah `npm install`,
-  `npm audit` melaporkan **0 vulnerabilities** dan `npm ls zod` menunjukkan
-  seluruh pohon memakai 4.6.7.
-- Override ini harus ditinjau ulang saat EmDash merilis versi baru. Jalankan
-  `npm audit` dan `npm run typecheck`/`npm test` setelah setiap upgrade.
-- Tidak ada WAF, rate limiting aplikasi, atau monitoring keamanan terpusat.
+- Setelah EmDash dihapus, `npm audit --omit=dev` = **0 vulnerability**.
+- Sisa 4 moderate hanya dev dependency `drizzle-kit` (transitif `esbuild` lama) tanpa perbaikan non-breaking per 2026-12-29.
+- Override `zod`, `css-select`, `css-what`, `domutils` dipakai untuk menutup advisory transitive; tinjau ulang saat upgrade Astro.
 
 ## 9. Checklist keamanan produksi
 
-- [ ] `EMDASH_ENCRYPTION_KEY` produksi dibuat baru, disimpan di secret manager,
-      dan dibackup terpisah.
-- [ ] `EMDASH_SITE_URL` = origin HTTPS final.
-- [ ] HTTPS aktif di reverse proxy; HSTS terverifikasi.
-- [ ] `/_emdash/admin` hanya dapat diakses lewat HTTPS dan (bila memungkinkan)
-      dibatasi IP/VPN.
-- [ ] Dev-bypass tidak dapat diakses (build produksi, bukan `astro dev`).
-- [ ] Database dan upload berada di volume persisten dengan permission ketat.
-- [ ] Backup terenkripsi diuji restore.
-- [ ] History Git bersih dari `data.db*`; kunci dirotasi bila pernah terekspos.
-- [ ] Data DEMO dihapus/diganti; `npm run check:launch` lulus.
-- [ ] `npm audit` ditinjau; override zod masih sesuai.
-- [ ] Log tidak memuat secret/data pribadi.
-- [ ] Kebijakan privasi/kontak final tersedia bila form ditambahkan.
+- [ ] `SESSION_SECRET` produksi acak >= 32 karakter, disimpan di env cPanel, dan dibackup terpisah.
+- [ ] `DATABASE_URL` production memakai password kuat yang sudah dirotasi bila pernah terekspos; URL-encoded.
+- [ ] `SITE_URL` = origin HTTPS final (`https://securesystem.id`).
+- [ ] `TRUST_PROXY=true` hanya setelah verifikasi LiteSpeed/Passenger mengisi/menambahkan IP asli di `X-Forwarded-For`.
+- [ ] HTTPS aktif; HSTS dan 5 header keamanan terverifikasi pada respons nyata.
+- [ ] `/admin` redirect ke login; `/api/admin/*` tanpa sesi = 401; `/_emdash/*` tidak tersedia (404).
+- [ ] Media dan database berada di lokasi persisten dengan permission ketat.
+- [ ] Backup PostgreSQL + media terenkripsi dan restore diuji.
+- [ ] History Git bersih/diputuskan; secret production tidak pernah masuk repo.
+- [ ] Data DEMO/SEED diganti data resmi; `npm run check:launch` lulus.
+- [ ] `npm audit` ditinjau; sisa temuan dev didokumentasikan.
+- [ ] Kebijakan privasi/kontak final tersedia setelah teks resmi disetujui.
 
 ## 10. Pelaporan insiden
 
 Jika secret atau database diduga bocor:
 
 1. Nonaktifkan situs/admin atau batasi akses.
-2. Rotasi `EMDASH_ENCRYPTION_KEY`, sesi admin, dan kredensial terkait.
+2. Rotasi `SESSION_SECRET` (mencabut semua sesi), kredensial PostgreSQL, dan secret terkait.
 3. Pulihkan dari backup yang bersih; periksa log akses.
 4. Perbarui dependensi dan header bila penyebabnya diketahui.
 5. Catat kronologi di `docs/CHANGELOG.md` tanpa menulis secret.

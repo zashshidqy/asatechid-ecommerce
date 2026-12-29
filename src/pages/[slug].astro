@@ -1,19 +1,12 @@
 ---
-import {
-	getEmDashEntry,
-	getSeoMeta,
-	type PortableTextBlock,
-} from "emdash";
-import { PortableText } from "emdash/ui";
 import Base from "../layouts/Base.astro";
 import Container from "../components/Container.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import { loadPublicSiteSettings } from "../lib/content/load-site-settings";
-import { buildPublicPageSeo, type PublicPageSeo } from "../lib/content/page-seo";
+import { buildPublicPageSeo } from "../lib/content/page-seo";
 import {
 	decodePageSlug,
 	resolveCustomPageRow,
-	shouldFallbackToLegacyPage,
 } from "../lib/content/public-page";
 import { renderPortableTextHtml } from "../lib/content/render-portable-text";
 import { isDatabaseConfigured } from "../lib/db/client";
@@ -38,103 +31,44 @@ if (isDatabaseConfigured()) {
 		const resolution = resolveCustomPageRow(await getPageBySlug(slug));
 		if (resolution.state === "visible") {
 			customPage = resolution.page;
-		} else if (!shouldFallbackToLegacyPage(resolution)) {
-			return Astro.rewrite("/404");
 		}
 	} catch {
 		console.error("Public page lookup: database unavailable.");
 	}
 }
 
-type PageView =
-	| {
-			kind: "custom";
-			title: string;
-			seo: PublicPageSeo;
-			html: string;
-	  }
-	| {
-			kind: "legacy";
-			title: string;
-			seo: PublicPageSeo;
-			contentId: string;
-			content: PortableTextBlock[];
-	  };
-
-let view: PageView | null = null;
-
-if (customPage) {
-	view = {
-		kind: "custom",
-		title: customPage.title,
-		seo: buildPublicPageSeo(customPage, {
-			siteTitle: settings.title,
-			siteUrl: siteOrigin,
-			titleSeparator: settings.titleSeparator,
-			path,
-		}),
-		html: renderPortableTextHtml(customPage.body),
-	};
-} else {
-	// Temporary fallback while EmDash still backs content that has not been
-	// migrated into the custom PostgreSQL backend yet.
-	const { entry: legacyPage } = await getEmDashEntry("pages", slug);
-	if (!legacyPage) {
-		return Astro.rewrite("/404");
-	}
-
-	const legacySeo = getSeoMeta(legacyPage, {
-		siteTitle: settings.title,
-		siteUrl: siteOrigin,
-		titleSeparator: settings.titleSeparator,
-		path,
-	});
-	view = {
-		kind: "legacy",
-		title: legacyPage.data.title,
-		seo: {
-			title: legacySeo.title,
-			pageTitle: legacySeo.ogTitle,
-			description: legacySeo.description,
-			canonical: legacySeo.canonical,
-			robots: legacySeo.robots,
-		},
-		contentId: legacyPage.data.id,
-		content: (legacyPage.data.content ?? []) as PortableTextBlock[],
-	};
+if (!customPage) {
+	return Astro.rewrite("/404");
 }
+
+const seo = buildPublicPageSeo(customPage, {
+	siteTitle: settings.title,
+	siteUrl: siteOrigin,
+	titleSeparator: settings.titleSeparator,
+	path,
+});
+const html = renderPortableTextHtml(customPage.body);
 ---
 
 <Base
-	title={view.seo.title}
-	pageTitle={view.seo.pageTitle}
-	description={view.seo.description}
-	canonical={view.seo.canonical}
-	robots={view.seo.robots}
-	content={view.kind === "legacy"
-		? { collection: "pages", id: view.contentId, slug }
-		: undefined}
+	title={seo.title}
+	pageTitle={seo.pageTitle}
+	description={seo.description}
+	canonical={seo.canonical}
+	robots={seo.robots}
 >
 	<Container>
 		<Breadcrumbs
-			items={[{ label: "Beranda", href: "/" }, { label: view.title }]}
+			items={[{ label: "Beranda", href: "/" }, { label: customPage.title }]}
 		/>
 
 		<article class="content-page">
 			<header class="page-head content-page__head">
 				<p class="page-head__eyebrow">Informasi</p>
-				<h1>{view.title}</h1>
+				<h1>{customPage.title}</h1>
 			</header>
 
-			{
-				view.kind === "custom" ? (
-					<div class="prose content-page__body" set:html={view.html} />
-				) : (
-					<div class="prose content-page__body">
-						<PortableText value={view.content} />
-					</div>
-				)
-			}
+			<div class="prose content-page__body" set:html={html} />
 		</article>
 	</Container>
 </Base>

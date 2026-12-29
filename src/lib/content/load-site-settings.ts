@@ -6,10 +6,9 @@ import {
 } from "./site-settings.ts";
 
 /**
- * Loads public site settings, preferring the custom PostgreSQL row and falling
- * back to legacy EmDash settings when the row does not exist yet or the
- * database is not available. Public pages must never fail because the settings
- * lookup failed.
+ * Loads public site settings from the custom PostgreSQL row, falling back to
+ * safe defaults when the row does not exist yet or the database is not
+ * available. Public pages must never fail because the settings lookup failed.
  */
 export async function loadPublicSiteSettings(): Promise<PublicSiteSettings> {
 	let custom: Awaited<ReturnType<typeof getCustomSiteSettings>> = null;

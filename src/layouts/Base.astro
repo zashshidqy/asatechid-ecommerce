@@ -33,11 +33,6 @@ interface Props {
 	articleMeta?: ArticleMeta;
 	/** Explicit robots directive; pages that must not be indexed pass `noindex`. */
 	robots?: string | null;
-	/**
-	 * Kept for template compatibility while EmDash content routes migrate.
-	 * The public head no longer reads EmDash page context.
-	 */
-	content?: { collection: string; id: string; slug?: string | null };
 	/** Optional class on <main> for page-specific layout. */
 	mainClass?: string;
 }

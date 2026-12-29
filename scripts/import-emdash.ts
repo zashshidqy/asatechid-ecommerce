@@ -236,14 +236,6 @@ const tableCounts = [
 console.log(`Source: ${sourcePath}`);
 console.log(`Rows: ${tableCounts}`);
 console.log(`Mode: ${apply ? "APPLY (upsert/resync)" : "DRY-RUN"}`);
-if (!apply) {
-	console.log("No database writes. Run with --apply after reviewing source and backup plan.");
-	process.exit(0);
-}
-if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required for --apply.");
-await copyFile(sourcePath, sourceBackup);
-console.log(`Source backup: ${sourceBackup}`);
-console.log("APPLY upserts imported records from the EmDash source. Avoid running it after editing these records in admin.");
 
 const productRows = rows("ec_products");
 const postRows = rows("ec_posts");
@@ -284,36 +276,71 @@ for (const relation of relationRows) {
 const brandByProductId = new Map<string, string>();
 const productRelatedEdges: Array<{ parentId: string; childId: string; sortOrder: number }> = [];
 const postRelatedEdges: Array<{ parentId: string; childId: string; sortOrder: number }> = [];
+let brandEdgesMatched = 0;
+let brandEdgesUnmatched = 0;
+let postRelatedEdgesMatched = 0;
+let postRelatedEdgesUnmatched = 0;
+let unknownReferenceEdges = 0;
+const unmatchedEdgeSamples: string[] = [];
+
+function noteUnmatchedEdge(
+	relationSlug: string,
+	parentMatched: boolean,
+	childMatched: boolean,
+): void {
+	if (unmatchedEdgeSamples.length >= 5) return;
+	unmatchedEdgeSamples.push(
+		`${relationSlug || "(tanpa-slug)"} parent=${parentMatched ? "ok" : "missing"} child=${childMatched ? "ok" : "missing"}`,
+	);
+}
+
 for (const edge of referenceRows) {
 	const relation = relationById.get(text(edge.relation_id) ?? "");
-	if (!relation) continue;
+	if (!relation) {
+		unknownReferenceEdges += 1;
+		continue;
+	}
 	const slugValue = text(relation.slug) ?? "";
 	const parentCollection = collectionSlug(relation.parent_collection);
 	const childCollection = collectionSlug(relation.child_collection);
 	const parentGroup = text(edge.parent_group);
 	const childGroup = text(edge.child_group);
-	if (!parentGroup || !childGroup) continue;
+	if (!parentGroup || !childGroup) {
+		unknownReferenceEdges += 1;
+		continue;
+	}
 	const sortOrder = number(edge.sort_order) ?? 0;
 
 	if (
-		(slugValue === "products_brand" || (parentCollection === "products" && childCollection === "brands"))
+		slugValue === "products_brand" ||
+		(parentCollection === "products" && childCollection === "brands")
 	) {
 		const productId = productIdByGroup.get(parentGroup);
 		const brandId = brandIdByGroup.get(childGroup);
-		if (productId && brandId && !brandByProductId.has(productId)) {
-			brandByProductId.set(productId, brandId);
+		if (productId && brandId) {
+			brandEdgesMatched += 1;
+			if (!brandByProductId.has(productId)) {
+				brandByProductId.set(productId, brandId);
+			}
+		} else {
+			brandEdgesUnmatched += 1;
+			noteUnmatchedEdge(slugValue, Boolean(productId), Boolean(brandId));
 		}
 		continue;
 	}
 
 	if (
 		slugValue === "products_related_products" ||
-		(parentCollection === "products" && childCollection === "products" && slugValue !== "products_brand")
+		(parentCollection === "products" &&
+			childCollection === "products" &&
+			slugValue !== "products_brand")
 	) {
 		const parentId = productIdByGroup.get(parentGroup);
 		const childId = productIdByGroup.get(childGroup);
 		if (parentId && childId && parentId !== childId) {
 			productRelatedEdges.push({ parentId, childId, sortOrder });
+		} else if (!parentId || !childId) {
+			noteUnmatchedEdge(slugValue, Boolean(parentId), Boolean(childId));
 		}
 		continue;
 	}
@@ -326,11 +353,37 @@ for (const edge of referenceRows) {
 		const childId = postIdByGroup.get(childGroup);
 		if (parentId && childId && parentId !== childId) {
 			postRelatedEdges.push({ parentId, childId, sortOrder });
+			postRelatedEdgesMatched += 1;
+		} else if (!parentId || !childId) {
+			postRelatedEdgesUnmatched += 1;
+			noteUnmatchedEdge(slugValue, Boolean(parentId), Boolean(childId));
 		}
+		continue;
 	}
+	unknownReferenceEdges += 1;
 }
 productRelatedEdges.sort((a, b) => a.sortOrder - b.sortOrder);
 postRelatedEdges.sort((a, b) => a.sortOrder - b.sortOrder);
+
+const publishedSummary = [
+	`products=${productRows.filter(published).length}/${productRows.length}`,
+	`posts=${postRows.filter(published).length}/${postRows.length}`,
+	`pages=${pageRows.filter(published).length}/${pageRows.length}`,
+	`brands=${brandRows.filter(published).length}/${brandRows.length}`,
+	`cctv=${cctvRows.filter(published).length}/${cctvRows.length}`,
+	`hero=${heroRows.filter(published).length}/${heroRows.length}`,
+].join(" ");
+console.log(`Published: ${publishedSummary}`);
+console.log(
+	`Reference edges: brand=${brandEdgesMatched} matched${
+		brandEdgesUnmatched ? ` (${brandEdgesUnmatched} unmatched)` : ""
+	} productRelated=${productRelatedEdges.length} postRelated=${postRelatedEdges.length}${
+		postRelatedEdgesUnmatched ? ` (${postRelatedEdgesUnmatched} unmatched)` : ""
+	}${unknownReferenceEdges ? ` unknown=${unknownReferenceEdges}` : ""}`,
+);
+if (unmatchedEdgeSamples.length > 0) {
+	console.log(`Unmatched edge samples: ${unmatchedEdgeSamples.join("; ")}`);
+}
 
 type TermKind = "product_category" | "post_category" | "tag";
 interface SourceTerm {
@@ -452,6 +505,15 @@ function linkedTerms(collection: "products" | "posts", row: Row): Array<{ kind: 
 // ---------------------------------------------------------------------------
 // Apply: categories/terms, authors, brands, products, posts, pages, showcase.
 // ---------------------------------------------------------------------------
+if (!apply) {
+	console.log("No database writes. Run with --apply after reviewing source and backup plan.");
+	process.exit(0);
+}
+if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required for --apply.");
+await copyFile(sourcePath, sourceBackup);
+console.log(`Source backup: ${sourceBackup}`);
+console.log("APPLY upserts imported records from the EmDash source. Avoid running it after editing these records in admin.");
+
 const dbx = getDb();
 let importedCounts = {
 	categories: 0,

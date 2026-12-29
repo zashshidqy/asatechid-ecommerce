@@ -1,5 +1,40 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-067 - TRUST_PROXY opt-in, batas offset pagination, dan housekeeping sesi
+
+**Status:** diterima (2026-12-29)
+
+**Konteks:** Di belakang LiteSpeed/Passenger, `clientAddress` bisa berupa alamat proxy bersama sehingga bucket rate limit global dan rentan lockout; sebaliknya mempercayai `X-Forwarded-For` mentah saat aplikasi dapat diakses langsung memungkinkan spoofing. Offset pagination tanpa batas atas dapat memicu query mahal. `deleteExpiredSessions` sudah ada tetapi belum dipanggil.
+
+**Keputusan:**
+- `resolveClientIp` (`src/lib/security/client-ip.ts`) hanya membaca `X-Forwarded-For`/`X-Real-IP` bila `TRUST_PROXY` bernilai truthy (`1/true/yes/on`), mengambil entri paling kanan yang valid, lalu fallback ke `clientAddress` atau `unknown`. Login dan inquiry memakai helper ini dengan hash SHA-256.
+- `normalizePagination` membatasi offset maksimum default 100.000 (`defaults.maxOffset` dapat menimpa) selain batas `limit` yang sudah ada.
+- Login sukses memanggil `deleteExpiredSessions()` secara best-effort; kegagalan pembersihan hanya dilog dan tidak menggagalkan login.
+- Dry-run importer mencetak ringkasan published/total dan edge relasi yang cocok/tidak cocok tanpa menulis database.
+
+**Konsekuensi:**
+- Produksi cPanel sebaiknya menyetel `TRUST_PROXY=true` setelah verifikasi header proxy; tanpa itu semua klien berbagi bucket IP proxy.
+- Rate limiter tetap in-memory per proses; multi-proses membutuhkan penyimpanan bersama (belum dipilih).
+- Traffic tinggi tetap memerlukan cron housekeeping sesi terpisah.
+
+## ADR-066 - EmDash dihapus; trafik publik/admin sepenuhnya custom
+
+**Status:** diterima (2026-12-29)
+
+**Konteks:** Seluruh route publik, admin, auth, media, settings, redirect, inquiry, sitemap, dan robots sudah memiliki implementasi custom di Astro + Drizzle/PostgreSQL. EmDash masih tersisa sebagai dependency, integrasi `astro.config.mjs`, live config, plugin SEO Review, dan fallback halaman legacy. Keberadaannya menambah 400+ paket, advisory runtime, warning bundle, dan risiko route lama terbuka.
+
+**Keputusan:**
+- Hapus dependency `emdash`, `@emdash-cms/blocks`, `@astrojs/react`, `react`, `react-dom`, `@astrojs/vercel`, `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, dan `ioredis`; `astro.config.mjs` hanya memakai adapter `@astrojs/node` standalone.
+- Hapus `src/live.config.ts`, `emdash-env.d.ts`, `src/plugins/seo-review/`, `src/utils/site-identity.ts`, `src/lib/seo-review/review.ts`, `src/components/PortableBlock.astro`, dan fallback legacy pada `src/pages/[slug].astro`. Halaman custom non-ada/draft/terjadwal langsung 404.
+- Google Sitemap/robots memakai route file Astro custom (`src/pages/sitemap.xml.ts`, `robots.txt.ts`) yang membaca konten published dari PostgreSQL.
+- Data historis `data.db`/`uploads/` tetap disimpan di luar runtime sebagai sumber/backup importer.
+- Override `css-select`, `css-what`, dan `domutils` untuk menutup advisory transitive Astro; sisa 4 moderate hanya dev dependency `drizzle-kit`.
+
+**Konsekuensi:**
+- Route `/_emdash/*` tidak lagi tersedia; admin hanya `/admin/*`. Prefix `/_emdash` tetap diblokir dari redirect/robots sebagai sisa defensif.
+- Tidak ada fallback EmDash untuk halaman yang belum diimpor; semua konten publik wajib ada di PostgreSQL.
+- Vercel/S3/Redis tidak lagi menjadi target deployment; produksi berjalan di cPanel Node + PostgreSQL + `media-library/` persisten.
+
 ## ADR-065 - EmDash resync maps taxonomy, relations, bylines, and normalizes CCTV items
 
 **Status:** diterima sementara (2026-12-29)

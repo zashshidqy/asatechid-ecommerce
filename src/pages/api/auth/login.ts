@@ -12,9 +12,11 @@ import {
 	SESSION_COOKIE_NAME,
 	shouldUseSecureCookies,
 } from "../../../lib/auth/session.ts";
+import { deleteExpiredSessions } from "../../../lib/db/repositories/sessions.ts";
 import { verifyPassword } from "../../../lib/auth/password.ts";
 import { jsonResponse, methodNotAllowed } from "../../../lib/http/json.ts";
 import { readLimitedJson } from "../../../lib/http/request.ts";
+import { resolveClientIp } from "../../../lib/security/client-ip.ts";
 import { createRateLimiter } from "../../../lib/security/rate-limit.ts";
 import { createHash } from "node:crypto";
 
@@ -34,10 +36,9 @@ const DUMMY_PASSWORD_HASH =
 
 function clientKey(
 	clientAddress: string | undefined,
-	forwardedFor: string | null,
+	headers: Headers,
 ): string {
-	const ip =
-		clientAddress?.trim() || forwardedFor?.split(",")[0]?.trim() || "unknown";
+	const ip = resolveClientIp({ clientAddress, headers });
 	return createHash("sha256").update(ip).digest("hex");
 }
 
@@ -67,7 +68,7 @@ export const POST: APIRoute = async ({
 	const limit = loginLimiter.check(
 		clientKey(
 			typeof clientAddress === "string" ? clientAddress : undefined,
-			request.headers.get("x-forwarded-for"),
+			request.headers,
 		),
 	);
 	if (!limit.allowed) {
@@ -123,6 +124,11 @@ export const POST: APIRoute = async ({
 
 		const session = await createSessionForUser(user.id);
 		await markUserLogin(user.id);
+		try {
+			await deleteExpiredSessions();
+		} catch {
+			console.error("Auth login: gagal membersihkan sesi kedaluwarsa.");
+		}
 		const secure = shouldUseSecureCookies(url, request.headers);
 		cookies.set(
 			SESSION_COOKIE_NAME,

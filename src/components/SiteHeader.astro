@@ -17,7 +17,12 @@ const items = [
 	{ label: "Artikel", url: "/posts", target: undefined },
 	{ label: "Tentang", url: "/about", target: undefined },
 ];
-const categoryLinks = (await listPublishedProductCategories()).slice(0, 6);
+let categoryLinks: Awaited<ReturnType<typeof listPublishedProductCategories>> = [];
+try {
+	categoryLinks = (await listPublishedProductCategories()).slice(0, 6);
+} catch {
+	console.error("Header: kategori produk tidak dapat dimuat.");
+}
 const path = Astro.url.pathname.replace(/\/+$/, "") || "/";
 
 function isActive(url: string): boolean {

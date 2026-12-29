@@ -97,8 +97,10 @@ async function checkPaths() {
   const cases = [
     { path: "/sitemap.xml", expect: [200], label: "sitemap.xml" },
     { path: "/robots.txt", expect: [200], label: "robots.txt" },
-    { path: "/_emdash/admin", expect: [200, 302, 303, 307, 308], label: "admin (redirect ke login)" },
-    { path: "/_emdash/admin/setup", expect: [200, 302, 303, 307, 308], label: "setup admin" },
+    { path: "/api/health", expect: [200], label: "health PostgreSQL" },
+    { path: "/admin", expect: [302, 303, 307, 308], label: "admin (redirect ke login)" },
+    { path: "/admin/login", expect: [200], label: "login admin" },
+    { path: "/api/admin/products", expect: [401], label: "API admin wajib sesi" },
   ];
 
   for (const testCase of cases) {

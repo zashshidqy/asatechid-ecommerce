@@ -1,4 +1,5 @@
 ---
+import { isDatabaseConfigured } from "../../lib/db/client";
 import { listPublishedPosts } from "../../lib/db/repositories/posts";
 import { listPublishedPostCategories } from "../../lib/db/repositories/categories";
 import { postCardFromRow, termFromRow } from "../../utils/public-mappers";
@@ -10,9 +11,17 @@ import PostGrid from "../../components/PostGrid.astro";
 import TaxonomyNav from "../../components/TaxonomyNav.astro";
 
 const offset = Number.parseInt(Astro.url.searchParams.get("offset") ?? "0", 10) || 0;
-const postsResult = await listPublishedPosts({ limit: 12, offset });
+let postsResult: Awaited<ReturnType<typeof listPublishedPosts>> = { items: [], nextOffset: null };
+let terms: ReturnType<typeof termFromRow>[] = [];
+if (isDatabaseConfigured()) {
+	try {
+		postsResult = await listPublishedPosts({ limit: 12, offset });
+		terms = (await listPublishedPostCategories()).map(termFromRow);
+	} catch {
+		console.error("Daftar artikel: database tidak dapat dimuat.");
+	}
+}
 const posts = postsResult.items.map(postCardFromRow);
-const terms = (await listPublishedPostCategories()).map(termFromRow);
 const nextOffset = postsResult.nextOffset;
 ---
 

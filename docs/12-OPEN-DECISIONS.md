@@ -1,55 +1,51 @@
 # Keputusan Terbuka
 
-Status: Phase 10, 2026-11-24.
+Status: 2026-12-29.
 
-Daftar hal yang **belum diputuskan atau datanya belum tersedia**. Sampai ada
-keputusan resmi, proyek memakai default aman di kolom kanan. Jangan mengarang
-nilai untuk mengisi kolom yang kosong.
+Daftar hal yang **belum diputuskan atau datanya belum tersedia**. Sampai ada keputusan resmi, proyek memakai default aman di kolom kanan. Jangan mengarang nilai untuk mengisi kolom yang kosong.
 
 | # | Topik | Status | Default aman saat ini | Dibutuhkan untuk |
 |---|---|---|---|---|
-| 1 | Domain produksi | Belum ada | Preview memakai URL `*.vercel.app`; canonical production final menunggu domain | Canonical, OG, sitemap, Search Console |
-| 2 | Nomor WhatsApp resmi | Diterima 2026-11-24; tersimpan di env deployment/lokal, bukan Git | CTA WhatsApp memakai `INQUIRY_WHATSAPP_NUMBER` | Selesai; salin env ke production |
-| 3 | Email kontak resmi | Diterima 2026-11-24; tersimpan di env deployment/lokal, bukan Git | CTA email memakai `INQUIRY_EMAIL` | Selesai; salin env ke production |
-| 4 | Produk, SKU, harga, stok, kategori, merek | Belum ada | Hanya produk DEMO; harga/stok tidak ditampilkan | Katalog produksi |
-| 5 | Brand guideline (warna/font/logo) | Belum ada | Token provisional di `src/styles/tokens.css` | Identitas visual final |
-| 6 | Foto/aset produk | Belum ada | Placeholder “Gambar belum tersedia” | Halaman produk final |
-| 7 | Target deployment | Vercel + Neon PostgreSQL dipilih; belum deploy | Lokal tetap Node/SQLite; production memakai Vercel + Neon + R2 + Redis | Credential, migrasi, verifikasi persistence |
+| 1 | Domain produksi | `https://securesystem.id` aktif | `SITE_URL` di env production | Selesai; pastikan konsisten di cPanel |
+| 2 | Nomor WhatsApp resmi | Diterima; tersimpan di env, bukan Git | CTA memakai `INQUIRY_WHATSAPP_NUMBER` | Selesai; pastikan ada di env cPanel |
+| 3 | Email kontak resmi | Diterima; tersimpan di env, bukan Git | CTA memakai `INQUIRY_EMAIL` | Selesai; pastikan ada di env cPanel |
+| 4 | Produk, SKU, harga, stok, kategori, merek resmi | Sebagian berasal dari import/seed; verifikasi pemilik | Data tanpa harga/stok resmi tidak menampilkan klaim | Katalog produksi final |
+| 5 | Brand guideline (warna/font/logo) | Belum ada | Token provisional `src/styles/tokens.css` | Identitas visual final |
+| 6 | Foto/aset produk resmi | Sebagian media import; verifikasi lisensi/kualitas | Placeholder "Gambar belum tersedia" | Halaman produk final |
+| 7 | Target deployment | **cPanel Node.js App (Passenger) + PostgreSQL + media lokal** | Satu app, `media-library/` persisten | Backup/restore & monitoring |
 | 8 | Provider pembayaran | Belum ada | Tidak ada checkout/pembayaran | Phase 11 |
 | 9 | Ongkir, pajak, retur | Belum ada | Tidak ada klaim kebijakan | Phase 11, halaman kebijakan |
-| 10 | Halaman legal (privasi, syarat, retur) | Belum ada | Tidak ada form/lead; belum ada halaman legal final | Publikasi produksi |
+| 10 | Halaman legal (privasi, syarat, retur) | Belum final | Tidak ada form lead; halaman legal menunggu konten resmi | Publikasi produksi |
 | 11 | Kode verifikasi Search Console/Bing | Belum ada | Tidak ada file/kode verifikasi palsu | Submit sitemap |
 | 12 | Analytics/tracking | Belum diputuskan | Tidak ada analytics/pihak ketiga | Pengukuran traffic |
-| 13 | Locale konten EmDash | Masih `en` | Konten ditulis Indonesia; locale CMS tidak diubah | Konsistensi i18n |
-| 14 | Data DEMO | Masih ada | Semua ditandai DEMO; `check:launch` gagal | Publikasi produksi |
-| 15 | Backup/retensi | Belum diputuskan | Prosedur di `docs/10-DEPLOYMENT.md`; retensi contoh 7 harian + 4 mingguan | Operasi produksi |
-| 16 | Admin users & role | Hanya user dev/lokal | Passkey admin; akses dibatasi | Operasi produksi |
-| 17 | Storage media produksi | Cloudflare R2 dipilih untuk Vercel; credential belum ada | Local `uploads/` tetap untuk development | Bucket, API token, public URL, backup |
-| 18 | Email pengiriman server-side | Belum ada | Tidak ada pengiriman email | Form/notifikasi |
-| 19 | Git history `data.db` | Ada di history + remote | File di-untrack; history belum dipurge | Repo aman/publik |
-| 20 | Rotasi `EMDASH_ENCRYPTION_KEY` | Belum | Kunci lokal ada; rotasi belum | Jika history dianggap bocor |
-| 21 | Kebijakan privasi CTA | Belum final | CTA menyatakan situs tidak menyimpan pesan | Publikasi produksi |
-| 22 | Nama merek/legal entity | Belum ada | “ASATECHID Commerce” (placeholder) | Footer/legal/SEO |
-| 23 | Model promo | Belum ada | Section promo disembunyikan; tidak ada banner DEMO | Promo homepage/detail |
-| 24 | Rating, review, jumlah terjual, stok numerik | Belum ada | Field tidak ditampilkan | Kartu/detail produk lengkap |
-| 25 | Galeri, berat, minimum order | Belum ada | Satu gambar utama + spesifikasi yang tersedia | Detail produk/fulfillment |
-| 26 | Halaman merek publik | Filter katalog per merek tersedia di `/products/brand/{id}`; profil/directory merek penuh belum diputuskan | Tile logo menaut ke katalog merek | Profil/directory merek penuh |
-| 27 | Provider pelacakan resi/chat/aplikasi | Belum ada | Fitur tidak dirender | Fitur P1/P2 Phase 9 |
+| 13 | Data DEMO/SEED | Masih ada di fixture/import | Ditandai DEMO; `check:launch` memberi warning | Publikasi final |
+| 14 | Backup/retensi | Prosedur ada di `docs/10-DEPLOYMENT.md`; retensi resmi belum ditetapkan | Backup sebelum deploy/migrasi + rutin disarankan | Operasi produksi |
+| 15 | Admin users & role | Custom auth Argon2id + sesi DB; provisioning via `admin:create` | Tidak ada password default; role admin/editor | Operasi produksi |
+| 16 | Storage media produksi | File lokal persisten `MEDIA_STORAGE_DIR` | `media-library/` di app root, backup terpisah | Selesai untuk cPanel |
+| 17 | Email pengiriman server-side | Belum ada | Tidak ada pengiriman email | Form/notifikasi |
+| 18 | Purge history Git `data.db` | Backup lama masih ada di history | Repo tidak memuat secret production; rotasi kredensial bila perlu | Repo publik aman |
+| 19 | Rotasi password PostgreSQL production | Belum dikonfirmasi selesai | Lakukan rotasi + `unset DATABASE_URL` setelah sesi SSH | Keamanan kredensial |
+| 20 | Kebijakan privasi CTA/inquiry | Form inquiry menyimpan data ke PostgreSQL; teks privasi final belum ada | Hanya simpan data yang dikirim pengguna; akses admin-only | Publikasi produksi |
+| 21 | Nama merek/legal entity | "ASATECHID Commerce" masih placeholder | Tampilkan nama sesuai konten resmi | Footer/legal/SEO |
+| 22 | Model promo | Belum ada | Tidak ada banner promo DEMO | Promo homepage/detail |
+| 23 | Rating, review, jumlah terjual, stok numerik | Belum ada | Field tidak ditampilkan | Kartu/detail produk lengkap |
+| 24 | Galeri, berat, minimum order | Belum ada | Satu gambar utama + spesifikasi tersedia | Detail produk/fulfillment |
+| 25 | Provider pelacakan resi/chat/aplikasi | Belum ada | Fitur tidak dirender | Fitur lanjutan |
+| 26 | Housekeeping sesi kedaluwarsa | Dibersihkan saat login sukses | Tidak ada cron khusus; tambah bila traffic tinggi | Operasi jangka panjang |
+| 27 | Trusted proxy/IP | `TRUST_PROXY` opt-in; production cPanel disarankan `true` setelah verifikasi header proxy | Default `false` (pakai `clientAddress`) | Rate limit akurat |
 
 ## Keputusan yang sudah diambil
 
-Lihat `docs/DECISIONS.md` (ADR-001…ADR-041). Yang paling relevan untuk launch:
+Lihat `docs/DECISIONS.md` (ADR-001 s.d. ADR-066). Yang paling relevan:
 
-- ADR-026/027: CTA kontak config-driven, tanpa form/lead.
-- ADR-028: CSP publik + nonce, HSTS, header keamanan.
-- ADR-029: audit situs & launch check sebagai gerbang rilis.
-- ADR-035: route `/products` dipertahankan; hero/banner DEMO lama dihapus; realignment dimulai sebagai vertical slice P0.
+- ADR-050 s.d. ADR-066: backend custom Drizzle/PostgreSQL, auth admin, media extensionless, importer resync, sitemap/robots custom, resolusi IP via `TRUST_PROXY`, batas offset pagination, penghapusan EmDash.
+- ADR-028/029: CSP nonce + HSTS, audit situs & launch check sebagai gerbang rilis.
+- ADR-035: route `/products` dipertahankan; hero/banner DEMO lama dihapus.
 
 ## Cara menutup keputusan
 
 1. Pemilik memberi nilai/keputusan resmi (bukan contoh).
-2. Update `.env`/seed/konten, lalu jalankan `npm run check:launch`.
-3. Jalankan `npm run audit:site -- --base <origin> --production`.
-4. Catat keputusan di `docs/DECISIONS.md` dan perubahan di
-   `docs/CHANGELOG.md`.
-5. Hapus baris terkait dari tabel ini atau tandai selesai.
+2. Update env di cPanel/konten admin, lalu jalankan `npm run check:launch`.
+3. Jalankan `npm run audit:site -- --base https://securesystem.id --production`.
+4. Catat keputusan di `docs/DECISIONS.md` dan perubahan di `docs/CHANGELOG.md`.
+5. Tandai baris terkait di tabel ini selesai.

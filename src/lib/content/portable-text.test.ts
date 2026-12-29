@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { PortableTextBlock } from "emdash";
-import { normalizePortableTextBlocks } from "../../utils/post.ts";
+import {
+	normalizePortableTextBlocks,
+	type PortableTextBlock,
+} from "../../utils/post.ts";
 
 const paragraph = {
 	_type: "block",

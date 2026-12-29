@@ -1,5 +1,7 @@
 # 11 — Implementation Roadmap
 
+> Catatan 2026-12-29: Phase 0–10 di bawah adalah catatan historis proyek yang awalnya memakai EmDash/SQLite. Per ADR-066, runtime kini 100% backend custom Astro SSR + Drizzle/PostgreSQL; lihat `docs/10-DEPLOYMENT.md` dan `docs/TODO.md` untuk status aktual.
+
 Kerjakan berurutan. Jangan mulai fase berikutnya sebelum acceptance criteria fase berjalan dipenuhi atau blocker ditulis eksplisit.
 
 ## Phase 0 — Discovery & scaffold

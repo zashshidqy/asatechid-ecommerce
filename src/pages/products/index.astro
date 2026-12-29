@@ -1,4 +1,5 @@
 ---
+import { isDatabaseConfigured } from "../../lib/db/client";
 import { listPublishedProducts } from "../../lib/db/repositories/products";
 import { listPublishedProductCategories } from "../../lib/db/repositories/categories";
 import { listPublishedBrands } from "../../lib/db/repositories/brands";
@@ -12,11 +13,19 @@ import BrandTile from "../../components/BrandTile.astro";
 import CatalogLayout from "../../components/CatalogLayout.astro";
 
 const offset = Number.parseInt(Astro.url.searchParams.get("offset") ?? "0", 10) || 0;
-const productsResult = await listPublishedProducts({ limit: 20, offset });
+let productsResult: Awaited<ReturnType<typeof listPublishedProducts>> = { items: [], nextOffset: null };
+let categories: ReturnType<typeof termFromRow>[] = [];
+let brands: Awaited<ReturnType<typeof listPublishedBrands>>["items"] = [];
+if (isDatabaseConfigured()) {
+	try {
+		productsResult = await listPublishedProducts({ limit: 20, offset });
+		categories = (await listPublishedProductCategories()).map(termFromRow);
+		brands = (await listPublishedBrands({ limit: 10, offset: 0 })).items;
+	} catch {
+		console.error("Katalog produk: database tidak dapat dimuat.");
+	}
+}
 const products = productsResult.items.map(productCardFromRow);
-const categories = (await listPublishedProductCategories()).map(termFromRow);
-const brandsResult = await listPublishedBrands({ limit: 10, offset: 0 });
-const brands = brandsResult.items;
 const nextOffset = productsResult.nextOffset;
 const resultLabel = `${products.length} produk${nextOffset !== null ? " pada halaman ini" : ""}`;
 ---

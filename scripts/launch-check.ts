@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Production launch checklist.
+ * Production launch checklist for the custom Astro + PostgreSQL backend.
  *
  * Usage:
  *   node --experimental-strip-types scripts/launch-check.ts
  *   node --experimental-strip-types scripts/launch-check.ts --staging
  *
- * `--staging` downgrades missing contact data and DEMO content to warnings.
- * Without it, the script exits non-zero until production data is in place.
+ * `--staging` downgrades missing contact data and local env blockers to wording
+ * in logs; production requires the custom backend env variables.
  */
 
 import { execFileSync } from "node:child_process";
@@ -56,39 +56,39 @@ function readEnvFile(): Record<string, string> {
 
 const env = { ...readEnvFile(), ...process.env };
 
-// --- Secrets -------------------------------------------------------------
-const encryptionKey = env.EMDASH_ENCRYPTION_KEY?.trim() ?? "";
-if (!encryptionKey) {
-	fail("EMDASH_ENCRYPTION_KEY is missing");
+// --- Session secret ------------------------------------------------------
+const sessionSecret = env.SESSION_SECRET?.trim() ?? "";
+if (!sessionSecret) {
+	fail("SESSION_SECRET is missing (required to sign admin sessions)");
 } else if (
-	/replace|example|changeme|placeholder/i.test(encryptionKey) ||
-	encryptionKey.length < 32
+	/replace|example|changeme|placeholder/i.test(sessionSecret) ||
+	sessionSecret.length < 32
 ) {
-	fail("EMDASH_ENCRYPTION_KEY looks like a placeholder or is too short");
+	fail("SESSION_SECRET looks like a placeholder or is shorter than 32 characters");
 } else {
-	pass("EMDASH_ENCRYPTION_KEY is set and not a placeholder");
+	pass("SESSION_SECRET is set and not a placeholder");
 }
 
 // --- Public origin -------------------------------------------------------
-const siteUrl = env.EMDASH_SITE_URL?.trim() ?? env.SITE_URL?.trim() ?? "";
+const siteUrl = env.SITE_URL?.trim() ?? "";
 if (!siteUrl) {
-	fail("EMDASH_SITE_URL is not set (canonical URLs would follow the request host)");
+	fail("SITE_URL is not set (canonical URLs would follow the request host)");
 } else {
 	try {
 		const parsed = new URL(siteUrl);
 		if (parsed.protocol !== "https:") {
-			fail(`EMDASH_SITE_URL must use https:// in production (got ${parsed.protocol})`);
+			fail(`SITE_URL must use https:// in production (got ${parsed.protocol})`);
 		} else if (
 			["localhost", "127.0.0.1", "0.0.0.0", "::1"].includes(parsed.hostname) ||
 			parsed.hostname.endsWith(".example.com") ||
 			parsed.hostname === "example.com"
 		) {
-			fail(`EMDASH_SITE_URL still points at a placeholder host (${parsed.hostname})`);
+			fail(`SITE_URL still points at a placeholder host (${parsed.hostname})`);
 		} else {
-			pass(`EMDASH_SITE_URL is an HTTPS origin (${parsed.origin})`);
+			pass(`SITE_URL is an HTTPS origin (${parsed.origin})`);
 		}
 	} catch {
-		fail("EMDASH_SITE_URL is not a valid absolute URL");
+		fail("SITE_URL is not a valid absolute URL");
 	}
 }
 
@@ -100,7 +100,7 @@ const contact = resolveInquiryContact({
 for (const issue of contact.issues) fail(issue);
 if (!contact.whatsappNumber && !contact.email) {
 	const message =
-		"No inquiry channel is configured; product CTAs will stay disabled (Phase 6 behaviour).";
+		"No inquiry channel is configured; product CTAs will stay disabled.";
 	if (staging) warn(message);
 	else fail(message);
 } else {
@@ -109,17 +109,56 @@ if (!contact.whatsappNumber && !contact.email) {
 	);
 }
 
-// --- DEMO data -----------------------------------------------------------
+// --- Database & deployment target ---------------------------------------
+const databaseUrl = env.DATABASE_URL?.trim() ?? "";
+if (!databaseUrl) {
+	const message = "DATABASE_URL is not set (required for PostgreSQL runtime)";
+	if (staging) warn(message);
+	else fail(message);
+} else if (!/^postgres(?:ql)?:\/\//i.test(databaseUrl)) {
+	fail("DATABASE_URL must be a postgresql:// connection string");
+} else {
+	try {
+		const parsed = new URL(databaseUrl);
+		if (!parsed.hostname || !parsed.pathname || parsed.pathname === "/") {
+			fail("DATABASE_URL must include host and database name");
+		} else {
+			pass(`DATABASE_URL points at PostgreSQL database (${parsed.hostname}${parsed.pathname})`);
+		}
+	} catch {
+		fail("DATABASE_URL is not a valid URL (special characters in the password must be URL-encoded)");
+	}
+}
+
+const mediaDir = env.MEDIA_STORAGE_DIR?.trim() ?? "";
+if (mediaDir) {
+	pass(`MEDIA_STORAGE_DIR is set (${mediaDir})`);
+} else {
+	warn(
+		"MEDIA_STORAGE_DIR is not set; default ./media-library is used. Ensure it is persistent and backed up in cPanel.",
+	);
+}
+
+const trustProxy = env.TRUST_PROXY?.trim().toLowerCase() ?? "";
+if (["1", "true", "yes", "on"].includes(trustProxy)) {
+	pass("TRUST_PROXY is enabled (rate limits use X-Forwarded-For behind cPanel)");
+} else {
+	warn(
+		"TRUST_PROXY is not enabled; behind cPanel/LiteSpeed all clients may share one rate-limit bucket. Set TRUST_PROXY=true after verifying the proxy overwrites/appends X-Forwarded-For.",
+	);
+}
+
+// --- Content fixtures / existing assets ---------------------------------
 const seedPath = `${root}seed/seed.json`;
 if (!existsSync(seedPath)) {
-	fail("seed/seed.json is missing");
+	warn("seed/seed.json development fixture is missing");
 } else {
 	const seed = readFileSync(seedPath, "utf8");
 	const demoMatches = [...seed.matchAll(/\bDEMO\b/gi)].length;
 	if (demoMatches > 0) {
-		const message = `seed/seed.json still contains ${demoMatches} DEMO marker(s); replace DEMO products/posts/pages before launch`;
-		if (staging) warn(message);
-		else fail(message);
+		warn(
+			`seed/seed.json contains ${demoMatches} DEMO marker(s) (development fixture; verify production PostgreSQL content is official)`,
+		);
 	} else {
 		pass("seed/seed.json has no DEMO markers");
 	}
@@ -127,39 +166,6 @@ if (!existsSync(seedPath)) {
 
 if (existsSync(`${root}public/og-default-demo.png`)) {
 	warn("public/og-default-demo.png is still the default social image (DEMO asset)");
-}
-
-// --- Cloud environment (production only) -----------------------------------
-const isVercel = env.VERCEL === "1";
-if (isVercel || !staging) {
-	const databaseUrl = env.DATABASE_URL?.trim() ?? "";
-	if (!databaseUrl) {
-		fail("DATABASE_URL is not set (required for production PostgreSQL)");
-	} else if (!/^postgres(?:ql)?:\/\//i.test(databaseUrl)) {
-		fail("DATABASE_URL must be a postgresql:// connection string (Neon)");
-	} else {
-		pass("DATABASE_URL is a PostgreSQL connection string");
-	}
-
-	const s3Endpoint = env.S3_ENDPOINT?.trim() ?? "";
-	const s3Region = env.S3_REGION?.trim() ?? "";
-	const s3Bucket = env.S3_BUCKET?.trim() ?? "";
-	const s3AccessKey = env.S3_ACCESS_KEY_ID?.trim() ?? "";
-	const s3SecretKey = env.S3_SECRET_ACCESS_KEY?.trim() ?? "";
-	if (!s3Endpoint || !s3Region || !s3Bucket || !s3AccessKey || !s3SecretKey) {
-		fail("S3_* variables incomplete (S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY required for R2)");
-	} else {
-		pass("S3_* variables set for Cloudflare R2 media storage");
-	}
-
-	const redisUrl = env.REDIS_URL?.trim() ?? "";
-	if (!redisUrl) {
-		fail("REDIS_URL is not set (required for Vercel session persistence)");
-	} else if (!/^rediss?:\/\//i.test(redisUrl)) {
-		fail("REDIS_URL must be a redis:// or rediss:// connection string (Upstash)");
-	} else {
-		pass("REDIS_URL is a Redis connection string");
-	}
 }
 
 // --- Repository hygiene --------------------------------------------------
@@ -174,18 +180,20 @@ try {
 			file === ".env" ||
 			file.startsWith("data.db") ||
 			file.startsWith("uploads/") ||
-			/\.(sqlite|sqlite3)$/i.test(file),
+			file.startsWith("media-library/") ||
+			/\.(sqlite|sqlite3|dump)$/i.test(file) ||
+			/backup.*\.(sql|tar|gz|zip)$/i.test(file),
 	);
 	if (sensitive.length > 0) {
 		fail(`Sensitive local data is tracked in git: ${sensitive.join(", ")}`);
 	} else {
-		pass("No database, uploads, or .env files are tracked in git");
+		pass("No database, uploads, media-library, or .env files are tracked in git");
 	}
 
 	const history = git(["log", "--all", "--oneline", "--", "data.db*"]);
 	if (history) {
 		warn(
-			"Git history still contains a data.db backup. If this repository is or will be public, purge history and rotate EMDASH_ENCRYPTION_KEY.",
+			"Git history still contains a data.db backup. If this repository is public, purge history and rotate production credentials.",
 		);
 	}
 } catch {

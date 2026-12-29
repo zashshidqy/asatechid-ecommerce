@@ -23,7 +23,7 @@ test("normalizePagination applies safe defaults and bounds", () => {
 	);
 });
 
-test("normalizePagination ignores invalid numbers", () => {
+test("normalizePagination ignores invalid numbers and caps deep offsets", () => {
 	assert.deepEqual(
 		normalizePagination({ limit: Number.NaN, offset: Number.POSITIVE_INFINITY }),
 		{ limit: 20, offset: 0 },
@@ -31,6 +31,14 @@ test("normalizePagination ignores invalid numbers", () => {
 	assert.deepEqual(normalizePagination({ limit: 0, offset: 0 }), {
 		limit: 1,
 		offset: 0,
+	});
+	assert.deepEqual(normalizePagination({ offset: 9_999_999 }), {
+		limit: 20,
+		offset: 100_000,
+	});
+	assert.deepEqual(normalizePagination({ offset: 120 }, { maxOffset: 100 }), {
+		limit: 20,
+		offset: 100,
 	});
 });
 

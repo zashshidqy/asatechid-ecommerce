@@ -1,133 +1,103 @@
 # ASATECHID Commerce
 
 Website kedua ASATECHID: storefront/katalog produk dan pusat konten edukasi.
-Dibangun dengan **Astro** + **TypeScript** + **EmDash CMS**.
 
-> **Status: Phase 7 — Launch hardening.** Konten saat ini adalah DEMO/SEED.
-> Katalog produk, artikel, metadata SEO, sitemap, robots, redirect, panel SEO
-> Review, CTA WhatsApp/email, serta header keamanan (CSP publik + nonce, HSTS)
-> sudah berjalan di atas EmDash. Data produk, harga, domain, nomor kontak
-> resmi, dan konfigurasi pembayaran belum tersedia dan tidak boleh dikarang.
+Dibangun dengan **Astro 7 SSR + TypeScript + Drizzle ORM + PostgreSQL** dan admin custom di `/admin`. EmDash sudah dihapus dari runtime; data historisnya tetap disimpan terpisah sebagai sumber/backup/import.
+
+> **Status: 2026-12-29.** Situs publik, admin custom (konten, media, settings, redirect, inquiry), auth sesi, sitemap/robots custom, dan media persisten sudah berjalan. Konten yang berasal dari seed/import tetap ditandai DEMO/SEED sampai data resmi tersedia. Jangan mengarang produk, harga, domain, kontak, atau konfigurasi pembayaran.
 
 ## Prasyarat
 
-- Node.js 22.23.4 atau lebih baru (wajib; v22.22.2 ditolak oleh Astro/EmDash)
-- npm
+- Node.js >= 22.23.4
+- npm 10+
+- PostgreSQL (lokal atau production)
 
 ## Setup lokal
 
 ```bash
-npm install
-cp .env.example .env        # jika ada; jika tidak, buat lewat perintah di bawah
-npx emdash secrets generate --write .env
-npm run dev
+npm ci
+cp .env.example .env   # isi DATABASE_URL, SESSION_SECRET >= 32, SITE_URL lokal
+npm run db:migrate
+npm run dev            # http://localhost:4321
 ```
 
-Buka:
+Admin lokal: `http://localhost:4321/admin/login`. Buat akun lewat provisioning env (tanpa password default):
 
-- Situs publik: http://localhost:4321/
-- Admin EmDash: http://localhost:4321/_emdash/admin
-
-Setup wizard pertama kali akan membuat database SQLite (`data.db`), menjalankan
-migrasi, dan menerapkan seed DEMO.
+```bash
+ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run admin:create
+```
 
 ### Variabel environment
 
-| Variabel | Wajib | Keterangan |
-|---|---|---|
-| `EMDASH_ENCRYPTION_KEY` | Ya (lokal & produksi) | Kunci enkripsi secret plugin. Jangan commit `.env`. |
-| `EMDASH_SITE_URL` | Produksi | Origin publik (tanpa path), mis. `https://www.example.com`. Dipakai untuk canonical, OG URL, sitemap, dan robots.txt. Bila kosong, dipakai origin request (cukup untuk lokal). |
-| `INQUIRY_WHATSAPP_NUMBER` | Opsional | Nomor WhatsApp format internasional (tanpa awalan `0`), mis. `+62 8xx xxxx xxxx`. Bila kosong/tidak valid, CTA WhatsApp tidak dirender. |
-| `INQUIRY_EMAIL` | Opsional | Alamat email kontak. Bila kosong/tidak valid, CTA email tidak dirender. |
-
-`.env` sudah di-gitignore. Backup kunci ini sebelum deploy — tanpa kunci,
-secret plugin terenkripsi tidak bisa didekripsi. Domain produksi belum
-ditentukan, jadi jangan mengisi nilai contoh di atas ke production.
-
-### CTA inquiry
-
-Halaman detail produk menampilkan CTA WhatsApp dan/atau email hanya untuk kanal
-yang dikonfigurasi. Pesan otomatis memuat judul dan URL produk. Bila kedua
-kanal kosong, CTA diganti tombol nonaktif dengan pesan yang jelas — tidak ada
-tautan rusak atau status sukses palsu. Tidak ada form atau penyimpanan lead
-pada fase ini; situs tidak menyimpan isi pesan.
+Lihat `.env.example` dan `docs/10-DEPLOYMENT.md`. Inti: `DATABASE_URL`, `SESSION_SECRET`, `SITE_URL`, `MEDIA_STORAGE_DIR`, `TRUST_PROXY`, serta opsional `INQUIRY_WHATSAPP_NUMBER` dan `INQUIRY_EMAIL`. Jangan commit `.env`.
 
 ## Perintah
 
 ```bash
-npm run dev        # dev server (Astro + EmDash)
-npm run build      # build production
-npm run preview    # preview hasil build
-npm run start      # jalankan server produksi (dist/server/entry.mjs)
-npm run typecheck  # astro check (TypeScript)
-npm test           # unit test SEO Review + inquiry + kontras
+npm run dev              # dev server
+npm run build            # build production
+npm run start            # jalankan dist/server/entry.mjs
+npm run typecheck        # astro check
+npm test                 # unit test node:test
 npm run audit:site -- --base http://localhost:4321
-npm run check:launch           # gerbang data produksi (gagal bila DEMO/env belum siap)
-npm run check:launch:staging   # versi longgar untuk staging
+npm run verify:deploy -- https://securesystem.id
+npm run check:launch     # gerbang env/higiene produksi
+npm run db:generate      # generate migration Drizzle
+npm run db:migrate       # terapkan migration
+npm run db:check         # cek konsistensi migration
+npm run admin:create     # provisioning admin dari env
+npm run db:import:emdash # dry-run import/resync data EmDash historis
 ```
-
-`audit:site` memerlukan server yang berjalan. Tambahkan `--production` saat
-mengaudit build produksi agar dev-bypass/API admin ikut diperiksa.
 
 ## Stack
 
 | Komponen | Versi |
 |---|---|
 | Astro | ^7.4.2 |
-| EmDash | ^1.3.0 |
+| Drizzle ORM / pg | ^0.45.4 / ^8.23.1 |
 | @astrojs/node | ^11.1.5 |
-| @emdash-cms/blocks | ^1.3.1 |
-| React (admin EmDash) | ^19.2.4 |
+| Admin auth | `@node-rs/argon2`, sesi HMAC PostgreSQL |
+| UI publik | Astro + Tailwind + Motion/GSAP/Lenis progresif |
 
-Runtime lokal: Node.js + SQLite (`./data.db`) + local file storage (`./uploads`).
-Deployment target belum dikunci (Node vs Cloudflare Workers + D1 + R2).
+Deployment target: cPanel Node.js App (Passenger) + PostgreSQL + `media-library/` persisten.
 
 ## Struktur proyek
 
 | Path | Fungsi |
 |---|---|
-| `astro.config.mjs` | Integrasi EmDash, adapter Node, database SQLite, storage lokal |
-| `src/live.config.ts` | Registrasi EmDash loader (boilerplate) |
-| `seed/seed.json` | Definisi schema + konten DEMO |
-| `src/styles/tokens.css` | Token desain provisional (warna, font, spacing) |
-| `src/styles/global.css` | Reset + primitif shell (button, card, form, prose, dll.) |
-| `src/components/` | Header, footer, logo, card, badge, breadcrumb, empty state, field |
-| `src/layouts/Base.astro` | Layout publik: head, skip link, header/footer, `main` |
-| `src/middleware.ts` | CSP publik + nonce, HSTS, header keamanan |
-| `src/scripts/site-header.ts` | Progressive enhancement header (label LiveSearch, Escape menu) |
-| `src/pages/` | Halaman publik (server-rendered) |
-| `src/lib/seo-review/` | Engine audit murni + adapter metadata SEO Review |
-| `src/lib/inquiry/` | Normalisasi kontak + pembentuk tautan WhatsApp/email |
-| `src/lib/design/` | Helper kontras WCAG + test token |
-| `src/plugins/seo-review/` | Plugin native: panel editor + publish gate |
-| `scripts/site-audit.mjs` | Audit SEO/a11y/header/sitemap tanpa dependency |
-| `scripts/launch-check.ts` | Gerbang env, DEMO, file sensitif, dokumen |
-| `emdash-env.d.ts` | Tipe koleksi (di-regenerate saat `dev`) |
-| `docs/` | PRD, keamanan, testing, deployment, roadmap, keputusan |
+| `astro.config.mjs` | Adapter Node standalone, env inquiry, konfigurasi Vite |
+| `src/pages/` | Route publik, admin, API (`/api/health`, `/api/inquiry`, `/api/search`, `/api/admin/*`) |
+| `src/pages/sitemap.xml.ts`, `robots.txt.ts` | Sitemap/robots custom dari PostgreSQL |
+| `src/lib/db/` | Schema Drizzle, client pool, repository publik/admin |
+| `src/lib/api/` | Validasi & serialisasi API admin/publik |
+| `src/lib/auth/` | Password Argon2id, sesi HMAC, guard role |
+| `src/lib/media/` | Storage file persisten + URL extensionless `/media/<base>~<ext>` |
+| `src/lib/security/` | Origin/CSRF, rate limit, resolusi IP klien (`TRUST_PROXY`) |
+| `src/lib/seo/` | Builder sitemap/robots, structured data |
+| `src/pages/admin/` | Shell admin custom (dashboard, konten, media, settings, redirect, inquiry) |
+| `scripts/import-emdash.ts` | Importer/resync dry-run default dari `data.db`/`uploads` historis |
+| `scripts/site-audit.mjs`, `verify-deploy.mjs`, `launch-check.ts` | Audit rilis & deployment |
+| `drizzle/` | Migration SQL custom |
+| `seed/seed.json` | Fixture pengembangan (DEMO) |
+| `docs/` | PRD, keamanan, testing, deployment, keputusan |
 
 ## Batasan saat ini
 
-- Token desain masih provisional; brand final belum ada.
-- Panel SEO Review hanya mengaudit revisi draf terakhir yang tersimpan; ketikan yang belum disimpan belum terlihat.
-- Skor SEO Review adalah panduan internal, bukan prediksi peringkat Google.
-- CTA WhatsApp/email nonaktif sampai `INQUIRY_WHATSAPP_NUMBER`/`INQUIRY_EMAIL` diisi dengan nilai resmi.
-- Belum ada form inquiry, penyimpanan lead, atau halaman kontak khusus (Phase 6 memilih CTA saja).
-- Data DEMO di seed/database harus diganti sebelum publikasi; `npm run check:launch` sengaja gagal sampai itu dilakukan.
-- `data.db.bak-20261026` sudah di-untrack, tetapi masih ada di history Git/remote. Purge history dan rotasi kunci sebelum repo dianggap aman/publik.
-- Dua input LiveSearch mendapat `aria-label` dari script klien karena komponen EmDash tidak menyediakan label server-side.
-- Bundle admin EmDash > 500 kB memicu warning Vite; halaman publik hanya memuat CSS + LiveSearch kecil.
-- Target deployment belum dikunci; konfigurasi saat ini Node + SQLite + storage lokal.
-- `docs/00-PROJECT-BRIEF.md`, `docs/02-ARCHITECTURE.md`, `docs/04`–`07`, dan `docs/13`–`17` belum dibuat.
-
-Lihat `docs/11-ROADMAP.md` untuk urutan fase dan acceptance criteria.
+- Token desain/brand guideline final belum tersedia.
+- Konten DEMO/SEED harus diganti data resmi sebelum publikasi penuh.
+- Editor body konten memakai teks minimal (`##`/`###` + paragraf), bukan WYSIWYG/revisi/preview.
+- Rate limit in-memory per proses; multi-proses membutuhkan penyimpanan bersama.
+- Audit dependency runtime: 0 vulnerability; sisa 4 moderate pada dev dependency `drizzle-kit`.
+- `docs/12-OPEN-DECISIONS.md` mencatat keputusan bisnis yang belum tersedia.
 
 ## Dokumentasi
 
-- EmDash: https://docs.emdashcms.com/
-- Astro: https://docs.astro.build/
 - Aturan kerja agent: `docs/AGENTS.md`
 - PRD: `docs/01-PRD.md`
 - Keamanan: `docs/08-SECURITY.md`
 - Testing: `docs/09-TESTING.md`
 - Deployment & backup: `docs/10-DEPLOYMENT.md`
-- Keputusan terbuka: `docs/12-OPEN-DECISIONS.md`
+- Panduan cPanel: `docs/13-CPANEL-UPLOAD.md`
+- Keputusan teknis: `docs/DECISIONS.md`
+- TODO: `docs/TODO.md`
+- Changelog: `docs/CHANGELOG.md`

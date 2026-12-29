@@ -28,8 +28,7 @@ export type CustomPageResolution =
 
 /**
  * Classifies a custom page row for public rendering. Draft, archived, and
- * scheduled rows are hidden (404); a missing row allows the temporary legacy
- * fallback while EmDash is still in service.
+ * scheduled rows are hidden (404), same as a missing row.
  */
 export function resolveCustomPageRow(
 	row: PageRow | null | undefined,
@@ -38,10 +37,4 @@ export function resolveCustomPageRow(
 	if (!row) return { state: "not_found" };
 	if (!isPublishedPage(row, now)) return { state: "hidden" };
 	return { state: "visible", page: row };
-}
-
-export function shouldFallbackToLegacyPage(
-	resolution: CustomPageResolution,
-): boolean {
-	return resolution.state === "not_found";
 }
