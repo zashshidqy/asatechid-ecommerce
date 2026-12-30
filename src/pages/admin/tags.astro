@@ -9,13 +9,14 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 >
 	<p id="tag-feedback" class="adm-alert" role="status" hidden></p>
 
-	<div class="adm-collection">
+	<div id="tag-workspace" class="adm-collection">
 		<section class="adm-panel" aria-labelledby="tag-list-title">
 			<div class="adm-panel__head">
 				<div>
 					<h2 id="tag-list-title" class="adm-panel__title">Daftar tag</h2>
 					<p class="adm-panel__sub">Tag dipilih dari editor artikel.</p>
 				</div>
+				<button id="tag-new" class="adm-btn adm-btn--sm" type="button">Tambah tag</button>
 			</div>
 
 			<div class="adm-toolbar">
@@ -40,7 +41,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 			</div>
 		</section>
 
-		<aside class="adm-collection__aside">
+		<aside id="tag-editor" class="adm-collection__aside">
 			<section class="adm-panel" aria-labelledby="tag-form-title">
 				<div class="adm-panel__head">
 					<h2 id="tag-form-title" class="adm-panel__title">Tag baru</h2>
@@ -93,6 +94,18 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	const submitButton = requireEl("tag-submit", HTMLButtonElement);
 	const cancelButton = requireEl("tag-cancel", HTMLButtonElement);
 	const formTitle = requireEl("tag-form-title", HTMLElement);
+	const workspace = requireEl("tag-workspace", HTMLElement);
+	const editor = requireEl("tag-editor", HTMLElement);
+	const newButton = requireEl("tag-new", HTMLButtonElement);
+
+	function showEditor(): void {
+		workspace.classList.add("is-editing");
+		editor.scrollIntoView({ behavior: "smooth", block: "start" });
+	}
+
+	function hideEditor(): void {
+		workspace.classList.remove("is-editing");
+	}
 	const searchInput = requireEl("tag-search", HTMLInputElement);
 	const refreshButton = requireEl("tag-refresh", HTMLButtonElement);
 
@@ -120,7 +133,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 		formTitle.textContent = "Edit tag";
 		cancelButton.hidden = false;
 		submitButton.textContent = "Simpan perubahan";
-		form.scrollIntoView({ behavior: "smooth", block: "start" });
+		showEditor();
 	}
 
 	function renderList(): void {
@@ -236,6 +249,12 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	cancelButton.addEventListener("click", () => {
 		resetForm();
 		showFeedback(feedback, "");
+		hideEditor();
+	});
+	newButton.addEventListener("click", () => {
+		resetForm();
+		showFeedback(feedback, "");
+		showEditor();
 	});
 	refreshButton.addEventListener("click", () => void loadList(true));
 	searchInput.addEventListener("keydown", (event) => {

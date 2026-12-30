@@ -9,7 +9,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 >
 	<p id="product-feedback" class="adm-alert" role="status" hidden></p>
 
-	<div class="adm-collection">
+	<div id="product-workspace" class="adm-collection">
 		<section class="adm-panel" aria-labelledby="product-list-title">
 			<div class="adm-panel__head">
 				<div>
@@ -56,7 +56,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 			</div>
 		</section>
 
-		<aside class="adm-collection__aside">
+		<aside id="product-editor" class="adm-collection__aside">
 			<section class="adm-panel" aria-labelledby="product-form-title">
 				<div class="adm-panel__head">
 					<h2 id="product-form-title" class="adm-panel__title">Produk baru</h2>
@@ -315,6 +315,18 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	const submitButton = requireEl("product-submit", HTMLButtonElement);
 	const cancelButton = requireEl("product-cancel", HTMLButtonElement);
 	const formTitle = requireEl("product-form-title", HTMLElement);
+	const workspace = requireEl("product-workspace", HTMLElement);
+	const editor = requireEl("product-editor", HTMLElement);
+
+	function showEditor(): void {
+		workspace.classList.add("is-editing");
+		editor.scrollIntoView({ behavior: "smooth", block: "start" });
+		nameInput.focus({ preventScroll: true });
+	}
+
+	function hideEditor(): void {
+		workspace.classList.remove("is-editing");
+	}
 
 	bindAutoSlug(nameInput, slugInput);
 
@@ -621,7 +633,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 		}
 		if (!optionsLoaded) await loadOptions();
 		fillForm(item);
-		form.scrollIntoView({ behavior: "smooth", block: "start" });
+		showEditor();
 	}
 
 	async function removeItem(item: ProductSummary): Promise<void> {
@@ -723,11 +735,12 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	cancelButton.addEventListener("click", () => {
 		resetForm();
 		showFeedback(feedback, "");
+		hideEditor();
 	});
 	newButton.addEventListener("click", () => {
 		resetForm();
 		showFeedback(feedback, "");
-		form.scrollIntoView({ behavior: "smooth", block: "start" });
+		showEditor();
 	});
 	refreshButton.addEventListener("click", () => void loadList(true));
 	filterStatus.addEventListener("change", () => void loadList(true));

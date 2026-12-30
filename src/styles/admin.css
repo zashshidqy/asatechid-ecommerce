@@ -892,9 +892,40 @@ body.adm-body .admin-muted {
 
 .adm-collection {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 340px;
+	grid-template-columns: minmax(0, 1fr) 380px;
 	gap: 1.25rem;
 	align-items: start;
+}
+
+/* Collection pages open create/edit forms as a focused full-width workspace.
+   List stays simple; editor gets room for long forms. */
+.adm-collection__aside {
+	min-width: 0;
+}
+
+@media (min-width: 1025px) {
+	.adm-collection.is-editing {
+		display: block;
+	}
+
+	.adm-collection.is-editing > section {
+		display: none;
+	}
+
+	.adm-collection.is-editing > .adm-collection__aside {
+		position: static;
+		width: min(100%, 980px);
+		margin: 0 auto;
+	}
+
+	.adm-collection.is-editing .adm-panel {
+		padding: 1.75rem 2rem;
+	}
+
+	.adm-collection.is-editing .admin-form__grid,
+	.adm-collection.is-editing .adm-form-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
 }
 
 .adm-collection__aside {

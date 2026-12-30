@@ -6,6 +6,7 @@ Status per 2026-12-30.
 
 - [x] Rapikan shell admin: topbar responsif, aksi Lihat situs, hierarki judul, sidebar mobile auto-close, card/toolbar/button konsisten.
 - [x] Selaraskan styling halaman Inquiry dan Redirect lama dengan collection custom.
+- [x] Buka editor produk, artikel, hero, CCTV, kategori, brand, tag, dan penulis sebagai workspace fokus lebar dari halaman list.
 - [ ] Uji manual seluruh halaman admin pada desktop dan mobile dengan akun admin production.
 - [ ] Tambah preview media inline pada field URL gambar bila editor sering memasukkan URL manual.
 

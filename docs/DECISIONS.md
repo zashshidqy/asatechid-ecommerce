@@ -1,5 +1,15 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-068 - Editor collection memakai workspace fokus pada halaman list
+
+**Status:** diterima (2026-12-30)
+
+**Konteks:** Form create/edit collection panjang berada di aside sempit sehingga sulit dipindai dan diisi.
+
+**Keputusan:** Tombol tambah dan edit mengaktifkan mode `is-editing` pada halaman collection yang sama. Daftar disembunyikan, editor memakai lebar maksimum 980px, form grid dua kolom pada desktop, dan tombol batal kembali ke daftar. Mobile tetap satu kolom.
+
+**Konsekuensi:** URL tidak berubah dan backend/API tetap sama. Route editor terpisah dapat ditambahkan bila browser back/deep-link ke draft menjadi kebutuhan nyata.
+
 ## ADR-067 - TRUST_PROXY opt-in, batas offset pagination, dan housekeeping sesi
 
 **Status:** diterima (2026-12-29)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-30 — Workspace editor admin fokus
+
+- Tombol tambah dan aksi edit pada produk, artikel, hero, CCTV, kategori, brand, tag, dan penulis kini membuka workspace editor fokus lebar; daftar disembunyikan sementara agar form panjang tidak terjepit di panel samping.
+- Tombol batal mengembalikan tampilan daftar; layout editor tetap responsif dan form grid memakai dua kolom pada desktop.
+
 ## 2026-12-30 — Rapikan seluruh shell admin custom
 
 - Admin shell kini punya hierarki visual lebih jelas: breadcrumb kecil, judul responsif, aksi `Lihat situs` di topbar, panel dengan spacing/border/shadow konsisten, toolbar filter yang mudah dibaca, dan target tombol lebih nyaman.
