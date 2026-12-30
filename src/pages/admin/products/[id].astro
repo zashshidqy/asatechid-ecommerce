@@ -736,8 +736,5 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	});
 	moreButton.addEventListener("click", () => void loadList(false));
 
-	void Promise.all([loadOptions(), loadList(true)]);
-
-	const editId = window.location.pathname.split("/").filter(Boolean).pop();
-	if (editId && editId !== "new") void startEdit(editId);
+	void startEdit(window.location.pathname.split("/").filter(Boolean).pop() ?? "");
 </script>

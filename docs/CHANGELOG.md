@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30 — Perbaiki edit produk dan artikel gagal karena relasi ambigu
+
+- Relasi `productRelated`/`postRelated` kini memakai `relationName` eksplisit sehingga query detail produk/artikel tidak lagi gagal dengan `There is not enough information to infer relation` (penyebab respons 500 `Permintaan gagal diproses.` saat edit).
+- Tombol Edit di daftar produk membuka route editor `/admin/products/<id>` seperti collection lain; halaman edit memuat opsi kategori/brand/produk terkait sebelum mengisi form tanpa memuat daftar tersembunyi.
+- Dua regression test ditambahkan untuk memastikan query relasi produk dan artikel dapat dibangun; `npm test` 236/236, typecheck 0 error, build sukses.
+
 ## 2026-12-30 — Audit lanjutan: DEMO, legal, proxy/rate limit, dan klaim a11y/performa
 
 - `scripts/launch-check.ts` kini menggagalkan mode produksi bila `public/og-default-demo.png` masih ada (warning di `--staging`) dan menolak `DATABASE_URL` yang masih berisi placeholder (`USER`/`PASSWORD`/`HOST`/`DATABASE`).

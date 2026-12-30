@@ -545,7 +545,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 					class: "adm-btn adm-btn--secondary adm-btn--sm",
 					text: "Edit",
 					attrs: { type: "button" },
-					on: { click: () => void startEdit(item.id) },
+					on: { click: () => { window.location.href = "/admin/products/" + item.id; } },
 				}),
 				el("button", {
 					class: "adm-btn adm-btn--danger adm-btn--sm",

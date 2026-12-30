@@ -390,7 +390,7 @@ export const productsRelations = relations(products, ({ one, many }) => ({
 	}),
 	brand: one(brands, { fields: [products.brandId], references: [brands.id] }),
 	images: many(productImages),
-	related: many(productRelated),
+	related: many(productRelated, { relationName: "product_related_source" }),
 	inquiries: many(inquiries),
 }));
 
@@ -398,6 +398,19 @@ export const productImagesRelations = relations(productImages, ({ one }) => ({
 	product: one(products, {
 		fields: [productImages.productId],
 		references: [products.id],
+	}),
+}));
+
+export const productRelatedRelations = relations(productRelated, ({ one }) => ({
+	product: one(products, {
+		fields: [productRelated.productId],
+		references: [products.id],
+		relationName: "product_related_source",
+	}),
+	relatedProduct: one(products, {
+		fields: [productRelated.relatedProductId],
+		references: [products.id],
+		relationName: "product_related_target",
 	}),
 }));
 
@@ -412,7 +425,7 @@ export const postsRelations = relations(posts, ({ one, many }) => ({
 		references: [categories.id],
 	}),
 	tags: many(postTags),
-	related: many(postRelated),
+	related: many(postRelated, { relationName: "post_related_source" }),
 }));
 
 export const tagsRelations = relations(tags, ({ many }) => ({
@@ -422,6 +435,19 @@ export const tagsRelations = relations(tags, ({ many }) => ({
 export const postTagsRelations = relations(postTags, ({ one }) => ({
 	post: one(posts, { fields: [postTags.postId], references: [posts.id] }),
 	tag: one(tags, { fields: [postTags.tagId], references: [tags.id] }),
+}));
+
+export const postRelatedRelations = relations(postRelated, ({ one }) => ({
+	post: one(posts, {
+		fields: [postRelated.postId],
+		references: [posts.id],
+		relationName: "post_related_source",
+	}),
+	relatedPost: one(posts, {
+		fields: [postRelated.relatedPostId],
+		references: [posts.id],
+		relationName: "post_related_target",
+	}),
 }));
 
 export const inquiriesRelations = relations(inquiries, ({ one }) => ({
