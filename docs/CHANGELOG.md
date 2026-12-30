@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30 — Daftar penuh dan editor terpisah untuk seluruh CRUD admin
+
+- Seluruh halaman daftar admin CRUD (produk, artikel, paket CCTV, hero, kategori, brand, tag, penulis, halaman statis, redirect) kini hanya memuat daftar full-width dengan modifier `adm-collection--list`; form dan script editor tersembunyi dihapus.
+- Halaman tambah/edit setiap koleksi memakai workspace editor khusus (`adm-collection--editor`) dengan tautan `Kembali`, tanpa markup/script daftar tersembunyi.
+- Halaman statis dan redirect kini juga memiliki route terpisah: `/admin/pages/new`, `/admin/pages/<id>`, `/admin/redirects/new`, dan `/admin/redirects/<id>`. Validasi field, peringatan konten Portable Text lanjutan pada halaman, serta filter/pagination daftar tetap dipertahankan.
+- Verifikasi lokal: `npm test` 237/237, `npm run typecheck` 0 error, `npm run build` sukses.
+
 ## 2026-12-30 — Form produk: pilihan ketersediaan, IDR tetap, dan tata letak editor
 
 - Ketersediaan produk kini berupa pilihan (`Belum diisi`, `Tersedia`, `Tidak tersedia`, `Pre-order`); nilai lama seperti `tersedia`/`ready` dipetakan otomatis ke pilihan yang sesuai saat edit.

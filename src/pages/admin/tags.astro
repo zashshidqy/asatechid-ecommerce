@@ -9,7 +9,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 >
 	<p id="tag-feedback" class="adm-alert" role="status" hidden></p>
 
-	<div id="tag-workspace" class="adm-collection">
+	<div id="tag-workspace" class="adm-collection adm-collection--list">
 		<section class="adm-panel" aria-labelledby="tag-list-title">
 			<div class="adm-panel__head">
 				<div>
@@ -40,38 +40,12 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 				</button>
 			</div>
 		</section>
-
-		<aside id="tag-editor" class="adm-collection__aside" hidden>
-			<section class="adm-panel" aria-labelledby="tag-form-title">
-				<div class="adm-panel__head">
-					<h2 id="tag-form-title" class="adm-panel__title">Tag baru</h2>
-				</div>
-				<form id="tag-form" class="admin-form" novalidate>
-					<input type="hidden" id="tag-id" />
-					<div class="adm-field">
-						<label for="tag-name">Nama</label>
-						<input id="tag-name" class="adm-input" type="text" required maxlength="120" />
-					</div>
-					<div class="adm-field">
-						<label for="tag-slug">Slug</label>
-						<input id="tag-slug" class="adm-input" type="text" required maxlength="100" />
-					</div>
-					<div class="adm-editor-actions">
-						<button id="tag-submit" class="adm-btn" type="submit">Simpan</button>
-						<button id="tag-cancel" class="adm-btn adm-btn--secondary" type="button" hidden>
-							Batal edit
-						</button>
-					</div>
-				</form>
-			</section>
-		</aside>
 	</div>
 </AdminLayout>
 
 <script>
 	import {
 		apiJson,
-		bindAutoSlug,
 		describeApiError,
 		el,
 		requireEl,
@@ -87,42 +61,12 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	const feedback = requireEl("tag-feedback", HTMLElement);
 	const listEl = requireEl("tag-list", HTMLElement);
 	const moreButton = requireEl("tag-more", HTMLButtonElement);
-	const form = requireEl("tag-form", HTMLFormElement);
-	const idInput = requireEl("tag-id", HTMLInputElement);
-	const nameInput = requireEl("tag-name", HTMLInputElement);
-	const slugInput = requireEl("tag-slug", HTMLInputElement);
-	const submitButton = requireEl("tag-submit", HTMLButtonElement);
-	const cancelButton = requireEl("tag-cancel", HTMLButtonElement);
-	const formTitle = requireEl("tag-form-title", HTMLElement);
-
 	const searchInput = requireEl("tag-search", HTMLInputElement);
 	const refreshButton = requireEl("tag-refresh", HTMLButtonElement);
-
-	bindAutoSlug(nameInput, slugInput);
 
 	let items: TagItem[] = [];
 	let nextOffset: number | null = null;
 	let loading = false;
-
-	function resetForm(): void {
-		form.reset();
-		idInput.value = "";
-		slugInput.value = "";
-		slugInput.dispatchEvent(new Event("input"));
-		formTitle.textContent = "Tag baru";
-		cancelButton.hidden = true;
-		submitButton.textContent = "Simpan";
-	}
-
-	function startEdit(item: TagItem): void {
-		idInput.value = item.id;
-		nameInput.value = item.name;
-		slugInput.value = item.slug;
-		slugInput.dispatchEvent(new Event("input"));
-		formTitle.textContent = "Edit tag";
-		cancelButton.hidden = false;
-		submitButton.textContent = "Simpan perubahan";
-	}
 
 	function renderList(): void {
 		listEl.textContent = "";
@@ -138,11 +82,10 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 				el("p", { class: "adm-list__meta", text: `/tag/${item.slug}` }),
 			]);
 			const actions = el("div", { class: "adm-list__actions" }, [
-				el("button", {
+				el("a", {
 					class: "adm-btn adm-btn--secondary adm-btn--sm",
 					text: "Edit",
-					attrs: { type: "button" },
-					on: { click: () => { window.location.href = "/admin/tags/" + item.id; } },
+					attrs: { href: `/admin/tags/${item.id}` },
 				}),
 				el("button", {
 					class: "adm-btn adm-btn--danger adm-btn--sm",
@@ -207,37 +150,10 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 			showFeedback(feedback, describeApiError(result, "Gagal menghapus tag."));
 			return;
 		}
-		if (idInput.value === item.id) resetForm();
 		showFeedback(feedback, "Tag dihapus.", "success");
 		await loadList(true);
 	}
 
-	form.addEventListener("submit", async (event) => {
-		event.preventDefault();
-		showFeedback(feedback, "");
-		const id = idInput.value.trim();
-		const payload = { name: nameInput.value, slug: slugInput.value };
-		submitButton.disabled = true;
-		submitButton.textContent = "Menyimpan…";
-		const result = await apiJson(id ? `/api/admin/tags/${id}` : "/api/admin/tags", {
-			method: id ? "PUT" : "POST",
-			body: JSON.stringify(payload),
-		});
-		submitButton.disabled = false;
-		submitButton.textContent = id ? "Simpan perubahan" : "Simpan";
-		if (!result.ok) {
-			showFeedback(feedback, describeApiError(result, "Gagal menyimpan tag."));
-			return;
-		}
-		showFeedback(feedback, id ? "Tag diperbarui." : "Tag dibuat.", "success");
-		resetForm();
-		await loadList(true);
-	});
-
-	cancelButton.addEventListener("click", () => {
-		resetForm();
-		showFeedback(feedback, "");
-	});
 	refreshButton.addEventListener("click", () => void loadList(true));
 	searchInput.addEventListener("keydown", (event) => {
 		if (event.key === "Enter") {

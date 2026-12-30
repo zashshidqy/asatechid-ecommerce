@@ -1082,7 +1082,24 @@ Konten publik Bahasa Indonesia (`<html lang="id">`, format tanggal `id-ID`). Mul
 - Product card hanya memakai field yang tersedia di schema saat ini. Harga pembanding, rating, review count, jumlah terjual, dan stok numerik ditunda sampai model serta sumber datanya disetujui.
 - Komponen/script homepage lama (`HeroCarousel`, `PromoBanner`, `QuickCategoryCard`, `FilterTabs`, `hero-carousel.ts`) dihapus setelah pencarian referensi memastikan tidak dipakai lagi.
 
-## ADR-036 — Filter katalog memakai route kategori dan disclosure mobile
+## ADR-037 - Daftar full-width dan editor terpisah untuk seluruh CRUD admin
+
+**Status:** diterima (2026-12-30)
+
+**Konteks:** Halaman daftar collection admin masih memakai grid `.adm-collection` dua kolom dengan panel editor tersembunyi; kolom 380px tetap memakan ruang sehingga daftar tampak sempit. Halaman tambah/edit juga masih membawa markup dan script daftar yang tidak terpakai. Halaman statis dan redirect masih mencampur form tambah/edit dengan daftar dalam satu halaman.
+
+**Keputusan:**
+- Halaman daftar setiap koleksi CRUD hanya memuat panel daftar dengan modifier `.adm-collection--list` (`display: block`) agar memakai lebar penuh; tidak ada form atau script editor tersembunyi.
+- Halaman tambah (`/admin/<collection>/new`) dan edit (`/admin/<collection>/<id>`) hanya memuat editor dengan modifier `.adm-collection--editor`, tautan kembali ke daftar, dan script yang hanya menangani formulir.
+- Halaman statis dan redirect mengikuti pola route terpisah yang sama; validasi field per-field, peringatan konten Portable Text lanjutan, filter status, dan pagination dipertahankan.
+- Kontrak API, nama field payload, dan perilaku simpan/hapus tidak diubah.
+
+**Konsekuensi:**
+- Setiap koleksi admin memiliki tiga route (daftar, tambah, edit) dan perubahan markup harus menjaga pasangan ID elemen dengan `requireEl`.
+- Perubahan CSS/route baru terlihat di production setelah `npm run build` dan restart aplikasi; build lama tetap menyajikan daftar sempit.
+- Tidak ada perubahan schema database atau endpoint API.
+
+## ADR-036 - Filter katalog memakai route kategori dan disclosure mobile
 
 **Status:** diterima (Phase 10, 2026-11-07)
 

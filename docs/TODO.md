@@ -10,6 +10,7 @@ Status per 2026-12-30.
 - [x] Selaraskan dashboard admin dengan referensi teal: sidebar, KPI cards, panel statistik, donut, bar list, dan trend panel.
 - [x] Pindahkan editor tambah/edit artikel, hero, CCTV, kategori, brand, tag, dan penulis ke route page terpisah dengan tombol kembali.
 - [x] Pisahkan `/admin/products` (daftar), `/admin/products/new`, dan `/admin/products/<id>` (editor) tanpa kode daftar tersembunyi.
+- [x] Samakan pola daftar full-width dan editor terpisah untuk artikel, paket CCTV, hero, kategori, brand, tag, penulis, halaman statis, dan redirect; hapus markup/script daftar atau editor yang tersembunyi.
 - [x] Form produk: ketersediaan memakai pilihan, mata uang dikunci IDR, field SEO/jadwal/status stok internal disembunyikan dengan nilai lama tetap dipertahankan, baris gambar berpreview, dan produk terkait memakai daftar checkbox.
 - [x] Tambahkan pemilih gambar dari Pustaka media untuk semua field gambar admin; input URL manual dikunci.
 - [x] Tambah preview media inline pada baris gambar produk.

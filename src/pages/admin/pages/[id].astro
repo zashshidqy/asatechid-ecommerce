@@ -1,0 +1,291 @@
+---
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+---
+
+<AdminLayout
+	title="Edit halaman"
+	active="pages"
+	description="Ubah halaman statis, status terbit, dan metadata SEO."
+>
+	<p id="page-feedback" class="adm-alert" role="status" hidden></p>
+
+	<div id="page-workspace" class="adm-collection adm-collection--editor">
+		<aside id="page-editor" class="adm-collection__aside">
+			<section class="adm-panel" aria-labelledby="page-form-title">
+				<div class="adm-panel__head">
+					<div>
+						<a class="adm-editor-back" href="/admin/pages">Kembali ke halaman</a>
+						<h2 id="page-form-title" class="adm-panel__title">Ubah halaman</h2>
+					</div>
+				</div>
+				<form id="page-form" class="admin-form" novalidate>
+					<div class="adm-field">
+						<label for="page-title">Judul</label>
+						<input
+							id="page-title"
+							class="adm-input"
+							type="text"
+							maxlength="160"
+							required
+							autocomplete="off"
+						/>
+						<p id="page-title-error" class="adm-error" hidden></p>
+					</div>
+					<div class="adm-field">
+						<label for="page-slug">Slug</label>
+						<input
+							id="page-slug"
+							class="adm-input"
+							type="text"
+							maxlength="100"
+							required
+							autocomplete="off"
+							spellcheck="false"
+							placeholder="tentang-kami"
+						/>
+						<p class="adm-hint">
+							Huruf kecil, angka, dan tanda hubung tunggal. Route publik:
+							<code>{"/{slug}"}</code>.
+						</p>
+						<p id="page-slug-error" class="adm-error" hidden></p>
+					</div>
+					<div class="adm-field">
+						<label for="page-body">Konten</label>
+						<textarea
+							id="page-body"
+							class="adm-textarea"
+							rows="10"
+							maxlength="20000"
+							placeholder="Satu baris menjadi satu paragraf. Awali baris dengan ## untuk subjudul atau ### untuk sub-subjudul."
+						></textarea>
+						<p id="page-body-warning" class="adm-notice" hidden></p>
+						<p class="adm-hint">
+							Satu baris menjadi satu paragraf. Gunakan <code>## </code> untuk
+							subjudul dan <code>### </code> untuk sub-subjudul.
+						</p>
+						<p id="page-body-error" class="adm-error" hidden></p>
+					</div>
+
+					<p class="adm-section-title">Publikasi</p>
+					<div class="adm-check">
+						<input id="page-is-published" type="checkbox" />
+						<label for="page-is-published">Terbitkan halaman</label>
+					</div>
+					<p id="page-is-published-error" class="adm-error" hidden></p>
+					<div class="adm-check">
+						<input id="page-noindex" type="checkbox" />
+						<label for="page-noindex">Tandai noindex</label>
+					</div>
+					<p id="page-noindex-error" class="adm-error" hidden></p>
+
+					<p class="adm-section-title">Metadata SEO</p>
+					<div class="adm-field">
+						<label for="page-seo-title">Judul SEO</label>
+						<input
+							id="page-seo-title"
+							class="adm-input"
+							type="text"
+							maxlength="160"
+							autocomplete="off"
+						/>
+						<p id="page-seo-title-error" class="adm-error" hidden></p>
+					</div>
+					<div class="adm-field">
+						<label for="page-seo-description">Deskripsi SEO</label>
+						<textarea
+							id="page-seo-description"
+							class="adm-textarea"
+							rows="3"
+							maxlength="320"
+						></textarea>
+						<p id="page-seo-description-error" class="adm-error" hidden></p>
+					</div>
+					<div class="adm-field">
+						<label for="page-canonical-url">URL kanonis</label>
+						<input
+							id="page-canonical-url"
+							class="adm-input"
+							type="text"
+							maxlength="500"
+							autocomplete="off"
+							spellcheck="false"
+							placeholder="https://contoh.id/halaman"
+						/>
+						<p id="page-canonical-url-error" class="adm-error" hidden></p>
+					</div>
+
+					<div class="adm-editor-actions">
+						<button id="page-submit" class="adm-btn" type="submit">Simpan perubahan</button>
+					</div>
+				</form>
+			</section>
+		</aside>
+	</div>
+</AdminLayout>
+
+<script>
+	import {
+		apiJson,
+		describeApiError,
+		requireEl,
+		showFeedback,
+	} from "../../../scripts/admin-ui.ts";
+
+	interface PageItem {
+		id: string;
+		title: string;
+		slug: string;
+		isPublished: boolean;
+		noindex: boolean;
+		publishedAt: string | null;
+		updatedAt: string;
+		seoTitle: string | null;
+		seoDescription: string | null;
+		canonicalUrl: string | null;
+		bodyText: string | null;
+		bodyEditable: boolean;
+		bodyBlockCount: number;
+	}
+
+	const feedback = requireEl("page-feedback", HTMLElement);
+	const form = requireEl("page-form", HTMLFormElement);
+	const titleInput = requireEl("page-title", HTMLInputElement);
+	const slugInput = requireEl("page-slug", HTMLInputElement);
+	const bodyInput = requireEl("page-body", HTMLTextAreaElement);
+	const bodyWarning = requireEl("page-body-warning", HTMLElement);
+	const publishedInput = requireEl("page-is-published", HTMLInputElement);
+	const noindexInput = requireEl("page-noindex", HTMLInputElement);
+	const seoTitleInput = requireEl("page-seo-title", HTMLInputElement);
+	const seoDescriptionInput = requireEl("page-seo-description", HTMLTextAreaElement);
+	const canonicalInput = requireEl("page-canonical-url", HTMLInputElement);
+	const submitButton = requireEl("page-submit", HTMLButtonElement);
+
+	const fields: Record<
+		string,
+		{ input: HTMLInputElement | HTMLTextAreaElement; error: HTMLElement }
+	> = {
+		title: { input: titleInput, error: requireEl("page-title-error", HTMLElement) },
+		slug: { input: slugInput, error: requireEl("page-slug-error", HTMLElement) },
+		body: { input: bodyInput, error: requireEl("page-body-error", HTMLElement) },
+		isPublished: {
+			input: publishedInput,
+			error: requireEl("page-is-published-error", HTMLElement),
+		},
+		noindex: { input: noindexInput, error: requireEl("page-noindex-error", HTMLElement) },
+		seoTitle: {
+			input: seoTitleInput,
+			error: requireEl("page-seo-title-error", HTMLElement),
+		},
+		seoDescription: {
+			input: seoDescriptionInput,
+			error: requireEl("page-seo-description-error", HTMLElement),
+		},
+		canonicalUrl: {
+			input: canonicalInput,
+			error: requireEl("page-canonical-url-error", HTMLElement),
+		},
+	};
+
+	const pageId = window.location.pathname.split("/").filter(Boolean).pop() ?? "";
+	let bodyEditable = true;
+
+	function clearFieldErrors(): void {
+		for (const field of Object.values(fields)) {
+			field.error.hidden = true;
+			field.error.textContent = "";
+			field.input.removeAttribute("aria-invalid");
+		}
+	}
+
+	function showFieldErrors(errors: Record<string, string>): void {
+		clearFieldErrors();
+		for (const [name, message] of Object.entries(errors)) {
+			const field = fields[name];
+			if (!field) continue;
+			field.error.textContent = message;
+			field.error.hidden = false;
+			field.input.setAttribute("aria-invalid", "true");
+		}
+	}
+
+	function setBodyEditable(editable: boolean, blockCount = 0): void {
+		bodyEditable = editable;
+		bodyInput.disabled = !editable;
+		if (editable) {
+			bodyWarning.hidden = true;
+			bodyWarning.textContent = "";
+		} else {
+			const blockDetail = blockCount > 0 ? ` (${blockCount} blok)` : "";
+			bodyWarning.textContent =
+				`Konten halaman ini memuat blok Portable Text lanjutan${blockDetail} yang belum didukung editor teks. ` +
+				"Hanya judul, slug, status terbit, dan metadata SEO yang dapat diubah; isi lama tetap dipertahankan.";
+			bodyWarning.hidden = false;
+		}
+	}
+
+	function fillForm(item: PageItem): void {
+		titleInput.value = item.title;
+		slugInput.value = item.slug;
+		bodyInput.value = item.bodyEditable && item.bodyText ? item.bodyText : "";
+		setBodyEditable(item.bodyEditable, item.bodyBlockCount);
+		publishedInput.checked = item.isPublished;
+		noindexInput.checked = item.noindex;
+		seoTitleInput.value = item.seoTitle ?? "";
+		seoDescriptionInput.value = item.seoDescription ?? "";
+		canonicalInput.value = item.canonicalUrl ?? "";
+	}
+
+	form.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		if (!pageId) return;
+		clearFieldErrors();
+		showFeedback(feedback, "");
+		const payload: Record<string, unknown> = {
+			title: titleInput.value,
+			slug: slugInput.value,
+			isPublished: publishedInput.checked,
+			noindex: noindexInput.checked,
+			seoTitle: seoTitleInput.value,
+			seoDescription: seoDescriptionInput.value,
+			canonicalUrl: canonicalInput.value,
+		};
+		if (bodyEditable) payload.body = bodyInput.value;
+		submitButton.disabled = true;
+		submitButton.textContent = "Menyimpan…";
+		const result = await apiJson(`/api/admin/pages/${encodeURIComponent(pageId)}`, {
+			method: "PUT",
+			body: JSON.stringify(payload),
+		});
+		submitButton.disabled = false;
+		submitButton.textContent = "Simpan perubahan";
+		if (!result.ok) {
+			if (result.payload?.fields) showFieldErrors(result.payload.fields);
+			showFeedback(feedback, describeApiError(result, "Halaman gagal disimpan."));
+			return;
+		}
+		const updated = result.payload?.item as PageItem | undefined;
+		if (updated) fillForm(updated);
+		showFeedback(feedback, "Halaman berhasil diperbarui.", "success");
+	});
+
+	void (async () => {
+		if (!pageId) {
+			showFeedback(feedback, "ID halaman tidak ditemukan.");
+			submitButton.disabled = true;
+			return;
+		}
+		const result = await apiJson(`/api/admin/pages/${encodeURIComponent(pageId)}`);
+		if (!result.ok) {
+			showFeedback(feedback, describeApiError(result, "Halaman gagal dimuat."));
+			submitButton.disabled = true;
+			return;
+		}
+		const item = result.payload?.item as PageItem | undefined;
+		if (!item || typeof item.id !== "string" || typeof item.bodyEditable !== "boolean") {
+			showFeedback(feedback, "Halaman tidak ditemukan.");
+			submitButton.disabled = true;
+			return;
+		}
+		fillForm(item);
+	})();
+</script>

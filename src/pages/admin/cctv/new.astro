@@ -3,57 +3,22 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 ---
 
 <AdminLayout
-	title="Paket CCTV"
+	title="Paket CCTV baru"
 	active="cctv"
-	description="Kelola paket pemasangan CCTV: harga, isi paket, jasa pasang, urutan, dan publikasi."
+	description="Tambah paket pemasangan CCTV."
 >
 	<p id="cctv-feedback" class="adm-alert" role="status" hidden></p>
 
 	<div id="cctv-workspace" class="adm-collection adm-collection--editor">
-		<section class="adm-panel" aria-labelledby="cctv-list-title" hidden>
-			<div class="adm-panel__head">
-				<div>
-					<h2 id="cctv-list-title" class="adm-panel__title">Daftar paket</h2>
-					<p class="adm-panel__sub">
-						Paket tersimpan di PostgreSQL custom dan dibaca oleh beranda publik
-						saat berstatus terbit.
-					</p>
-				</div>
-				<button id="cctv-new" class="adm-btn adm-btn--sm" type="button">
-					Tambah paket
-				</button>
-			</div>
-
-			<div class="adm-toolbar">
-				<select id="cctv-filter-status" class="adm-select" aria-label="Filter status">
-					<option value="">Semua status</option>
-					<option value="published">Terbit</option>
-					<option value="draft">Draft</option>
-				</select>
-				<button id="cctv-refresh" class="adm-btn adm-btn--secondary adm-btn--sm" type="button">
-					Muat ulang
-				</button>
-			</div>
-
-			<ul id="cctv-list" class="adm-list" aria-live="polite"></ul>
-			<div class="adm-pagination">
-				<button id="cctv-more" class="adm-btn adm-btn--secondary adm-btn--sm" type="button" hidden>
-					Muat lebih banyak
-				</button>
-			</div>
-		</section>
-
 		<aside id="cctv-editor" class="adm-collection__aside">
 			<section class="adm-panel" aria-labelledby="cctv-form-title">
 				<div class="adm-panel__head">
 					<div>
-						<a class="adm-editor-back" href="/admin/cctv">Kembali</a>
+						<a class="adm-editor-back" href="/admin/cctv">Kembali ke paket CCTV</a>
 						<h2 id="cctv-form-title" class="adm-panel__title">Paket baru</h2>
 					</div>
 				</div>
 				<form id="cctv-form" class="admin-form" novalidate>
-					<input type="hidden" id="cctv-id" />
-
 					<div class="adm-field">
 						<label for="cctv-name">Nama paket</label>
 						<input id="cctv-name" class="adm-input" type="text" required maxlength="160" />
@@ -120,9 +85,6 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 
 					<div class="adm-editor-actions">
 						<button id="cctv-submit" class="adm-btn" type="submit">Simpan</button>
-						<button id="cctv-cancel" class="adm-btn adm-btn--secondary" type="button" hidden>
-							Batal edit
-						</button>
 					</div>
 				</form>
 			</section>
@@ -135,36 +97,13 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 		apiJson,
 		bindMediaPicker,
 		describeApiError,
-		el,
 		fromDateTimeLocalValue,
 		requireEl,
 		showFeedback,
-		statusBadge,
-		toDateTimeLocalValue,
 	} from "../../../scripts/admin-ui.ts";
 
-	interface CctvItem {
-		id: string;
-		name: string;
-		description: string;
-		imageUrl: string | null;
-		imageAlt: string | null;
-		price: number | null;
-		items: string[];
-		installationIncluded: boolean;
-		displayOrder: number;
-		isPublished: boolean;
-		publishedAt: string | null;
-	}
-
 	const feedback = requireEl("cctv-feedback", HTMLElement);
-	const listEl = requireEl("cctv-list", HTMLElement);
-	const moreButton = requireEl("cctv-more", HTMLButtonElement);
-	const filterStatus = requireEl("cctv-filter-status", HTMLSelectElement);
-	const refreshButton = requireEl("cctv-refresh", HTMLButtonElement);
-
 	const form = requireEl("cctv-form", HTMLFormElement);
-	const idInput = requireEl("cctv-id", HTMLInputElement);
 	const nameInput = requireEl("cctv-name", HTMLInputElement);
 	const descriptionInput = requireEl("cctv-description", HTMLTextAreaElement);
 	const priceInput = requireEl("cctv-price", HTMLInputElement);
@@ -177,152 +116,17 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	const publishedInput = requireEl("cctv-published", HTMLInputElement);
 	const publishedAtInput = requireEl("cctv-published-at", HTMLInputElement);
 	const submitButton = requireEl("cctv-submit", HTMLButtonElement);
-	const cancelButton = requireEl("cctv-cancel", HTMLButtonElement);
-	const formTitle = requireEl("cctv-form-title", HTMLElement);
-
-
-	let items: CctvItem[] = [];
-	let nextOffset: number | null = null;
-	let loading = false;
-
-	function formatPrice(price: number | null): string {
-		if (price === null) return "Harga belum diisi";
-		const formatted = new Intl.NumberFormat("id-ID", {
-			maximumFractionDigits: 2,
-		}).format(price);
-		return `IDR ${formatted}`;
-	}
 
 	function resetForm(): void {
 		form.reset();
-		idInput.value = "";
 		orderInput.value = "0";
 		installationInput.checked = false;
 		publishedInput.checked = false;
-		formTitle.textContent = "Paket baru";
-		cancelButton.hidden = true;
-		submitButton.textContent = "Simpan";
-	}
-
-	function fillForm(item: CctvItem): void {
-		idInput.value = item.id;
-		nameInput.value = item.name;
-		descriptionInput.value = item.description;
-		priceInput.value = item.price === null ? "" : String(item.price);
-		itemsInput.value = item.items.join("\n");
-		imageUrlInput.value = item.imageUrl ?? "";
-		imageAltInput.value = item.imageAlt ?? "";
-		orderInput.value = String(item.displayOrder);
-		installationInput.checked = item.installationIncluded;
-		publishedInput.checked = item.isPublished;
-		publishedAtInput.value = toDateTimeLocalValue(item.publishedAt);
-		formTitle.textContent = "Edit paket";
-		cancelButton.hidden = false;
-		submitButton.textContent = "Simpan perubahan";
-	}
-
-	function renderList(): void {
-		listEl.textContent = "";
-		if (items.length === 0) {
-			listEl.append(
-				el("li", {}, [el("div", { class: "adm-empty", text: "Belum ada paket CCTV." })]),
-			);
-			return;
-		}
-		for (const item of items) {
-			const badges: Array<Node | string> = [
-				el("p", { class: "adm-list__title", text: item.name }),
-				statusBadge(
-					item.isPublished ? "Terbit" : "Draft",
-					item.isPublished ? "published" : "draft",
-				),
-			];
-			if (item.installationIncluded) badges.push(statusBadge("Jasa pasang", "muted"));
-			const titleRow = el("div", { class: "adm-list__title-row" }, badges);
-			const meta = el("p", {
-				class: "adm-list__meta",
-				text: `${formatPrice(item.price)} · Urutan ${item.displayOrder} · ${item.items.length} item`,
-			});
-			const main = el("div", { class: "adm-list__main" }, [titleRow, meta]);
-			const actions = el("div", { class: "adm-list__actions" }, [
-				el("button", {
-					class: "adm-btn adm-btn--secondary adm-btn--sm",
-					text: "Edit",
-					attrs: { type: "button" },
-					on: { click: () => startEdit(item) },
-				}),
-				el("button", {
-					class: "adm-btn adm-btn--danger adm-btn--sm",
-					text: "Hapus",
-					attrs: { type: "button" },
-					on: { click: () => void removeItem(item) },
-				}),
-			]);
-			listEl.append(el("li", { class: "adm-list__row" }, [main, actions]));
-		}
-	}
-
-	async function loadList(reset: boolean): Promise<void> {
-		if (loading) return;
-		loading = true;
-		moreButton.disabled = true;
-		if (reset) {
-			nextOffset = null;
-			items = [];
-			listEl.textContent = "";
-			listEl.append(
-				el("li", {}, [el("div", { class: "adm-empty", text: "Memuat paket…" })]),
-			);
-		}
-		const params = new URLSearchParams();
-		params.set("limit", "20");
-		params.set("offset", reset ? "0" : String(nextOffset ?? 0));
-		if (filterStatus.value) params.set("status", filterStatus.value);
-		const result = await apiJson(`/api/admin/cctv?${params.toString()}`);
-		loading = false;
-		moreButton.disabled = false;
-		if (!result.ok) {
-			showFeedback(feedback, describeApiError(result, "Gagal memuat paket."));
-			if (reset) {
-				listEl.textContent = "";
-				listEl.append(
-					el("li", {}, [el("div", { class: "adm-empty", text: "Daftar paket tidak tersedia." })]),
-				);
-			}
-			return;
-		}
-		const newItems = Array.isArray(result.payload?.items)
-			? (result.payload?.items as CctvItem[])
-			: [];
-		items = reset ? newItems : items.concat(newItems);
-		nextOffset =
-			typeof result.payload?.nextOffset === "number" ? result.payload.nextOffset : null;
-		moreButton.hidden = nextOffset === null;
-		renderList();
-	}
-
-	function startEdit(item: CctvItem): void {
-		showFeedback(feedback, "");
-		fillForm(item);
-	}
-
-	async function removeItem(item: CctvItem): Promise<void> {
-		if (!window.confirm(`Hapus paket "${item.name}"?`)) return;
-		showFeedback(feedback, "");
-		const result = await apiJson(`/api/admin/cctv/${item.id}`, { method: "DELETE" });
-		if (!result.ok) {
-			showFeedback(feedback, describeApiError(result, "Gagal menghapus paket."));
-			return;
-		}
-		if (idInput.value === item.id) resetForm();
-		showFeedback(feedback, "Paket dihapus.", "success");
-		await loadList(true);
 	}
 
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		showFeedback(feedback, "");
-		const id = idInput.value.trim();
 		const payload = {
 			name: nameInput.value,
 			description: descriptionInput.value,
@@ -337,28 +141,17 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 		};
 		submitButton.disabled = true;
 		submitButton.textContent = "Menyimpan…";
-		const result = await apiJson(
-			id ? `/api/admin/cctv/${id}` : "/api/admin/cctv",
-			{ method: id ? "PUT" : "POST", body: JSON.stringify(payload) },
-		);
+		const result = await apiJson("/api/admin/cctv", {
+			method: "POST",
+			body: JSON.stringify(payload),
+		});
 		submitButton.disabled = false;
-		submitButton.textContent = id ? "Simpan perubahan" : "Simpan";
+		submitButton.textContent = "Simpan";
 		if (!result.ok) {
 			showFeedback(feedback, describeApiError(result, "Gagal menyimpan paket."));
 			return;
 		}
-		showFeedback(feedback, id ? "Paket diperbarui." : "Paket dibuat.", "success");
+		showFeedback(feedback, "Paket dibuat.", "success");
 		resetForm();
-		await loadList(true);
 	});
-
-	cancelButton.addEventListener("click", () => {
-		resetForm();
-		showFeedback(feedback, "");
-	});
-	refreshButton.addEventListener("click", () => void loadList(true));
-	filterStatus.addEventListener("change", () => void loadList(true));
-	moreButton.addEventListener("click", () => void loadList(false));
-
-	void loadList(true);
 </script>

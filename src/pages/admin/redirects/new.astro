@@ -1,0 +1,161 @@
+---
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+---
+
+<AdminLayout
+	title="Redirect baru"
+	active="redirects"
+	description="Tambah pengalihan path lama ke tujuan internal atau eksternal."
+>
+	<p id="redirect-feedback" class="adm-alert" role="status" hidden></p>
+
+	<div id="redirect-workspace" class="adm-collection adm-collection--editor">
+		<aside id="redirect-editor" class="adm-collection__aside">
+			<section class="adm-panel" aria-labelledby="redirect-form-title">
+				<div class="adm-panel__head">
+					<div>
+						<a class="adm-editor-back" href="/admin/redirects">Kembali ke redirect</a>
+						<h2 id="redirect-form-title" class="adm-panel__title">Tambah redirect</h2>
+					</div>
+				</div>
+				<form id="redirect-form" class="admin-form" novalidate>
+					<div class="adm-field">
+						<label for="redirect-from-path">Path asal</label>
+						<input
+							id="redirect-from-path"
+							class="adm-input"
+							type="text"
+							maxlength="300"
+							autocomplete="off"
+							spellcheck="false"
+							placeholder="/path-lama"
+						/>
+						<p id="redirect-from-path-error" class="adm-error" hidden></p>
+					</div>
+					<div class="adm-field">
+						<label for="redirect-to-path">Tujuan</label>
+						<input
+							id="redirect-to-path"
+							class="adm-input"
+							type="text"
+							maxlength="500"
+							autocomplete="off"
+							spellcheck="false"
+							placeholder="/path-baru atau https://..."
+						/>
+						<p id="redirect-to-path-error" class="adm-error" hidden></p>
+					</div>
+					<div class="adm-form-grid">
+						<div class="adm-field">
+							<label for="redirect-status-code">Kode status</label>
+							<select id="redirect-status-code" class="adm-select">
+								<option value="301">301 — Permanen</option>
+								<option value="302">302 — Sementara</option>
+								<option value="307">307 — Sementara (metode dipertahankan)</option>
+								<option value="308">308 — Permanen (metode dipertahankan)</option>
+							</select>
+							<p id="redirect-status-code-error" class="adm-error" hidden></p>
+						</div>
+						<div class="adm-field">
+							<label for="redirect-is-active">Status</label>
+							<div class="adm-check">
+								<input id="redirect-is-active" type="checkbox" checked />
+								<label for="redirect-is-active">Redirect aktif</label>
+							</div>
+							<p id="redirect-is-active-error" class="adm-error" hidden></p>
+						</div>
+					</div>
+
+					<div class="adm-editor-actions">
+						<button id="redirect-submit" class="adm-btn" type="submit">Simpan</button>
+					</div>
+				</form>
+			</section>
+		</aside>
+	</div>
+</AdminLayout>
+
+<script>
+	import {
+		apiJson,
+		describeApiError,
+		requireEl,
+		showFeedback,
+	} from "../../../scripts/admin-ui.ts";
+
+	const feedback = requireEl("redirect-feedback", HTMLElement);
+	const form = requireEl("redirect-form", HTMLFormElement);
+	const fromPathInput = requireEl("redirect-from-path", HTMLInputElement);
+	const toPathInput = requireEl("redirect-to-path", HTMLInputElement);
+	const statusInput = requireEl("redirect-status-code", HTMLSelectElement);
+	const activeInput = requireEl("redirect-is-active", HTMLInputElement);
+	const submitButton = requireEl("redirect-submit", HTMLButtonElement);
+
+	const fields: Record<string, { input: HTMLElement; error: HTMLElement }> = {
+		fromPath: {
+			input: fromPathInput,
+			error: requireEl("redirect-from-path-error", HTMLElement),
+		},
+		toPath: {
+			input: toPathInput,
+			error: requireEl("redirect-to-path-error", HTMLElement),
+		},
+		statusCode: {
+			input: statusInput,
+			error: requireEl("redirect-status-code-error", HTMLElement),
+		},
+		isActive: {
+			input: activeInput,
+			error: requireEl("redirect-is-active-error", HTMLElement),
+		},
+	};
+
+	function clearFieldErrors(): void {
+		for (const field of Object.values(fields)) {
+			field.error.hidden = true;
+			field.error.textContent = "";
+			field.input.removeAttribute("aria-invalid");
+		}
+	}
+
+	function showFieldErrors(errors: Record<string, string>): void {
+		clearFieldErrors();
+		for (const [name, message] of Object.entries(errors)) {
+			const field = fields[name];
+			if (!field) continue;
+			field.error.textContent = message;
+			field.error.hidden = false;
+			field.input.setAttribute("aria-invalid", "true");
+		}
+	}
+
+	form.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		clearFieldErrors();
+		showFeedback(feedback, "");
+		const statusCode = Number(statusInput.value);
+		const payload = {
+			fromPath: fromPathInput.value,
+			toPath: toPathInput.value,
+			statusCode: Number.isFinite(statusCode) ? statusCode : 0,
+			isActive: activeInput.checked,
+		};
+		submitButton.disabled = true;
+		submitButton.textContent = "Menyimpan…";
+		const result = await apiJson("/api/admin/redirects", {
+			method: "POST",
+			body: JSON.stringify(payload),
+		});
+		submitButton.disabled = false;
+		submitButton.textContent = "Simpan";
+		if (!result.ok) {
+			if (result.payload?.fields) showFieldErrors(result.payload.fields);
+			showFeedback(feedback, describeApiError(result, "Redirect gagal disimpan."));
+			return;
+		}
+		showFeedback(feedback, "Redirect berhasil ditambahkan.", "success");
+		form.reset();
+		activeInput.checked = true;
+		clearFieldErrors();
+	});
+</script>

@@ -9,7 +9,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 >
 	<p id="author-feedback" class="adm-alert" role="status" hidden></p>
 
-	<div id="author-workspace" class="adm-collection">
+	<div id="author-workspace" class="adm-collection adm-collection--list">
 		<section class="adm-panel" aria-labelledby="author-list-title">
 			<div class="adm-panel__head">
 				<div>
@@ -45,52 +45,12 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 				</button>
 			</div>
 		</section>
-
-		<aside id="author-editor" class="adm-collection__aside" hidden>
-			<section class="adm-panel" aria-labelledby="author-form-title">
-				<div class="adm-panel__head">
-					<h2 id="author-form-title" class="adm-panel__title">Penulis baru</h2>
-				</div>
-				<form id="author-form" class="admin-form" novalidate>
-					<input type="hidden" id="author-id" />
-					<div class="adm-field">
-						<label for="author-name">Nama tampilan</label>
-						<input id="author-name" class="adm-input" type="text" required maxlength="120" />
-					</div>
-					<div class="adm-field">
-						<label for="author-slug">Slug</label>
-						<input id="author-slug" class="adm-input" type="text" required maxlength="100" />
-					</div>
-					<div class="adm-field">
-						<label for="author-bio">Bio</label>
-						<textarea id="author-bio" class="adm-textarea" rows="3" maxlength="1000"></textarea>
-					</div>
-					<div class="adm-field">
-						<label for="author-avatar">URL avatar</label>
-						<input
-							id="author-avatar"
-							class="adm-input"
-							type="text"
-							maxlength="600"
-							placeholder="/media/… atau https://…"
-						/>
-					</div>
-					<div class="adm-editor-actions">
-						<button id="author-submit" class="adm-btn" type="submit">Simpan</button>
-						<button id="author-cancel" class="adm-btn adm-btn--secondary" type="button" hidden>
-							Batal edit
-						</button>
-					</div>
-				</form>
-			</section>
-		</aside>
 	</div>
 </AdminLayout>
 
 <script>
 	import {
 		apiJson,
-		bindAutoSlug,
 		describeApiError,
 		el,
 		requireEl,
@@ -108,46 +68,12 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	const feedback = requireEl("author-feedback", HTMLElement);
 	const listEl = requireEl("author-list", HTMLElement);
 	const moreButton = requireEl("author-more", HTMLButtonElement);
-	const form = requireEl("author-form", HTMLFormElement);
-	const idInput = requireEl("author-id", HTMLInputElement);
-	const nameInput = requireEl("author-name", HTMLInputElement);
-	const slugInput = requireEl("author-slug", HTMLInputElement);
-	const bioInput = requireEl("author-bio", HTMLTextAreaElement);
-	const avatarInput = requireEl("author-avatar", HTMLInputElement);
-	const submitButton = requireEl("author-submit", HTMLButtonElement);
-	const cancelButton = requireEl("author-cancel", HTMLButtonElement);
-	const formTitle = requireEl("author-form-title", HTMLElement);
-
 	const searchInput = requireEl("author-search", HTMLInputElement);
 	const refreshButton = requireEl("author-refresh", HTMLButtonElement);
-
-	bindAutoSlug(nameInput, slugInput);
 
 	let items: AuthorItem[] = [];
 	let nextOffset: number | null = null;
 	let loading = false;
-
-	function resetForm(): void {
-		form.reset();
-		idInput.value = "";
-		slugInput.value = "";
-		slugInput.dispatchEvent(new Event("input"));
-		formTitle.textContent = "Penulis baru";
-		cancelButton.hidden = true;
-		submitButton.textContent = "Simpan";
-	}
-
-	function startEdit(item: AuthorItem): void {
-		idInput.value = item.id;
-		nameInput.value = item.displayName;
-		slugInput.value = item.slug;
-		slugInput.dispatchEvent(new Event("input"));
-		bioInput.value = item.bio ?? "";
-		avatarInput.value = item.avatarUrl ?? "";
-		formTitle.textContent = "Edit penulis";
-		cancelButton.hidden = false;
-		submitButton.textContent = "Simpan perubahan";
-	}
 
 	function renderList(): void {
 		listEl.textContent = "";
@@ -163,11 +89,10 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 				el("p", { class: "adm-list__meta", text: `/${item.slug}` }),
 			]);
 			const actions = el("div", { class: "adm-list__actions" }, [
-				el("button", {
+				el("a", {
 					class: "adm-btn adm-btn--secondary adm-btn--sm",
 					text: "Edit",
-					attrs: { type: "button" },
-					on: { click: () => { window.location.href = "/admin/authors/" + item.id; } },
+					attrs: { href: `/admin/authors/${item.id}` },
 				}),
 				el("button", {
 					class: "adm-btn adm-btn--danger adm-btn--sm",
@@ -229,42 +154,10 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 			showFeedback(feedback, describeApiError(result, "Gagal menghapus penulis."));
 			return;
 		}
-		if (idInput.value === item.id) resetForm();
 		showFeedback(feedback, "Penulis dihapus.", "success");
 		await loadList(true);
 	}
 
-	form.addEventListener("submit", async (event) => {
-		event.preventDefault();
-		showFeedback(feedback, "");
-		const id = idInput.value.trim();
-		const payload = {
-			displayName: nameInput.value,
-			slug: slugInput.value,
-			bio: bioInput.value,
-			avatarUrl: avatarInput.value,
-		};
-		submitButton.disabled = true;
-		submitButton.textContent = "Menyimpan…";
-		const result = await apiJson(
-			id ? `/api/admin/authors/${id}` : "/api/admin/authors",
-			{ method: id ? "PUT" : "POST", body: JSON.stringify(payload) },
-		);
-		submitButton.disabled = false;
-		submitButton.textContent = id ? "Simpan perubahan" : "Simpan";
-		if (!result.ok) {
-			showFeedback(feedback, describeApiError(result, "Gagal menyimpan penulis."));
-			return;
-		}
-		showFeedback(feedback, id ? "Penulis diperbarui." : "Penulis dibuat.", "success");
-		resetForm();
-		await loadList(true);
-	});
-
-	cancelButton.addEventListener("click", () => {
-		resetForm();
-		showFeedback(feedback, "");
-	});
 	refreshButton.addEventListener("click", () => void loadList(true));
 	searchInput.addEventListener("keydown", (event) => {
 		if (event.key === "Enter") {
