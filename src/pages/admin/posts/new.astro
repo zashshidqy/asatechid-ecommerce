@@ -228,7 +228,6 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	const feedback = requireEl("post-feedback", HTMLElement);
 	const listEl = requireEl("post-list", HTMLElement);
 	const moreButton = requireEl("post-more", HTMLButtonElement);
-	const newButton = requireEl("post-new", HTMLButtonElement);
 	const filterStatus = requireEl("post-filter-status", HTMLSelectElement);
 	const searchInput = requireEl("post-search", HTMLInputElement);
 	const refreshButton = requireEl("post-refresh", HTMLButtonElement);
@@ -256,17 +255,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	const submitButton = requireEl("post-submit", HTMLButtonElement);
 	const cancelButton = requireEl("post-cancel", HTMLButtonElement);
 	const formTitle = requireEl("post-form-title", HTMLElement);
-	const workspace = requireEl("post-workspace", HTMLElement);
-	const editor = requireEl("post-editor", HTMLElement);
 
-	function showEditor(): void {
-		workspace.classList.add("is-editing");
-		editor.scrollIntoView({ behavior: "smooth", block: "start" });
-	}
-
-	function hideEditor(): void {
-		workspace.classList.remove("is-editing");
-	}
 
 	bindAutoSlug(titleInput, slugInput);
 
@@ -510,7 +499,6 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 		}
 		if (!optionsLoaded) await loadOptions();
 		fillForm(item);
-		showEditor();
 	}
 
 	async function removeItem(item: PostSummary): Promise<void> {
@@ -571,12 +559,6 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	cancelButton.addEventListener("click", () => {
 		resetForm();
 		showFeedback(feedback, "");
-		hideEditor();
-	});
-	newButton.addEventListener("click", () => {
-		resetForm();
-		showFeedback(feedback, "");
-		showEditor();
 	});
 	refreshButton.addEventListener("click", () => void loadList(true));
 	filterStatus.addEventListener("change", () => void loadList(true));

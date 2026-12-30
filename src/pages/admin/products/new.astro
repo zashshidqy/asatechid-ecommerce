@@ -279,7 +279,6 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	const feedback = requireEl("product-feedback", HTMLElement);
 	const listEl = requireEl("product-list", HTMLElement);
 	const moreButton = requireEl("product-more", HTMLButtonElement);
-	const newButton = requireEl("product-new", HTMLButtonElement);
 	const filterStatus = requireEl("product-filter-status", HTMLSelectElement);
 	const searchInput = requireEl("product-search", HTMLInputElement);
 	const refreshButton = requireEl("product-refresh", HTMLButtonElement);
@@ -316,20 +315,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	const submitButton = requireEl("product-submit", HTMLButtonElement);
 	const cancelButton = requireEl("product-cancel", HTMLButtonElement);
 	const formTitle = requireEl("product-form-title", HTMLElement);
-	const workspace = requireEl("product-workspace", HTMLElement);
-	const editor = requireEl("product-editor", HTMLElement);
 
-	function showEditor(): void {
-		editor.hidden = false;
-		workspace.classList.add("is-editing");
-		editor.scrollIntoView({ behavior: "smooth", block: "start" });
-		nameInput.focus({ preventScroll: true });
-	}
-
-	function hideEditor(): void {
-		editor.hidden = true;
-		workspace.classList.remove("is-editing");
-	}
 
 	bindAutoSlug(nameInput, slugInput);
 
@@ -636,7 +622,6 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 		}
 		if (!optionsLoaded) await loadOptions();
 		fillForm(item);
-		showEditor();
 	}
 
 	async function removeItem(item: ProductSummary): Promise<void> {
@@ -738,12 +723,6 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	cancelButton.addEventListener("click", () => {
 		resetForm();
 		showFeedback(feedback, "");
-		hideEditor();
-	});
-	newButton.addEventListener("click", () => {
-		resetForm();
-		showFeedback(feedback, "");
-		showEditor();
 	});
 	refreshButton.addEventListener("click", () => void loadList(true));
 	filterStatus.addEventListener("change", () => void loadList(true));

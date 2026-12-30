@@ -97,18 +97,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	const submitButton = requireEl("tag-submit", HTMLButtonElement);
 	const cancelButton = requireEl("tag-cancel", HTMLButtonElement);
 	const formTitle = requireEl("tag-form-title", HTMLElement);
-	const workspace = requireEl("tag-workspace", HTMLElement);
-	const editor = requireEl("tag-editor", HTMLElement);
-	const newButton = requireEl("tag-new", HTMLButtonElement);
 
-	function showEditor(): void {
-		workspace.classList.add("is-editing");
-		editor.scrollIntoView({ behavior: "smooth", block: "start" });
-	}
-
-	function hideEditor(): void {
-		workspace.classList.remove("is-editing");
-	}
 	const searchInput = requireEl("tag-search", HTMLInputElement);
 	const refreshButton = requireEl("tag-refresh", HTMLButtonElement);
 
@@ -136,7 +125,6 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 		formTitle.textContent = "Edit tag";
 		cancelButton.hidden = false;
 		submitButton.textContent = "Simpan perubahan";
-		showEditor();
 	}
 
 	function renderList(): void {
@@ -252,12 +240,6 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	cancelButton.addEventListener("click", () => {
 		resetForm();
 		showFeedback(feedback, "");
-		hideEditor();
-	});
-	newButton.addEventListener("click", () => {
-		resetForm();
-		showFeedback(feedback, "");
-		showEditor();
 	});
 	refreshButton.addEventListener("click", () => void loadList(true));
 	searchInput.addEventListener("keydown", (event) => {

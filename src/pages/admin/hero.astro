@@ -154,7 +154,6 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	const feedback = requireEl("hero-feedback", HTMLElement);
 	const listEl = requireEl("hero-list", HTMLElement);
 	const moreButton = requireEl("hero-more", HTMLButtonElement);
-	const newButton = requireEl("hero-new", HTMLButtonElement);
 	const filterStatus = requireEl("hero-filter-status", HTMLSelectElement);
 	const refreshButton = requireEl("hero-refresh", HTMLButtonElement);
 
@@ -174,17 +173,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	const submitButton = requireEl("hero-submit", HTMLButtonElement);
 	const cancelButton = requireEl("hero-cancel", HTMLButtonElement);
 	const formTitle = requireEl("hero-form-title", HTMLElement);
-	const workspace = requireEl("hero-workspace", HTMLElement);
-	const editor = requireEl("hero-editor", HTMLElement);
 
-	function showEditor(): void {
-		workspace.classList.add("is-editing");
-		editor.scrollIntoView({ behavior: "smooth", block: "start" });
-	}
-
-	function hideEditor(): void {
-		workspace.classList.remove("is-editing");
-	}
 
 	let items: HeroItem[] = [];
 	let nextOffset: number | null = null;
@@ -302,7 +291,6 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	function startEdit(item: HeroItem): void {
 		showFeedback(feedback, "");
 		fillForm(item);
-		showEditor();
 	}
 
 	async function removeItem(item: HeroItem): Promise<void> {
@@ -355,12 +343,6 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	cancelButton.addEventListener("click", () => {
 		resetForm();
 		showFeedback(feedback, "");
-		hideEditor();
-	});
-	newButton.addEventListener("click", () => {
-		resetForm();
-		showFeedback(feedback, "");
-		showEditor();
 	});
 	refreshButton.addEventListener("click", () => void loadList(true));
 	filterStatus.addEventListener("change", () => void loadList(true));

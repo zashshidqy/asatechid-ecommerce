@@ -162,18 +162,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	const submitButton = requireEl("brand-submit", HTMLButtonElement);
 	const cancelButton = requireEl("brand-cancel", HTMLButtonElement);
 	const formTitle = requireEl("brand-form-title", HTMLElement);
-	const workspace = requireEl("brand-workspace", HTMLElement);
-	const editor = requireEl("brand-editor", HTMLElement);
-	const newButton = requireEl("brand-new", HTMLButtonElement);
 
-	function showEditor(): void {
-		workspace.classList.add("is-editing");
-		editor.scrollIntoView({ behavior: "smooth", block: "start" });
-	}
-
-	function hideEditor(): void {
-		workspace.classList.remove("is-editing");
-	}
 	const filterStatus = requireEl("brand-filter-status", HTMLSelectElement);
 	const searchInput = requireEl("brand-search", HTMLInputElement);
 	const refreshButton = requireEl("brand-refresh", HTMLButtonElement);
@@ -208,7 +197,6 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 		formTitle.textContent = "Edit brand";
 		cancelButton.hidden = false;
 		submitButton.textContent = "Simpan perubahan";
-		showEditor();
 	}
 
 	function renderList(): void {
@@ -348,12 +336,6 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	cancelButton.addEventListener("click", () => {
 		resetForm();
 		showFeedback(feedback, "");
-		hideEditor();
-	});
-	newButton.addEventListener("click", () => {
-		resetForm();
-		showFeedback(feedback, "");
-		showEditor();
 	});
 	refreshButton.addEventListener("click", () => void loadList(true));
 	filterStatus.addEventListener("change", () => void loadList(true));
