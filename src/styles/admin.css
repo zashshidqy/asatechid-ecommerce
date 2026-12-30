@@ -1092,16 +1092,31 @@ body.adm-body .admin-muted {
 .adm-editor-back {
 	display: inline-flex;
 	align-items: center;
-	margin-bottom: 0.55rem;
-	color: #315f70;
-	font-size: 0.8rem;
-	font-weight: 650;
+	gap: 0.45rem;
+	min-height: 2.35rem;
+	margin-bottom: 0.75rem;
+	padding: 0 0.85rem;
+	color: #17384a;
+	background: #d9f1f3;
+	border: 1px solid #8dbec8;
+	border-radius: 0.5rem;
+	box-shadow: 0 1px 3px rgba(23, 56, 74, 0.14);
+	font-size: 0.82rem;
+	font-weight: 750;
 	text-decoration: none;
 }
 
+.adm-editor-back::before {
+	content: "←";
+	font-size: 1rem;
+	line-height: 1;
+}
+
 .adm-editor-back:hover {
-	color: #17384a;
-	text-decoration: underline;
+	color: #fff;
+	background: #245c70;
+	border-color: #245c70;
+	text-decoration: none;
 }
 
 .adm-collection--editor {
