@@ -37,7 +37,7 @@ npm run check:launch:staging
 
 ## 3. Unit test saat ini
 
-`npm test` menjalankan **236 test** (`src/lib/**/*.test.ts`) dengan `node --experimental-strip-types --test`; status terakhir **236/236 lulus**. Cakupan utama:
+`npm test` menjalankan **237 test** (`src/lib/**/*.test.ts`) dengan `node --experimental-strip-types --test`; status terakhir **237/237 lulus**. Cakupan utama:
 
 - API validasi/serialisasi admin (produk, artikel, halaman, kategori/tag, brand, media, redirect, inquiry, settings) termasuk penolakan ID tidak valid dan header `nosniff`.
 - Identifier (`isUuid`/`isStrictUuid`), pagination (`normalizePagination`, batas offset), client IP (`resolveClientIp`, `TRUST_PROXY`, spoofed `X-Forwarded-For` kiri diabaikan dan header diabaikan saat `TRUST_PROXY=false`), origin/CSRF, rate limit.

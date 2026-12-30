@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30 — Normalisasi label ketersediaan produk
+
+- `availabilityLabel` kini menerima variasi huruf besar/kecil, spasi berlebih, dan alias umum (`tersedia`, `ready`, `in stock`, `tidak tersedia`, `habis`, `pre-order`, dll.) sehingga nilai admin seperti `tersedia` tampil sebagai `Tersedia` di halaman produk dan kartu katalog.
+- Placeholder field ketersediaan di form produk diseragamkan menjadi `mis. tersedia`; data lama tidak perlu diubah.
+- Tambah test normalisasi; `npm test` 237/237, typecheck 0 error, build sukses.
+
 ## 2026-12-30 — Perbaiki edit produk dan artikel gagal karena relasi ambigu
 
 - Relasi `productRelated`/`postRelated` kini memakai `relationName` eksplisit sehingga query detail produk/artikel tidak lagi gagal dengan `There is not enough information to infer relation` (penyebab respons 500 `Permintaan gagal diproses.` saat edit).

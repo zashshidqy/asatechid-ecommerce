@@ -50,9 +50,29 @@ export function formatProductPrice(
 	}
 }
 
-const AVAILABILITY_VALUES = ["Tersedia", "Tidak tersedia", "Pre-order"];
+const AVAILABILITY_ALIASES: Record<string, string> = {
+	"tersedia": "Tersedia",
+	"ready": "Tersedia",
+	"available": "Tersedia",
+	"in stock": "Tersedia",
+	"instock": "Tersedia",
+	"ada": "Tersedia",
+	"tidak tersedia": "Tidak tersedia",
+	"tidak ada": "Tidak tersedia",
+	"habis": "Tidak tersedia",
+	"sold out": "Tidak tersedia",
+	"out of stock": "Tidak tersedia",
+	"out-of-stock": "Tidak tersedia",
+	"unavailable": "Tidak tersedia",
+	"kosong": "Tidak tersedia",
+	"pre-order": "Pre-order",
+	"pre order": "Pre-order",
+	"preorder": "Pre-order",
+};
 
 export function availabilityLabel(value?: string | null): string | null {
 	if (!value) return null;
-	return AVAILABILITY_VALUES.includes(value) ? value : null;
+	const normalized = value.trim().toLowerCase().replace(/\s+/g, " ");
+	if (!normalized) return null;
+	return AVAILABILITY_ALIASES[normalized] ?? null;
 }
