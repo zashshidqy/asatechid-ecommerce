@@ -258,7 +258,7 @@ body.adm-body [hidden] {
 }
 
 .adm-menu-toggle {
-	display: none;
+	display: none !important;
 }
 
 .adm-content {
