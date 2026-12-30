@@ -112,6 +112,7 @@ export function bindMediaPicker(input: HTMLInputElement): void {
 	const button = document.createElement("button");
 	button.type = "button";
 	button.className = "adm-btn adm-btn--secondary adm-btn--sm";
+	button.dataset.mediaPicker = "true";
 	button.textContent = "Pilih dari media";
 	button.addEventListener("click", async () => {
 		const result = await apiJson("/api/admin/media?limit=100&offset=0");

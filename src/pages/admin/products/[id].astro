@@ -161,7 +161,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 					<p class="adm-section-title">Gambar produk</p>
 					<div id="product-images" class="adm-repeater"></div>
 					<button id="product-add-image" class="adm-btn adm-btn--secondary adm-btn--sm" type="button">
-						Tambah gambar
+						Tambah gambar dari media
 					</button>
 
 					<p class="adm-section-title">Tautan marketplace</p>
@@ -360,7 +360,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	function buildImageRow(url = "", alt = ""): HTMLElement {
 		const urlInput = el("input", {
 			class: "adm-input",
-			attrs: { type: "text", placeholder: "/media/… atau https://…", "aria-label": "URL gambar", maxlength: "600" },
+			attrs: { type: "text", placeholder: "Pilih gambar dari media", "aria-label": "Gambar produk", maxlength: "600", readonly: "true" },
 		});
 		urlInput.value = url;
 		bindMediaPicker(urlInput);
