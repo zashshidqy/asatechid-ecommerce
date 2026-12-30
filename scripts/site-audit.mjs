@@ -269,8 +269,10 @@ async function auditRobots() {
 	}
 	if (!robots.body.includes("Disallow: /admin")) fail("/robots.txt: missing admin disallow");
 	if (!robots.body.includes("Disallow: /api/")) fail("/robots.txt: missing API disallow");
+	if (!robots.body.includes("Disallow: /_emdash/")) fail("/robots.txt: missing retired EmDash disallow");
+	if (!robots.body.includes("Disallow: /search")) fail("/robots.txt: missing search disallow");
 	if (!robots.body.includes("Sitemap:")) fail("/robots.txt: missing Sitemap line");
-	pass("robots.txt: admin/API disallow + sitemap present");
+	pass("robots.txt: admin/API/retired/search disallow + sitemap present");
 }
 
 async function auditInternalLinks() {
@@ -331,9 +333,11 @@ const coreRoutes = [
 	["/products", 200],
 	["/posts", 200],
 	["/about", 200],
+	["/search", 200, true],
 	...dynamicRoutes.map((path) => [path, 200]),
 	["/404", 404, true],
 	["/tidak-ada-halaman", 404, true],
+	["/500", 500, true],
 ];
 
 // Legacy routes are optional. Check only routes explicitly configured by the

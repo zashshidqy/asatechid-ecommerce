@@ -58,9 +58,9 @@ npm run audit:site -- --base http://127.0.0.1:4399 --production
 
 Yang diperiksa:
 
-- Status route inti: `/`, `/products`, `/posts`, `/contact`, `/search`, detail produk/artikel, kategori/tag, kategori/brand produk, 404.
+- Status route inti: `/`, `/products`, `/posts`, `/contact`, `/search`, detail produk/artikel, kategori/tag, kategori/brand produk, 404, dan 500.
 - Tepat satu `<title>`, meta description, dan canonical pada halaman indexable; canonical sama dengan origin+path.
-- `noindex, nofollow` dan tanpa canonical pada 404.
+- `noindex, nofollow` dan tanpa canonical pada 404/500; `/search` memakai `noindex, nofollow` tanpa canonical.
 - `og:type`, `og:url` konsisten dengan canonical, `lang="id"`.
 - Satu `<h1>`, tanpa lompatan level heading.
 - Semua `<img>` punya `alt`; tidak ada ID duplikat.
@@ -69,12 +69,12 @@ Yang diperiksa:
 - JSON-LD valid.
 - Header `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`.
 - Sitemap: setiap URL mengembalikan 200 dan canonical-nya cocok.
-- `robots.txt` memuat `Disallow: /admin`, `Disallow: /api/`, `Disallow: /_emdash/`, dan `Sitemap:`.
+- `robots.txt` memuat `Disallow: /admin`, `Disallow: /api/`, `Disallow: /_emdash/`, `Disallow: /search`, dan `Sitemap:`.
 - Mode `--production`: API admin tanpa auth 401, halaman admin redirect ke login, dan `/_emdash/*` tidak tersedia.
 
 Audit dijalankan pada build produksi lokal dengan server tanpa database (empty state aman) dan pada production setelah deploy; kegagalan karena data production tidak lengkap harus dicatat terpisah, bukan dianggap lulus.
 
-Catatan audit 2026-12-30: `npm run audit:site -- --base=http://127.0.0.1:4399` PASS pada dev server tanpa DB (sitemap 4 URL, robots, internal links, page checks), `npm run db:check` ok, `npm run typecheck`/`npm test`/`npm run build` lulus. `npm run db:migrate` belum terverifikasi karena `DATABASE_URL` tidak tersedia; tidak ada PostgreSQL lokal yang listening di port 5432 dan Docker daemon tidak berjalan. Jangan menyatakan migrasi/integrasi DB lulus sampai dijalankan terhadap PostgreSQL nyata.
+Catatan audit 2026-12-30: `npm run audit:site -- --base=http://localhost:4402 --production` PASS pada server build tanpa DB (sitemap 4 URL, robots, internal links, page checks; smoke test route publik, 404/500, `/_emdash/*` 404, guard admin, CSP/HSTS, CSRF, dan rate limit juga lulus), `npm run db:check` ok, `npm run typecheck`/`npm test`/`npm run build` lulus. `npm run db:migrate` belum terverifikasi karena `DATABASE_URL` tidak tersedia; tidak ada PostgreSQL lokal yang listening di port 5432 dan Docker daemon tidak berjalan. Jangan menyatakan migrasi/integrasi DB lulus sampai dijalankan terhadap PostgreSQL nyata.
 
 ## 5. Pemeriksaan visual/responsif
 

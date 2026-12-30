@@ -718,7 +718,7 @@ Tujuan: menerapkan spesifikasi visual ASATECHID pada `docs/DESIGN.md` v1.0 secar
 - [ ] Evaluasi page-size; jangan tambahkan bila pagination cursor EmDash tidak mendukungnya secara benar.
 - [ ] Sorting hanya ditambahkan bila kontrak backend tersedia; opsi wajib menghasilkan urutan deterministik.
 - [ ] Buat directory kategori jika taxonomy dapat dienumerasi stabil dan metadata route jelas.
-- [ ] Buat halaman hasil pencarian penuh yang crawl-safe; query tidak indexable secara default.
+- [x] Buat halaman hasil pencarian penuh yang crawl-safe; query tidak indexable secara default (2026-12-30: `/search` memakai `noindex, nofollow` tanpa canonical, robots `Disallow: /search`, dan ikut diaudit oleh `audit:site`).
 
 **Acceptance:** filter berfungsi server-side/progressive enhancement, URL dapat dibagikan, pagination tetap keyboard-native, dan SEO filter tidak menghasilkan duplikasi massal.
 

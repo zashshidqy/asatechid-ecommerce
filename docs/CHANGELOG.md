@@ -5,6 +5,8 @@
 - `scripts/launch-check.ts` kini menggagalkan mode produksi bila `public/og-default-demo.png` masih ada (warning di `--staging`) dan menolak `DATABASE_URL` yang masih berisi placeholder (`USER`/`PASSWORD`/`HOST`/`DATABASE`).
 - Unit test `resolveClientIp` ditambah untuk skenario spoofing: entri `X-Forwarded-For` paling kiri palsu diabaikan saat `TRUST_PROXY=true`; seluruh header proxy diabaikan saat `TRUST_PROXY=false` (total 234 test).
 - Dokumentasi diperbarui: inventaris DEMO/SEED, halaman legal/privasi yang belum tersedia tidak dikarang, batas rate limit in-memory per proses + setup cPanel/LiteSpeed, dan catatan bahwa axe/Lighthouse/Core Web Vitals belum dijalankan pada audit ini.
+- `/search` kini selalu `noindex, nofollow` tanpa canonical; `audit:site` memeriksa `/search`, halaman `/500`, `Disallow: /_emdash/`, dan `Disallow: /search` pada `robots.txt`.
+- Teks admin paket CCTV yang masih menyebut beranda membaca EmDash diganti agar sesuai kondisi runtime PostgreSQL saat ini.
 - Verifikasi lokal: `npm run db:check` ok; `npm run db:migrate` gagal tanpa `DATABASE_URL`; `check:launch` gagal 5 blocker (env lokal belum diisi + `og-default-demo.png`), 4 warning; `check:launch:staging` gagal 2 blocker (`SESSION_SECRET`, `SITE_URL`), 7 warning; placeholder `DATABASE_URL` ditolak saat diuji dengan env sementara.
 
 ## 2026-12-30 — Audit homepage, `/about`, dan route legacy
