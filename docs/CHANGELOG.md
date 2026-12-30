@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-30 — Form produk: pilihan ketersediaan, IDR tetap, dan tata letak editor
+
+- Ketersediaan produk kini berupa pilihan (`Belum diisi`, `Tersedia`, `Tidak tersedia`, `Pre-order`); nilai lama seperti `tersedia`/`ready` dipetakan otomatis ke pilihan yang sesuai saat edit.
+- Harga selalu memakai mata uang `IDR` (field terpisah dihapus, payload mengirim `currency: "IDR"`).
+- Field publikasi/SEO, jadwal terbit, dan status stok internal tidak lagi ditampilkan di form produk; nilai lama tetap dipertahankan saat update agar metadata tersimpan tidak terhapus.
+- Baris gambar produk mendapat preview thumbnail dan susunan field yang rapi; produk terkait memakai daftar checkbox (maks. 12) alih-alih multi-select native.
+- Halaman `/admin/products` kini murni daftar; `/admin/products/new` dan `/admin/products/<id>` menjadi editor khusus tanpa kode daftar tersembunyi.
+- Verifikasi lokal: `npm test` 237/237, `npm run typecheck` 0 error, `npm run build` sukses.
+
 ## 2026-12-30 — Normalisasi label ketersediaan produk
 
 - `availabilityLabel` kini menerima variasi huruf besar/kecil, spasi berlebih, dan alias umum (`tersedia`, `ready`, `in stock`, `tidak tersedia`, `habis`, `pre-order`, dll.) sehingga nilai admin seperti `tersedia` tampil sebagai `Tersedia` di halaman produk dan kartu katalog.

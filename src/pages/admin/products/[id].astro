@@ -3,68 +3,22 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 ---
 
 <AdminLayout
-	title="Produk baru"
+	title="Edit produk"
 	active="products"
-	description="Tambah produk ke katalog."
+	description="Ubah data produk di katalog."
 >
 	<p id="product-feedback" class="adm-alert" role="status" hidden></p>
 
 	<div id="product-workspace" class="adm-collection adm-collection--editor">
-		<section class="adm-panel" aria-labelledby="product-list-title" hidden>
-			<div class="adm-panel__head">
-				<div>
-					<h2 id="product-list-title" class="adm-panel__title">Daftar produk</h2>
-					<p class="adm-panel__sub">
-						Perubahan tersimpan di PostgreSQL custom dan tampil di route publik
-						setelah produk berstatus terbit.
-					</p>
-				</div>
-				<a class="adm-btn adm-btn--sm" href="/admin/products/new">Tambah produk</a>
-			</div>
-
-			<div class="adm-toolbar">
-				<select id="product-filter-status" class="adm-select" aria-label="Filter status">
-					<option value="">Semua status</option>
-					<option value="published">Terbit</option>
-					<option value="draft">Draft</option>
-				</select>
-				<input
-					id="product-search"
-					class="adm-input"
-					type="search"
-					placeholder="Cari nama, slug, atau SKU"
-					maxlength="100"
-					aria-label="Cari produk"
-				/>
-				<button id="product-refresh" class="adm-btn adm-btn--secondary adm-btn--sm" type="button">
-					Terapkan
-				</button>
-			</div>
-
-			<ul id="product-list" class="adm-list" aria-live="polite"></ul>
-			<div class="adm-pagination">
-				<button
-					id="product-more"
-					class="adm-btn adm-btn--secondary adm-btn--sm"
-					type="button"
-					hidden
-				>
-					Muat lebih banyak
-				</button>
-			</div>
-		</section>
-
 		<aside id="product-editor" class="adm-collection__aside">
 			<section class="adm-panel" aria-labelledby="product-form-title">
 				<div class="adm-panel__head">
 					<div>
-						<a class="adm-editor-back" href="/admin/products">Kembali</a>
-						<h2 id="product-form-title" class="adm-panel__title">Produk baru</h2>
+						<a class="adm-editor-back" href="/admin/products">Kembali ke produk</a>
+						<h2 id="product-form-title" class="adm-panel__title">Edit produk</h2>
 					</div>
 				</div>
 				<form id="product-form" class="admin-form" novalidate>
-					<input type="hidden" id="product-id" />
-
 					<p class="adm-section-title">Informasi utama</p>
 					<div class="adm-field">
 						<label for="product-name">Nama produk</label>
@@ -109,18 +63,8 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 					<p class="adm-section-title">Harga &amp; stok</p>
 					<div class="adm-form-grid">
 						<div class="adm-field">
-							<label for="product-price">Harga</label>
+							<label for="product-price">Harga (IDR)</label>
 							<input id="product-price" class="adm-input" type="number" min="0" step="0.01" />
-						</div>
-						<div class="adm-field">
-							<label for="product-currency">Mata uang</label>
-							<input
-								id="product-currency"
-								class="adm-input"
-								type="text"
-								maxlength="3"
-								placeholder="IDR"
-							/>
 						</div>
 						<div class="adm-field">
 							<label for="product-stock">Stok</label>
@@ -131,24 +75,13 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 							<input id="product-sku" class="adm-input" type="text" maxlength="100" />
 						</div>
 						<div class="adm-field">
-							<label for="product-stock-status">Status stok</label>
-							<input
-								id="product-stock-status"
-								class="adm-input"
-								type="text"
-								maxlength="60"
-								placeholder="mis. tersedia"
-							/>
-						</div>
-						<div class="adm-field">
 							<label for="product-availability">Ketersediaan</label>
-							<input
-								id="product-availability"
-								class="adm-input"
-								type="text"
-								maxlength="60"
-								placeholder="mis. tersedia"
-							/>
+							<select id="product-availability" class="adm-select">
+								<option value="">Belum diisi</option>
+								<option value="Tersedia">Tersedia</option>
+								<option value="Tidak tersedia">Tidak tersedia</option>
+								<option value="Pre-order">Pre-order</option>
+							</select>
 						</div>
 					</div>
 
@@ -165,26 +98,27 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 					</button>
 
 					<p class="adm-section-title">Tautan marketplace</p>
-					<div class="adm-field">
-						<label for="product-shopee">URL Shopee</label>
-						<input id="product-shopee" class="adm-input" type="url" maxlength="500" />
-					</div>
-					<div class="adm-field">
-						<label for="product-tokopedia">URL Tokopedia</label>
-						<input id="product-tokopedia" class="adm-input" type="url" maxlength="500" />
-					</div>
-
-					<p class="adm-section-title">Produk terkait</p>
-					<div class="adm-field">
-						<label for="product-related">Pilih produk (maks. 12)</label>
-						<select id="product-related" class="adm-select" multiple size="6"></select>
+					<div class="adm-form-grid">
+						<div class="adm-field">
+							<label for="product-shopee">URL Shopee</label>
+							<input id="product-shopee" class="adm-input" type="url" maxlength="500" />
+						</div>
+						<div class="adm-field">
+							<label for="product-tokopedia">URL Tokopedia</label>
+							<input id="product-tokopedia" class="adm-input" type="url" maxlength="500" />
+						</div>
 					</div>
 
-					<p class="adm-section-title">Publikasi &amp; SEO</p>
-					<div class="adm-field">
-						<label for="product-published-at">Jadwal terbit (opsional)</label>
-						<input id="product-published-at" class="adm-input" type="datetime-local" />
-					</div>
+					<p id="product-related-label" class="adm-section-title">Produk terkait</p>
+					<div
+						id="product-related"
+						class="adm-related-list"
+						role="group"
+						aria-labelledby="product-related-label"
+					></div>
+					<p class="adm-hint">Pilih maksimal 12 produk terkait.</p>
+
+					<p class="adm-section-title">Status produk</p>
 					<div class="adm-check">
 						<input id="product-featured" type="checkbox" />
 						<label for="product-featured">Tampilkan sebagai produk unggulan</label>
@@ -193,33 +127,9 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 						<input id="product-published" type="checkbox" />
 						<label for="product-published">Terbitkan</label>
 					</div>
-					<div class="adm-check">
-						<input id="product-noindex" type="checkbox" />
-						<label for="product-noindex">Noindex mesin pencari</label>
-					</div>
-					<div class="adm-field">
-						<label for="product-seo-title">Judul SEO</label>
-						<input id="product-seo-title" class="adm-input" type="text" maxlength="160" />
-					</div>
-					<div class="adm-field">
-						<label for="product-seo-description">Deskripsi SEO</label>
-						<textarea
-							id="product-seo-description"
-							class="adm-textarea"
-							rows="2"
-							maxlength="320"
-						></textarea>
-					</div>
-					<div class="adm-field">
-						<label for="product-canonical">URL kanonis</label>
-						<input id="product-canonical" class="adm-input" type="url" maxlength="500" />
-					</div>
 
 					<div class="adm-editor-actions">
-						<button id="product-submit" class="adm-btn" type="submit">Simpan</button>
-						<button id="product-cancel" class="adm-btn adm-btn--secondary" type="button" hidden>
-							Batal edit
-						</button>
+						<button id="product-submit" class="adm-btn" type="submit">Simpan perubahan</button>
 					</div>
 				</form>
 			</section>
@@ -231,42 +141,34 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	import {
 		apiJson,
 		bindMediaPicker,
-		bindAutoSlug,
 		describeApiError,
 		el,
-		fromDateTimeLocalValue,
 		requireEl,
 		showFeedback,
-		statusBadge,
-		toDateTimeLocalValue,
 	} from "../../../scripts/admin-ui.ts";
+	import { availabilityLabel } from "../../../utils/product.ts";
 
 	interface ProductSummary {
 		id: string;
 		name: string;
 		slug: string;
+	}
+
+	interface ProductItem extends ProductSummary {
 		excerpt: string | null;
 		price: number | null;
 		currency: string | null;
 		stock: number | null;
 		stockStatus: string | null;
-		featured: boolean;
-		isPublished: boolean;
-		publishedAt: string | null;
-		categoryId: string | null;
-		categoryName: string | null;
-		brandId: string | null;
-		brandName: string | null;
-		imageUrl: string | null;
-		updatedAt: string;
-	}
-
-	interface ProductItem extends ProductSummary {
-		sku: string | null;
 		availability: string | null;
+		sku: string | null;
 		specifications: Array<{ label: string; value: string }>;
 		shopeeUrl: string | null;
 		tokopediaUrl: string | null;
+		featured: boolean;
+		isPublished: boolean;
+		categoryId: string | null;
+		brandId: string | null;
 		seoTitle: string | null;
 		seoDescription: string | null;
 		canonicalUrl: string | null;
@@ -278,14 +180,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	}
 
 	const feedback = requireEl("product-feedback", HTMLElement);
-	const listEl = requireEl("product-list", HTMLElement);
-	const moreButton = requireEl("product-more", HTMLButtonElement);
-	const filterStatus = requireEl("product-filter-status", HTMLSelectElement);
-	const searchInput = requireEl("product-search", HTMLInputElement);
-	const refreshButton = requireEl("product-refresh", HTMLButtonElement);
-
 	const form = requireEl("product-form", HTMLFormElement);
-	const idInput = requireEl("product-id", HTMLInputElement);
 	const nameInput = requireEl("product-name", HTMLInputElement);
 	const slugInput = requireEl("product-slug", HTMLInputElement);
 	const excerptInput = requireEl("product-excerpt", HTMLTextAreaElement);
@@ -294,47 +189,36 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	const descriptionInput = requireEl("product-description", HTMLTextAreaElement);
 	const descriptionHint = requireEl("product-description-hint", HTMLElement);
 	const priceInput = requireEl("product-price", HTMLInputElement);
-	const currencyInput = requireEl("product-currency", HTMLInputElement);
 	const stockInput = requireEl("product-stock", HTMLInputElement);
 	const skuInput = requireEl("product-sku", HTMLInputElement);
-	const stockStatusInput = requireEl("product-stock-status", HTMLInputElement);
-	const availabilityInput = requireEl("product-availability", HTMLInputElement);
+	const availabilityInput = requireEl("product-availability", HTMLSelectElement);
 	const specsContainer = requireEl("product-specs", HTMLElement);
 	const addSpecButton = requireEl("product-add-spec", HTMLButtonElement);
 	const imagesContainer = requireEl("product-images", HTMLElement);
 	const addImageButton = requireEl("product-add-image", HTMLButtonElement);
 	const shopeeInput = requireEl("product-shopee", HTMLInputElement);
 	const tokopediaInput = requireEl("product-tokopedia", HTMLInputElement);
-	const relatedInput = requireEl("product-related", HTMLSelectElement);
-	const publishedAtInput = requireEl("product-published-at", HTMLInputElement);
+	const relatedContainer = requireEl("product-related", HTMLElement);
 	const featuredInput = requireEl("product-featured", HTMLInputElement);
 	const publishedInput = requireEl("product-published", HTMLInputElement);
-	const noindexInput = requireEl("product-noindex", HTMLInputElement);
-	const seoTitleInput = requireEl("product-seo-title", HTMLInputElement);
-	const seoDescriptionInput = requireEl("product-seo-description", HTMLTextAreaElement);
-	const canonicalInput = requireEl("product-canonical", HTMLInputElement);
 	const submitButton = requireEl("product-submit", HTMLButtonElement);
-	const cancelButton = requireEl("product-cancel", HTMLButtonElement);
 	const formTitle = requireEl("product-form-title", HTMLElement);
 
-
-	bindAutoSlug(nameInput, slugInput);
-
-	let items: ProductSummary[] = [];
+	const productId = window.location.pathname.split("/").filter(Boolean).pop() ?? "";
 	let allProducts: ProductSummary[] = [];
-	let nextOffset: number | null = null;
-	let loading = false;
-	let optionsLoaded = false;
-	let descriptionEditable = true;
-	let selectedRelated: string[] = [];
-
-	function formatPrice(price: number | null, currency: string | null): string {
-		if (price === null) return "Harga belum diisi";
-		const formatted = new Intl.NumberFormat("id-ID", {
-			maximumFractionDigits: 2,
-		}).format(price);
-		return `${currency ?? "IDR"} ${formatted}`;
-	}
+	let preserved: {
+		stockStatus: string | null;
+		seoTitle: string | null;
+		seoDescription: string | null;
+		canonicalUrl: string | null;
+		noindex: boolean;
+	} = {
+		stockStatus: null,
+		seoTitle: null,
+		seoDescription: null,
+		canonicalUrl: null,
+		noindex: false,
+	};
 
 	function buildSpecRow(label = "", value = ""): HTMLElement {
 		const labelInput = el("input", {
@@ -358,23 +242,38 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	}
 
 	function buildImageRow(url = "", alt = ""): HTMLElement {
+		const thumb = el("div", { class: "adm-repeater__thumb" });
 		const urlInput = el("input", {
 			class: "adm-input",
 			attrs: { type: "text", placeholder: "Pilih gambar dari media", "aria-label": "Gambar produk", maxlength: "600", readonly: "true" },
 		});
 		urlInput.value = url;
+		const pickerWrap = el("div", { class: "adm-media-input" });
+		pickerWrap.append(urlInput);
+		bindMediaPicker(urlInput);
 		const altInput = el("input", {
 			class: "adm-input",
 			attrs: { type: "text", placeholder: "Teks alternatif", "aria-label": "Alt gambar", maxlength: "200" },
 		});
 		altInput.value = alt;
+		const fields = el("div", { class: "adm-image-fields" }, [pickerWrap, altInput]);
 		const remove = el("button", {
 			class: "adm-btn adm-btn--danger adm-btn--sm",
 			text: "Hapus",
 			attrs: { type: "button" },
 		});
-		const row = el("div", { class: "adm-repeater__row" }, [urlInput, altInput, remove]);
-		bindMediaPicker(urlInput);
+		const syncThumb = () => {
+			const value = urlInput.value.trim();
+			thumb.textContent = "";
+			if (value) {
+				thumb.append(el("img", { attrs: { src: value, alt: "", loading: "lazy" } }));
+			} else {
+				thumb.append(el("span", { text: "Tanpa gambar" }));
+			}
+		};
+		urlInput.addEventListener("input", syncThumb);
+		syncThumb();
+		const row = el("div", { class: "adm-repeater__row adm-repeater__row--image" }, [thumb, fields, remove]);
 		remove.addEventListener("click", () => row.remove());
 		return row;
 	}
@@ -393,18 +292,39 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 		}
 	}
 
-	function populateRelatedOptions(selected: string[]): void {
-		const currentId = idInput.value.trim();
-		relatedInput.textContent = "";
-		for (const product of allProducts) {
-			if (product.id === currentId) continue;
-			const option = el("option", {
-				text: `${product.name} (${product.slug})`,
-				attrs: { value: product.id },
-			});
-			if (selected.includes(product.id)) option.selected = true;
-			relatedInput.append(option);
+	function enforceRelatedLimit(): void {
+		const boxes = Array.from(
+			relatedContainer.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
+		);
+		const checkedCount = boxes.filter((box) => box.checked).length;
+		for (const box of boxes) {
+			if (!box.checked) box.disabled = checkedCount >= 12;
 		}
+	}
+
+	function populateRelatedOptions(selected: string[]): void {
+		relatedContainer.textContent = "";
+		const candidates = allProducts.filter((product) => product.id !== productId);
+		if (candidates.length === 0) {
+			relatedContainer.append(
+				el("p", { class: "adm-related-empty", text: "Belum ada produk lain." }),
+			);
+			return;
+		}
+		for (const product of candidates) {
+			const checkbox = el("input", {
+				attrs: { type: "checkbox", value: product.id },
+			});
+			checkbox.checked = selected.includes(product.id);
+			checkbox.addEventListener("change", enforceRelatedLimit);
+			const label = el("label", { class: "adm-related-option" }, [
+				checkbox,
+				el("span", { class: "adm-related-option__name", text: product.name }),
+				el("span", { class: "adm-related-option__slug", text: `/${product.slug}` }),
+			]);
+			relatedContainer.append(label);
+		}
+		enforceRelatedLimit();
 	}
 
 	async function loadOptions(): Promise<void> {
@@ -432,58 +352,32 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 			brands.map((item) => ({ value: item.id, label: item.name })),
 			"Tanpa brand",
 		);
-		populateRelatedOptions(selectedRelated);
-		optionsLoaded = true;
-	}
-
-	function resetForm(): void {
-		form.reset();
-		idInput.value = "";
-		slugInput.value = "";
-		slugInput.dispatchEvent(new Event("input"));
-		specsContainer.textContent = "";
-		imagesContainer.textContent = "";
-		selectedRelated = [];
-		populateRelatedOptions([]);
-		descriptionInput.disabled = false;
-		descriptionEditable = true;
-		descriptionHint.textContent =
-			"Format Portable Text sederhana: satu baris = satu blok, “## ” = H2, “### ” = H3.";
-		formTitle.textContent = "Produk baru";
-		cancelButton.hidden = true;
-		submitButton.textContent = "Simpan";
 	}
 
 	function fillForm(item: ProductItem): void {
-		idInput.value = item.id;
 		nameInput.value = item.name;
 		slugInput.value = item.slug;
-		slugInput.dispatchEvent(new Event("input"));
 		excerptInput.value = item.excerpt ?? "";
 		categoryInput.value = item.categoryId ?? "";
 		brandInput.value = item.brandId ?? "";
-		descriptionEditable = item.descriptionEditable;
 		descriptionInput.disabled = !item.descriptionEditable;
 		descriptionInput.value = item.descriptionText ?? "";
 		descriptionHint.textContent = item.descriptionEditable
 			? "Format Portable Text sederhana: satu baris = satu blok, “## ” = H2, “### ” = H3."
 			: "Deskripsi ini memuat blok Portable Text lanjutan dan tidak dapat diubah dari editor teks ini.";
 		priceInput.value = item.price === null ? "" : String(item.price);
-		currencyInput.value = item.currency ?? "";
 		stockInput.value = item.stock === null ? "" : String(item.stock);
 		skuInput.value = item.sku ?? "";
-		stockStatusInput.value = item.stockStatus ?? "";
-		availabilityInput.value = item.availability ?? "";
-		shopeeInput.value = item.shopeeUrl ?? "";
-		tokopediaInput.value = item.tokopediaUrl ?? "";
-		publishedAtInput.value = toDateTimeLocalValue(item.publishedAt);
+		availabilityInput.value = availabilityLabel(item.availability) ?? "";
 		featuredInput.checked = item.featured;
 		publishedInput.checked = item.isPublished;
-		noindexInput.checked = item.noindex;
-		seoTitleInput.value = item.seoTitle ?? "";
-		seoDescriptionInput.value = item.seoDescription ?? "";
-		canonicalInput.value = item.canonicalUrl ?? "";
-
+		preserved = {
+			stockStatus: item.stockStatus,
+			seoTitle: item.seoTitle,
+			seoDescription: item.seoDescription,
+			canonicalUrl: item.canonicalUrl,
+			noindex: item.noindex,
+		};
 		specsContainer.textContent = "";
 		for (const spec of item.specifications) {
 			specsContainer.append(buildSpecRow(spec.label, spec.value));
@@ -492,153 +386,9 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 		for (const image of item.images) {
 			imagesContainer.append(buildImageRow(image.url, image.alt));
 		}
-		selectedRelated = item.relatedProductIds.slice();
-		populateRelatedOptions(selectedRelated);
+		populateRelatedOptions(item.relatedProductIds);
 		formTitle.textContent = "Edit produk";
-		cancelButton.hidden = false;
 		submitButton.textContent = "Simpan perubahan";
-	}
-
-	function renderList(): void {
-		listEl.textContent = "";
-		if (items.length === 0) {
-			listEl.append(
-				el("li", {}, [
-					el("div", { class: "adm-empty", text: "Belum ada produk yang cocok." }),
-				]),
-			);
-			return;
-		}
-		for (const item of items) {
-			const children: Array<Node | string> = [];
-			if (item.imageUrl && item.imageUrl.startsWith("/")) {
-				children.push(
-					el("img", {
-						attrs: {
-							src: item.imageUrl,
-							alt: "",
-							width: "44",
-							height: "44",
-							loading: "lazy",
-						},
-					}),
-				);
-			}
-			const metaParts = [
-				formatPrice(item.price, item.currency),
-				item.categoryName ?? "Tanpa kategori",
-				item.brandName ?? "Tanpa brand",
-			];
-			const titleChildren: Array<Node | string> = [
-				el("p", { class: "adm-list__title", text: item.name }),
-				statusBadge(
-					item.isPublished ? "Terbit" : "Draft",
-					item.isPublished ? "published" : "draft",
-				),
-			];
-			if (item.featured) titleChildren.push(statusBadge("Unggulan", "muted"));
-			const titleRow = el("div", { class: "adm-list__title-row" }, titleChildren);
-			const main = el("div", { class: "adm-list__main" }, [
-				titleRow,
-				el("p", {
-					class: "adm-list__meta",
-					text: `${metaParts.join(" · ")} · /${item.slug}`,
-				}),
-			]);
-			const actions = el("div", { class: "adm-list__actions" }, [
-				el("button", {
-					class: "adm-btn adm-btn--secondary adm-btn--sm",
-					text: "Edit",
-					attrs: { type: "button" },
-					on: { click: () => void startEdit(item.id) },
-				}),
-				el("button", {
-					class: "adm-btn adm-btn--danger adm-btn--sm",
-					text: "Hapus",
-					attrs: { type: "button" },
-					on: { click: () => void removeItem(item) },
-				}),
-			]);
-			listEl.append(
-				el("li", { class: "adm-list__row" }, [...children, main, actions]),
-			);
-		}
-	}
-
-	async function loadList(reset: boolean): Promise<void> {
-		if (loading) return;
-		loading = true;
-		moreButton.disabled = true;
-		if (reset) {
-			nextOffset = null;
-			items = [];
-			listEl.textContent = "";
-			listEl.append(
-				el("li", {}, [el("div", { class: "adm-empty", text: "Memuat produk…" })]),
-			);
-		}
-		const params = new URLSearchParams();
-		params.set("limit", "20");
-		params.set("offset", reset ? "0" : String(nextOffset ?? 0));
-		if (filterStatus.value) params.set("status", filterStatus.value);
-		if (searchInput.value.trim()) params.set("q", searchInput.value.trim());
-
-		const result = await apiJson(`/api/admin/products?${params.toString()}`);
-		loading = false;
-		moreButton.disabled = false;
-		if (!result.ok) {
-			showFeedback(feedback, describeApiError(result, "Gagal memuat produk."));
-			if (reset) {
-				listEl.textContent = "";
-				listEl.append(
-					el("li", {}, [
-						el("div", { class: "adm-empty", text: "Daftar produk tidak tersedia." }),
-					]),
-				);
-			}
-			return;
-		}
-		const newItems = Array.isArray(result.payload?.items)
-			? (result.payload?.items as ProductSummary[])
-			: [];
-		items = reset ? newItems : items.concat(newItems);
-		nextOffset =
-			typeof result.payload?.nextOffset === "number"
-				? result.payload.nextOffset
-				: null;
-		moreButton.hidden = nextOffset === null;
-		renderList();
-	}
-
-	async function startEdit(id: string): Promise<void> {
-		showFeedback(feedback, "");
-		const result = await apiJson(`/api/admin/products/${id}`);
-		if (!result.ok) {
-			showFeedback(feedback, describeApiError(result, "Gagal memuat produk."));
-			return;
-		}
-		const item = result.payload?.item as ProductItem | undefined;
-		if (!item) {
-			showFeedback(feedback, "Produk tidak ditemukan.");
-			return;
-		}
-		if (!optionsLoaded) await loadOptions();
-		fillForm(item);
-	}
-
-	async function removeItem(item: ProductSummary): Promise<void> {
-		if (!window.confirm(`Hapus produk "${item.name}"?`)) return;
-		showFeedback(feedback, "");
-		const result = await apiJson(`/api/admin/products/${item.id}`, {
-			method: "DELETE",
-		});
-		if (!result.ok) {
-			showFeedback(feedback, describeApiError(result, "Gagal menghapus produk."));
-			return;
-		}
-		if (idInput.value === item.id) resetForm();
-		showFeedback(feedback, "Produk dihapus.", "success");
-		await Promise.all([loadList(true), loadOptions()]);
 	}
 
 	function collectSpecifications(): Array<{ label: string; value: string }> {
@@ -667,17 +417,17 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
+		if (!productId) return;
 		showFeedback(feedback, "");
-		const id = idInput.value.trim();
 		const payload: Record<string, unknown> = {
 			name: nameInput.value,
 			slug: slugInput.value,
 			excerpt: excerptInput.value,
 			sku: skuInput.value,
 			price: priceInput.value,
-			currency: currencyInput.value,
+			currency: "IDR",
 			stock: stockInput.value,
-			stockStatus: stockStatusInput.value,
+			stockStatus: preserved.stockStatus,
 			availability: availabilityInput.value,
 			specifications: collectSpecifications(),
 			shopeeUrl: shopeeInput.value,
@@ -686,34 +436,33 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 			isPublished: publishedInput.checked,
 			categoryId: categoryInput.value || null,
 			brandId: brandInput.value || null,
-			seoTitle: seoTitleInput.value,
-			seoDescription: seoDescriptionInput.value,
-			canonicalUrl: canonicalInput.value,
-			noindex: noindexInput.checked,
-			publishedAt: fromDateTimeLocalValue(publishedAtInput.value),
+			seoTitle: preserved.seoTitle,
+			seoDescription: preserved.seoDescription,
+			canonicalUrl: preserved.canonicalUrl,
+			noindex: preserved.noindex,
 			images: collectImages(),
-			relatedProductIds: Array.from(relatedInput.selectedOptions).map(
-				(option) => option.value,
-			),
+			relatedProductIds: Array.from(
+				relatedContainer.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked'),
+			).map((box) => box.value),
 		};
-		if (descriptionEditable) {
+		if (!descriptionInput.disabled) {
 			payload.description = descriptionInput.value;
 		}
 		submitButton.disabled = true;
 		submitButton.textContent = "Menyimpan…";
-		const result = await apiJson(
-			id ? `/api/admin/products/${id}` : "/api/admin/products",
-			{ method: id ? "PUT" : "POST", body: JSON.stringify(payload) },
-		);
+		const result = await apiJson(`/api/admin/products/${productId}`, {
+			method: "PUT",
+			body: JSON.stringify(payload),
+		});
 		submitButton.disabled = false;
-		submitButton.textContent = id ? "Simpan perubahan" : "Simpan";
+		submitButton.textContent = "Simpan perubahan";
 		if (!result.ok) {
 			showFeedback(feedback, describeApiError(result, "Gagal menyimpan produk."));
 			return;
 		}
-		showFeedback(feedback, id ? "Produk diperbarui." : "Produk dibuat.", "success");
-		resetForm();
-		await Promise.all([loadList(true), loadOptions()]);
+		const updated = result.payload?.item as ProductItem | undefined;
+		if (updated) fillForm(updated);
+		showFeedback(feedback, "Produk diperbarui.", "success");
 	});
 
 	addSpecButton.addEventListener("click", () => {
@@ -722,19 +471,28 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	addImageButton.addEventListener("click", () => {
 		imagesContainer.append(buildImageRow());
 	});
-	cancelButton.addEventListener("click", () => {
-		resetForm();
-		showFeedback(feedback, "");
-	});
-	refreshButton.addEventListener("click", () => void loadList(true));
-	filterStatus.addEventListener("change", () => void loadList(true));
-	searchInput.addEventListener("keydown", (event) => {
-		if (event.key === "Enter") {
-			event.preventDefault();
-			void loadList(true);
-		}
-	});
-	moreButton.addEventListener("click", () => void loadList(false));
 
-	void startEdit(window.location.pathname.split("/").filter(Boolean).pop() ?? "");
+	void (async () => {
+		if (!productId) {
+			showFeedback(feedback, "ID produk tidak ditemukan.");
+			submitButton.disabled = true;
+			return;
+		}
+		const [result] = await Promise.all([
+			apiJson(`/api/admin/products/${productId}`),
+			loadOptions(),
+		]);
+		if (!result.ok) {
+			showFeedback(feedback, describeApiError(result, "Gagal memuat produk."));
+			submitButton.disabled = true;
+			return;
+		}
+		const item = result.payload?.item as ProductItem | undefined;
+		if (!item) {
+			showFeedback(feedback, "Produk tidak ditemukan.");
+			submitButton.disabled = true;
+			return;
+		}
+		fillForm(item);
+	})();
 </script>

@@ -9,9 +9,12 @@ Status per 2026-12-30.
 - [x] Buka editor produk, artikel, hero, CCTV, kategori, brand, tag, dan penulis sebagai workspace fokus lebar dari halaman list.
 - [x] Selaraskan dashboard admin dengan referensi teal: sidebar, KPI cards, panel statistik, donut, bar list, dan trend panel.
 - [x] Pindahkan editor tambah/edit artikel, hero, CCTV, kategori, brand, tag, dan penulis ke route page terpisah dengan tombol kembali.
+- [x] Pisahkan `/admin/products` (daftar), `/admin/products/new`, dan `/admin/products/<id>` (editor) tanpa kode daftar tersembunyi.
+- [x] Form produk: ketersediaan memakai pilihan, mata uang dikunci IDR, field SEO/jadwal/status stok internal disembunyikan dengan nilai lama tetap dipertahankan, baris gambar berpreview, dan produk terkait memakai daftar checkbox.
 - [x] Tambahkan pemilih gambar dari Pustaka media untuk semua field gambar admin; input URL manual dikunci.
+- [x] Tambah preview media inline pada baris gambar produk.
 - [ ] Uji manual seluruh halaman admin pada desktop dan mobile dengan akun admin production.
-- [ ] Tambah preview media inline pada field URL gambar bila editor sering memasukkan URL manual.
+- [ ] Tambah preview media inline pada field URL gambar editor lain bila diperlukan.
 
 
 

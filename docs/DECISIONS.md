@@ -1,5 +1,15 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-076 - Form produk disederhanakan tanpa menghapus data lama
+
+**Status:** diterima (2026-12-30)
+
+**Konteks:** Form produk menampilkan field yang redundan atau tidak dipakai publik (mata uang bebas, status stok internal, jadwal terbit, dan metadata SEO), sementara baris gambar dan multi-select produk terkait sulit dipakai di layar sempit.
+
+**Keputusan:** Mata uang selalu dikirim `IDR`; ketersediaan memakai pilihan kanonik dengan fallback normalisasi nilai lama. Field SEO, jadwal terbit, dan status stok internal tidak ditampilkan, tetapi nilai yang sudah tersimpan dikirim ulang tanpa perubahan saat update. Baris gambar memakai kartu berpreview dan produk terkait memakai daftar checkbox (maks. 12).
+
+**Konsekuensi:** Admin tidak dapat lagi mengubah metadata SEO/jadwal/status stok dari form produk; perubahan tersebut hanya bisa lewat data/API bila diperlukan. Nilai lama tetap aman saat edit melalui UI.
+
 ## ADR-075 - Aset OG DEMO adalah blocker produksi; konten legal tidak dikarang
 
 **Status:** diterima (2026-12-30)
