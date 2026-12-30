@@ -32,6 +32,12 @@ Status per 2026-12-30.
 - [x] Middleware mengembalikan 404 eksplisit untuk `/_emdash/*`; redirect publik tidak pernah memproses prefix retired.
 - [x] Kode header publik tidak lagi memuat fallback selector runtime EmDash; importer, migration, dan fixture historis tetap dipertahankan.
 - [x] `audit:site` lulus pada dev server tanpa DB; route canonical, metadata, heading, sitemap, robots, internal links, dan security headers valid.
+- [x] Audit lanjutan 2026-12-30: `scripts/launch-check.ts` menandai `public/og-default-demo.png` sebagai blocker produksi (warning di `--staging`) dan menolak placeholder `DATABASE_URL`.
+- [x] Unit test spoofed `X-Forwarded-For` (`client-ip.test.ts`): entri paling kiri palsu diabaikan saat `TRUST_PROXY=true`, dan seluruh header proxy diabaikan saat `TRUST_PROXY=false`.
+- [x] Dokumentasi audit: inventaris DEMO (`seed/seed.json` fixture dev tidak dimuat runtime; `og-default-demo.png` blocker), halaman legal/privasi belum tersedia dan tidak ditautkan, rate limit in-memory per proses + setup cPanel/LiteSpeed, serta batas klaim aksesibilitas/performa (axe/Lighthouse/CWV tidak dijalankan).
+- [ ] Ganti `public/og-default-demo.png` dengan aset OG resmi atau isi `seo.defaultOgImage` resmi.
+- [ ] Sediakan teks resmi halaman legal/privasi sebelum publikasi.
+- [ ] Verifikasi `npm run db:migrate` terhadap PostgreSQL kosong — blocker: `DATABASE_URL` tidak tersedia, tidak ada PostgreSQL lokal di port 5432, Docker daemon tidak berjalan.
 - [x] Perbaiki `site-audit.mjs` agar mendukung sitemap urlset custom (bukan hanya sitemap index); audit production kini memeriksa seluruh URL sitemap dan canonical-nya.
 - [x] Perjelas UX upload Media admin: label + status file terpilih, validasi ekstensi/ukuran client-side, tombol Unggah nonaktif sampai file valid dipilih.
 - [x] Override transitive `css-select`/`css-what`/`domutils` menutup advisory runtime; `npm audit --omit=dev` = 0 vulnerability, sisa 4 moderate dev-only `drizzle-kit`/esbuild tanpa fix non-breaking.

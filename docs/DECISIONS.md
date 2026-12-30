@@ -1,5 +1,15 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-075 - Aset OG DEMO adalah blocker produksi; konten legal tidak dikarang
+
+**Status:** diterima (2026-12-30)
+
+**Konteks:** `public/og-default-demo.png` masih dipakai sebagai fallback gambar OG/Twitter, dan teks halaman legal/privasi resmi belum tersedia. Membiarkan aset DEMO di produksi atau mengarang teks hukum melanggar aturan proyek.
+
+**Keputusan:** `scripts/launch-check.ts` memperlakukan `public/og-default-demo.png` sebagai blocker pada mode produksi (warning pada `--staging`). Halaman legal/privasi tidak dibuat dan tidak ditautkan sampai teks resmi tersedia; statusnya dicatat di `docs/12-OPEN-DECISIONS.md`. `seed/seed.json` tetap dipertahankan sebagai fixture pengembangan karena tidak dimuat oleh runtime.
+
+**Konsekuensi:** `npm run check:launch` produksi gagal sampai aset OG resmi diganti atau `seo.defaultOgImage` diisi. Publikasi halaman legal menunggu konten resmi pemilik.
+
 ## ADR-072 - Homepage dan `/about` harus aman tanpa PostgreSQL
 
 **Status:** diterima (2026-12-30)

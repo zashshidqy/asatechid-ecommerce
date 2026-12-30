@@ -184,6 +184,13 @@ tar -czf /home/securesy/backup-media-$(date -u +%Y%m%d-%H%M).tar.gz -C /home/sec
 - Header keamanan (CSP nonce, HSTS, X-Frame-Options, nosniff) dipasang middleware; jangan duplikasi di proxy tanpa meninjau CSP.
 - Audit dependency runtime setelah EmDash dihapus: 0 vulnerability runtime; sisa 4 moderate hanya dev dependency `drizzle-kit`/esbuild, tanpa perbaikan non-breaking (per 2026-12-29).
 
+### 9.1 Proxy & rate limit di cPanel/LiteSpeed
+
+- Limiter login/inquiry adalah fixed-window in-memory **per proses**. Pada satu proses Passenger bucket per IP bekerja normal; bila Passenger menjalankan beberapa worker/proses, tiap proses punya bucket sendiri dan butuh penyimpanan bersama untuk batas global (belum tersedia).
+- Aktifkan `TRUST_PROXY=true` hanya bila LiteSpeed/Passenger menimpa atau menambahkan IP klien asli sebagai entri paling kanan `X-Forwarded-For`, dan aplikasi tidak bisa diakses langsung dari internet.
+- Jika proxy tidak menulis ulang/menambahkan `X-Forwarded-For`, biarkan `TRUST_PROXY` kosong: `resolveClientIp` mengabaikan seluruh header klien dan memakai `clientAddress` (mencegah spoofing).
+- Verifikasi: kirim `X-Forwarded-For` palsu dari klien; entri palsu harus tetap di kiri dan IP nyata di kanan. Unit test `src/lib/security/client-ip.test.ts` mencakup skenario spoofing ini.
+
 ## 10. Rollback
 
 1. Simpan `dist/` atau commit sebelumnya.

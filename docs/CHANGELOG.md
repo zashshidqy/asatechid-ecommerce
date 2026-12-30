@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30 — Audit lanjutan: DEMO, legal, proxy/rate limit, dan klaim a11y/performa
+
+- `scripts/launch-check.ts` kini menggagalkan mode produksi bila `public/og-default-demo.png` masih ada (warning di `--staging`) dan menolak `DATABASE_URL` yang masih berisi placeholder (`USER`/`PASSWORD`/`HOST`/`DATABASE`).
+- Unit test `resolveClientIp` ditambah untuk skenario spoofing: entri `X-Forwarded-For` paling kiri palsu diabaikan saat `TRUST_PROXY=true`; seluruh header proxy diabaikan saat `TRUST_PROXY=false` (total 234 test).
+- Dokumentasi diperbarui: inventaris DEMO/SEED, halaman legal/privasi yang belum tersedia tidak dikarang, batas rate limit in-memory per proses + setup cPanel/LiteSpeed, dan catatan bahwa axe/Lighthouse/Core Web Vitals belum dijalankan pada audit ini.
+- Verifikasi lokal: `npm run db:check` ok; `npm run db:migrate` gagal tanpa `DATABASE_URL`; `check:launch` gagal 5 blocker (env lokal belum diisi + `og-default-demo.png`), 4 warning; `check:launch:staging` gagal 2 blocker (`SESSION_SECRET`, `SITE_URL`), 7 warning; placeholder `DATABASE_URL` ditolak saat diuji dengan env sementara.
+
 ## 2026-12-30 — Audit homepage, `/about`, dan route legacy
 
 - Homepage tetap merender tepat satu `<h1>` saat hero kosong atau query PostgreSQL gagal; fallback menyediakan tautan katalog.

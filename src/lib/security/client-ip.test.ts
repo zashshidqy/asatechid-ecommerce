@@ -41,6 +41,35 @@ test("resolveClientIp uses the right-most forwarded address behind a trusted pro
 	);
 });
 
+test("resolveClientIp ignores a spoofed left-most X-Forwarded-For entry behind a trusted proxy", () => {
+	const headers = new Headers({
+		"x-forwarded-for": "198.51.100.7, 203.0.113.10, 192.0.2.44",
+	});
+	assert.equal(
+		resolveClientIp({
+			clientAddress: "127.0.0.1",
+			headers,
+			trustProxy: true,
+		}),
+		"192.0.2.44",
+	);
+});
+
+test("resolveClientIp ignores all forwarded headers when proxy trust is disabled", () => {
+	const headers = new Headers({
+		"x-forwarded-for": "203.0.113.10, 198.51.100.7",
+		"x-real-ip": "203.0.113.11",
+	});
+	assert.equal(
+		resolveClientIp({
+			clientAddress: "203.0.113.99",
+			headers,
+			trustProxy: false,
+		}),
+		"203.0.113.99",
+	);
+});
+
 test("resolveClientIp falls back safely and normalizes common formats", () => {
 	assert.equal(
 		resolveClientIp({

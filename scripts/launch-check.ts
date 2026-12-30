@@ -120,7 +120,14 @@ if (!databaseUrl) {
 } else {
 	try {
 		const parsed = new URL(databaseUrl);
-		if (!parsed.hostname || !parsed.pathname || parsed.pathname === "/") {
+		const hasPlaceholderPart =
+			parsed.hostname.toLowerCase() === "host" ||
+			parsed.username.toLowerCase() === "user" ||
+			parsed.password.toLowerCase() === "password" ||
+			parsed.pathname.replace(/^\/+/, "").toLowerCase() === "database";
+		if (hasPlaceholderPart) {
+			fail("DATABASE_URL still contains placeholder values (USER/PASSWORD/HOST/DATABASE)");
+		} else if (!parsed.hostname || !parsed.pathname || parsed.pathname === "/") {
 			fail("DATABASE_URL must include host and database name");
 		} else {
 			pass(`DATABASE_URL points at PostgreSQL database (${parsed.hostname}${parsed.pathname})`);
@@ -165,7 +172,10 @@ if (!existsSync(seedPath)) {
 }
 
 if (existsSync(`${root}public/og-default-demo.png`)) {
-	warn("public/og-default-demo.png is still the default social image (DEMO asset)");
+	const message =
+		"public/og-default-demo.png is still the default social image (DEMO asset); replace it or configure an official seo.defaultOgImage before launch";
+	if (staging) warn(message);
+	else fail(message);
 }
 
 // --- Repository hygiene --------------------------------------------------

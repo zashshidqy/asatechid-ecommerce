@@ -1,6 +1,6 @@
 # Keputusan Terbuka
 
-Status: 2026-12-29.
+Status: 2026-12-30.
 
 Daftar hal yang **belum diputuskan atau datanya belum tersedia**. Sampai ada keputusan resmi, proyek memakai default aman di kolom kanan. Jangan mengarang nilai untuk mengisi kolom yang kosong.
 
@@ -15,10 +15,10 @@ Daftar hal yang **belum diputuskan atau datanya belum tersedia**. Sampai ada kep
 | 7 | Target deployment | **cPanel Node.js App (Passenger) + PostgreSQL + media lokal** | Satu app, `media-library/` persisten | Backup/restore & monitoring |
 | 8 | Provider pembayaran | Belum ada | Tidak ada checkout/pembayaran | Phase 11 |
 | 9 | Ongkir, pajak, retur | Belum ada | Tidak ada klaim kebijakan | Phase 11, halaman kebijakan |
-| 10 | Halaman legal (privasi, syarat, retur) | Belum final | Tidak ada form lead; halaman legal menunggu konten resmi | Publikasi produksi |
+| 10 | Halaman legal (privasi, syarat, retur) | Belum final; teks resmi belum diberikan | Tidak ada halaman/tautan legal yang dikarang; menunggu konten resmi | Publikasi produksi |
 | 11 | Kode verifikasi Search Console/Bing | Belum ada | Tidak ada file/kode verifikasi palsu | Submit sitemap |
 | 12 | Analytics/tracking | Belum diputuskan | Tidak ada analytics/pihak ketiga | Pengukuran traffic |
-| 13 | Data DEMO/SEED | Masih ada di fixture/import | Ditandai DEMO; `check:launch` memberi warning | Publikasi final |
+| 13 | Data DEMO/SEED | `seed/seed.json` fixture dev (tidak dimuat runtime); `og-default-demo.png` masih ada | `og-default-demo.png` adalah blocker produksi di `check:launch`; data resmi menunggu pemilik | Publikasi final |
 | 14 | Backup/retensi | Prosedur ada di `docs/10-DEPLOYMENT.md`; retensi resmi belum ditetapkan | Backup sebelum deploy/migrasi + rutin disarankan | Operasi produksi |
 | 15 | Admin users & role | Custom auth Argon2id + sesi DB; provisioning via `admin:create` | Tidak ada password default; role admin/editor | Operasi produksi |
 | 16 | Storage media produksi | File lokal persisten `MEDIA_STORAGE_DIR` | `media-library/` di app root, backup terpisah | Selesai untuk cPanel |

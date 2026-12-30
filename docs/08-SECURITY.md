@@ -37,10 +37,13 @@ Ancaman utama:
   - role tidak cukup: halaman/API mengembalikan **403**;
   - halaman/aksi khusus admin (mis. inquiries, settings, redirects, pages, media, konten) mewajibkan role `admin`; halaman shell tertentu boleh untuk staff aktif.
 - Mutasi admin (`POST/PUT/PATCH/DELETE`) dan endpoint auth (`/api/auth/login`, `/api/auth/logout`) melewati pemeriksaan same-origin (`Origin`/`Referer`/`Sec-Fetch-Site`).
-- Rate limit in-memory per proses untuk login (10 percobaan/15 menit) dan inquiry (5/10 menit). IP klien di-resolve lewat `resolveClientIp`:
+- Rate limit fixed-window in-memory **per proses** untuk login (10 percobaan/15 menit) dan inquiry (5/10 menit). IP klien di-resolve lewat `resolveClientIp`:
   - `X-Forwarded-For`/`X-Real-IP` **hanya** dipakai bila `TRUST_PROXY` truthy (`1/true/yes/on`), mengambil entri paling kanan yang valid;
+  - entri paling kiri yang dikirim klien diabaikan (unit test spoofing); bila `TRUST_PROXY` mati seluruh header proxy diabaikan dan dipakai `clientAddress`;
   - selain itu memakai `clientAddress`; gagal semua menjadi `unknown`;
+  - limiter tidak dibagi antar-proses/worker; Passenger multi-proses memerlukan penyimpanan bersama bila batas global dibutuhkan;
   - key disimpan sebagai hash SHA-256, bukan IP mentah.
+  - Di cPanel/LiteSpeed/Passenger, aktifkan `TRUST_PROXY=true` hanya bila proxy menimpa atau menambahkan IP klien asli sebagai entri paling kanan dan aplikasi tidak dapat diakses langsung. Tanpa itu, biarkan kosong.
 - Sesi kedaluwarsa dibersihkan best-effort setelah login sukses; kegagalan pembersihan tidak menggagalkan login.
 - Tidak ada password default. Akun dibuat lewat `npm run admin:create` dengan env sementara.
 
@@ -87,6 +90,14 @@ Ancaman utama:
 - Tidak ada analytics, cookie iklan, atau tracking pihak ketiga.
 - Halaman error 404/500 memakai pesan generik dan `noindex, nofollow`.
 - Teks kebijakan privasi final belum tersedia; jangan mengklaim kepatuhan sebelum teks resmi ditambahkan. Form hanya menyimpan data yang dikirim pengguna.
+- Halaman legal resmi (`/legal`, `/privasi`, `/syarat`, `/pengiriman`, `/garansi`, `/retur`) belum tersedia dan **tidak ditautkan** dari footer/navigasi. Konten hukum resmi belum diberikan, sehingga tidak ada teks atau tautan legal yang dikarang; status dicatat di `docs/12-OPEN-DECISIONS.md`.
+
+### Inventaris DEMO/SEED (2026-12-30)
+
+- `seed/seed.json` — fixture pengembangan dengan 73 penanda `DEMO`; tidak dimuat oleh runtime (`src/` tidak memiliki pemanggil/loader seed) dan dipertahankan untuk referensi/migrasi.
+- `public/og-default-demo.png` — fallback gambar OG/Twitter di `resolveSocialImageUrl` saat `seo.defaultOgImage` kosong; aset publik DEMO. Sebelum produksi ganti dengan aset resmi atau isi `seo.defaultOgImage` resmi. `npm run check:launch` sekarang **gagal** di mode produksi selama file ini masih ada (warning di `--staging`).
+- `src/components/MediaPlaceholder.astro` — label generik `DEMO` hanya untuk entitas tanpa gambar; bukan konten produk.
+- Konten produksi hanya berasal dari PostgreSQL; tidak ada script seed otomatis di runtime.
 
 ## 7. Upload & media
 
@@ -113,7 +124,7 @@ Ancaman utama:
 - [ ] Media dan database berada di lokasi persisten dengan permission ketat.
 - [ ] Backup PostgreSQL + media terenkripsi dan restore diuji.
 - [ ] History Git bersih/diputuskan; secret production tidak pernah masuk repo.
-- [ ] Data DEMO/SEED diganti data resmi; `npm run check:launch` lulus.
+- [ ] Data DEMO/SEED diganti data resmi; `public/og-default-demo.png` diganti aset OG resmi atau `seo.defaultOgImage` diisi; `npm run check:launch` lulus.
 - [ ] `npm audit` ditinjau; sisa temuan dev didokumentasikan.
 - [ ] Kebijakan privasi/kontak final tersedia setelah teks resmi disetujui.
 

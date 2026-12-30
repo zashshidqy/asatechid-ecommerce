@@ -1,6 +1,6 @@
 # Strategi Pengujian
 
-Status: 2026-12-29. Backend custom Astro SSR + Drizzle/PostgreSQL; EmDash sudah dihapus.
+Status: 2026-12-30. Backend custom Astro SSR + Drizzle/PostgreSQL; EmDash sudah dihapus.
 
 Tujuan: memberi satu sumber perintah dan cakupan pengujian yang benar-benar dijalankan, serta mencatat apa yang **belum** diverifikasi.
 
@@ -37,10 +37,10 @@ npm run check:launch:staging
 
 ## 3. Unit test saat ini
 
-`npm test` menjalankan **232 test** (`src/lib/**/*.test.ts`) dengan `node --experimental-strip-types --test`; status terakhir **232/232 lulus**. Cakupan utama:
+`npm test` menjalankan **234 test** (`src/lib/**/*.test.ts`) dengan `node --experimental-strip-types --test`; status terakhir **234/234 lulus**. Cakupan utama:
 
 - API validasi/serialisasi admin (produk, artikel, halaman, kategori/tag, brand, media, redirect, inquiry, settings) termasuk penolakan ID tidak valid dan header `nosniff`.
-- Identifier (`isUuid`/`isStrictUuid`), pagination (`normalizePagination`, batas offset), client IP (`resolveClientIp`, `TRUST_PROXY`), origin/CSRF, rate limit.
+- Identifier (`isUuid`/`isStrictUuid`), pagination (`normalizePagination`, batas offset), client IP (`resolveClientIp`, `TRUST_PROXY`, spoofed `X-Forwarded-For` kiri diabaikan dan header diabaikan saat `TRUST_PROXY=false`), origin/CSRF, rate limit.
 - Auth/session helper (hash token HMAC, cookie options, guard role), validasi media dan nama file extensionless.
 - Mapping kartu publik, Portable Text, normalisasi item CCTV, site settings, halaman publik.
 - SEO: sitemap/robots builder, structured data/JSON-LD aman, SEO review audit.
@@ -74,6 +74,8 @@ Yang diperiksa:
 
 Audit dijalankan pada build produksi lokal dengan server tanpa database (empty state aman) dan pada production setelah deploy; kegagalan karena data production tidak lengkap harus dicatat terpisah, bukan dianggap lulus.
 
+Catatan audit 2026-12-30: `npm run audit:site -- --base=http://127.0.0.1:4399` PASS pada dev server tanpa DB (sitemap 4 URL, robots, internal links, page checks), `npm run db:check` ok, `npm run typecheck`/`npm test`/`npm run build` lulus. `npm run db:migrate` belum terverifikasi karena `DATABASE_URL` tidak tersedia; tidak ada PostgreSQL lokal yang listening di port 5432 dan Docker daemon tidak berjalan. Jangan menyatakan migrasi/integrasi DB lulus sampai dijalankan terhadap PostgreSQL nyata.
+
 ## 5. Pemeriksaan visual/responsif
 
 Audit P1 2026-11-24 memakai Chrome headless + CDP tanpa dependency baru pada lebar 375, 390, 768, 1024, 1280, dan 1440px. Route `/`, `/products`, `/posts`, dan `/about` menghasilkan `document.documentElement.scrollWidth === window.innerWidth`; tidak ada overflow, ID duplikat, gambar tanpa `alt`, atau jumlah H1 yang salah. Screenshot tambahan diperiksa untuk beranda 390px, katalog 768px, detail produk 1440px, dan detail artikel 1024px.
@@ -99,6 +101,7 @@ Keterbatasan:
 - Simulasi Tab CDP bukan pengganti uji keyboard manual pada browser/perangkat nyata.
 - `style-src 'unsafe-inline'` masih diperlukan untuk scoped style Astro.
 - Tidak ada automated axe/Lighthouse di CI.
+- Audit 2026-12-30 **tidak menjalankan axe, Lighthouse, atau pengukuran Core Web Vitals**; klaim aksesibilitas/performa hanya berasal dari audit headless dan `audit:site` yang tercatat di atas.
 
 ## 7. Performa & media
 
@@ -106,6 +109,7 @@ Keterbatasan:
 - Aset `/_astro/*` memakai `Cache-Control: public, max-age=31536000, immutable`.
 - Media disajikan dari `MEDIA_STORAGE_DIR` lewat `/media/<base>~<ext>` dengan cache panjang dan `nosniff`.
 - Belum ada data Core Web Vitals lapangan atau pengukuran TTFB di production; ukur setelah traffic tersedia.
+- Audit 2026-12-30 tidak menghasilkan skor Lighthouse/CWV; jangan mengutip angka performa yang belum diukur.
 
 ## 8. Uji produksi minimum sebelum/setelah rilis
 
