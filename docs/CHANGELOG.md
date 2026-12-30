@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-30 — Dashboard admin mengikuti referensi teal
+
+- Dashboard admin memakai latar biru muda, sidebar teal gelap, card statistik empat kolom, panel inventory donut, bar konten, dan panel trend.
+- Semua angka tetap membaca statistik PostgreSQL yang tersedia; tidak menambahkan data bisnis fiktif.
+
 ## 2026-12-30 — Workspace editor admin fokus
 
 - Tombol tambah dan aksi edit pada produk, artikel, hero, CCTV, kategori, brand, tag, dan penulis kini membuka workspace editor fokus lebar; daftar disembunyikan sementara agar form panjang tidak terjepit di panel samping.

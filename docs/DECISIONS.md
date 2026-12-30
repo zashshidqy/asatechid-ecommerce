@@ -1,5 +1,15 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-069 - Dashboard admin memakai visual teal referensi tanpa data fiktif
+
+**Status:** diterima (2026-12-30)
+
+**Konteks:** Referensi UI memakai sidebar teal, latar biru muda, KPI cards, donut, bar list, dan chart trend.
+
+**Keputusan:** Terapkan pola visual tersebut pada dashboard custom. Komponen visual hanya memakai statistik PostgreSQL yang sudah tersedia. Chart trend bersifat visual ringkasan, bukan histori, sampai repository menyediakan data time-series nyata.
+
+**Konsekuensi:** Dashboard kini lebih dekat dengan referensi, tetapi label dan metrik tetap mengikuti domain katalog ASATECHID. Data historis tidak boleh diarang.
+
 ## ADR-068 - Editor collection memakai workspace fokus pada halaman list
 
 **Status:** diterima (2026-12-30)

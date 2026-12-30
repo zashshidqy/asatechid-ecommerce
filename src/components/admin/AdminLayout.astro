@@ -275,7 +275,7 @@ const groups = navGroups
 					</div>
 				</header>
 
-				<main id="adm-main" class="adm-content">
+				<main id="adm-main" class:list={["adm-content", active === "dashboard" && "adm-content--dashboard"]}>
 					<slot />
 				</main>
 			</div>

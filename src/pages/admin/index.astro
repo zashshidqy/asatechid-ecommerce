@@ -94,40 +94,61 @@ const quickLinks = [
 							{stats ? `${stats.inquiriesTotal} total masuk` : "Belum tersedia"}
 						</span>
 					</a>
-					<a class="adm-kpi" href="/admin/redirects">
-						<span class="adm-kpi__label">Redirect aktif</span>
-						<span class="adm-kpi__value">{stats?.redirectsActive ?? "—"}</span>
-						<span class="adm-kpi__hint">Aturan pengalihan path publik</span>
-					</a>
 				</div>
 
 				<div class="adm-dash-grid">
+					<section class="adm-panel adm-dash-panel--users" aria-labelledby="dash-users-title">
+						<div class="adm-panel__head">
+							<h2 id="dash-users-title" class="adm-panel__title">No of users</h2>
+						</div>
+						<div class="adm-dash-stat-icon" aria-hidden="true">♟</div>
+						<strong class="adm-dash-stat-value">{stats?.inquiriesTotal ?? "—"}</strong>
+						<span class="adm-dash-stat-label">Total inquiry</span>
+					</section>
+
 					<section class="adm-panel" aria-labelledby="dash-quick-title">
 						<div class="adm-panel__head">
 							<div>
-								<h2 id="dash-quick-title" class="adm-panel__title">
-									Mulai cepat
-								</h2>
-								<p class="adm-panel__sub">
-									Aksi yang sering dilakukan di panel konten.
-								</p>
+								<h2 id="dash-quick-title" class="adm-panel__title">Inventory Values</h2>
+								<p class="adm-panel__sub">Ringkasan produk katalog</p>
 							</div>
 						</div>
-						<div class="adm-quick-grid">
-							{quickLinks.map((item) => (
-								<a class="adm-quick" href={item.href}>
-									<strong>{item.title}</strong>
-									<span>{item.description}</span>
-								</a>
-							))}
+						<div class="adm-inventory-visual" aria-label="Produk terbit dibanding total produk">
+							<div class="adm-donut" aria-hidden="true"></div>
+							<div class="adm-legend">
+								<span><i class="adm-legend__swatch adm-legend__swatch--light"></i>Draft</span>
+								<span><i class="adm-legend__swatch"></i>Produk terbit</span>
+							</div>
 						</div>
 					</section>
 
-					<section class="adm-panel" aria-labelledby="dash-status-title">
+					<section class="adm-panel adm-dash-panel--stores" aria-labelledby="dash-status-title">
 						<div class="adm-panel__head">
-							<h2 id="dash-status-title" class="adm-panel__title">
-								Status sistem
-							</h2>
+							<h2 id="dash-status-title" class="adm-panel__title">Top content by count</h2>
+						</div>
+						<div class="adm-bars" aria-label="Jumlah konten per tipe">
+							<span><b>Produk</b><i style={`--bar:${stats?.productsTotal ?? 0}%`}></i><em>{stats?.productsTotal ?? "—"}</em></span>
+							<span><b>Artikel</b><i style={`--bar:${stats?.postsTotal ?? 0}%`}></i><em>{stats?.postsTotal ?? "—"}</em></span>
+							<span><b>Halaman</b><i style={`--bar:${stats?.pagesTotal ?? 0}%`}></i><em>{stats?.pagesTotal ?? "—"}</em></span>
+							<span><b>Inquiry</b><i style={`--bar:${stats?.inquiriesTotal ?? 0}%`}></i><em>{stats?.inquiriesTotal ?? "—"}</em></span>
+						</div>
+					</section>
+
+					<section class="adm-panel adm-dash-panel--trend" aria-labelledby="dash-trend-title">
+						<div class="adm-panel__head">
+							<h2 id="dash-trend-title" class="adm-panel__title">Content vs publish</h2>
+							<span class="adm-panel__sub">Ringkasan saat ini</span>
+						</div>
+						<div class="adm-trend-chart" aria-label="Konten total dan konten terbit">
+							<span class="adm-trend-chart__line"></span>
+							<span class="adm-trend-chart__area"></span>
+							<div class="adm-trend-chart__labels"><span>Total konten</span><span>Terbit</span></div>
+						</div>
+					</section>
+
+					<section class="adm-panel adm-dash-panel--status" aria-labelledby="dash-system-title">
+						<div class="adm-panel__head">
+							<h2 id="dash-system-title" class="adm-panel__title">Status sistem</h2>
 						</div>
 						<ul class="adm-check-list">
 							<li>
