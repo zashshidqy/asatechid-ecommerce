@@ -16,7 +16,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 					<h2 id="tag-list-title" class="adm-panel__title">Daftar tag</h2>
 					<p class="adm-panel__sub">Tag dipilih dari editor artikel.</p>
 				</div>
-				<button id="tag-new" class="adm-btn adm-btn--sm" type="button">Tambah tag</button>
+				<a class="adm-btn adm-btn--sm" href="/admin/tags/new">Tambah tag</a>
 			</div>
 
 			<div class="adm-toolbar">
@@ -41,7 +41,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 			</div>
 		</section>
 
-		<aside id="tag-editor" class="adm-collection__aside">
+		<aside id="tag-editor" class="adm-collection__aside" hidden>
 			<section class="adm-panel" aria-labelledby="tag-form-title">
 				<div class="adm-panel__head">
 					<h2 id="tag-form-title" class="adm-panel__title">Tag baru</h2>
@@ -154,7 +154,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 					class: "adm-btn adm-btn--secondary adm-btn--sm",
 					text: "Edit",
 					attrs: { type: "button" },
-					on: { click: () => startEdit(item) },
+					on: { click: () => { window.location.href = "/admin/tags/" + item.id; } },
 				}),
 				el("button", {
 					class: "adm-btn adm-btn--danger adm-btn--sm",

@@ -19,9 +19,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 						setelah berstatus terbit serta aktif.
 					</p>
 				</div>
-				<button id="hero-new" class="adm-btn adm-btn--sm" type="button">
-					Tambah slide
-				</button>
+				<a class="adm-btn adm-btn--sm" href="/admin/hero/new">Tambah slide</a>
 			</div>
 
 			<div class="adm-toolbar">
@@ -43,7 +41,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 			</div>
 		</section>
 
-		<aside id="hero-editor" class="adm-collection__aside">
+		<aside id="hero-editor" class="adm-collection__aside" hidden>
 			<section class="adm-panel" aria-labelledby="hero-form-title">
 				<div class="adm-panel__head">
 					<h2 id="hero-form-title" class="adm-panel__title">Slide baru</h2>
@@ -249,7 +247,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 					class: "adm-btn adm-btn--secondary adm-btn--sm",
 					text: "Edit",
 					attrs: { type: "button" },
-					on: { click: () => startEdit(item) },
+					on: { click: () => { window.location.href = "/admin/hero/" + item.id; } },
 				}),
 				el("button", {
 					class: "adm-btn adm-btn--danger adm-btn--sm",

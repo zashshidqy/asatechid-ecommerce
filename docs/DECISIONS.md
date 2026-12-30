@@ -1,5 +1,15 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-070 - Semua collection editor memakai route page terpisah
+
+**Status:** diterima (2026-12-30)
+
+**Konteks:** Form tambah/edit panjang tidak boleh berada di halaman list atau panel samping.
+
+**Keputusan:** Produk, artikel, hero, CCTV, kategori, brand, tag, dan penulis memakai route `/admin/<collection>/new` untuk tambah serta `/admin/<collection>/<id>` untuk edit. Halaman editor menyediakan tombol kembali ke list. API dan validasi existing tetap dipakai.
+
+**Konsekuensi:** Deep-link editor dan browser back bekerja lebih jelas. Route editor memakai client-side API fetch untuk memuat item edit.
+
 ## ADR-069 - Dashboard admin memakai visual teal referensi tanpa data fiktif
 
 **Status:** diterima (2026-12-30)

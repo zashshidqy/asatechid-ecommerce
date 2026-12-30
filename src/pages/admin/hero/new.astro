@@ -1,0 +1,375 @@
+---
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+---
+
+<AdminLayout
+	title="Hero Beranda"
+	active="hero"
+	description="Kelola slide hero di beranda: headline, gambar latar, CTA, urutan, dan jadwal terbit."
+>
+	<p id="hero-feedback" class="adm-alert" role="status" hidden></p>
+
+	<div id="hero-workspace" class="adm-collection adm-collection--editor">
+		<section class="adm-panel" aria-labelledby="hero-list-title" hidden>
+			<div class="adm-panel__head">
+				<div>
+					<h2 id="hero-list-title" class="adm-panel__title">Daftar slide</h2>
+					<p class="adm-panel__sub">
+						Slide tersimpan di PostgreSQL custom dan digunakan beranda publik
+						setelah berstatus terbit serta aktif.
+					</p>
+				</div>
+				<button id="hero-new" class="adm-btn adm-btn--sm" type="button">
+					Tambah slide
+				</button>
+			</div>
+
+			<div class="adm-toolbar">
+				<select id="hero-filter-status" class="adm-select" aria-label="Filter status">
+					<option value="">Semua status</option>
+					<option value="published">Terbit</option>
+					<option value="draft">Draft</option>
+				</select>
+				<button id="hero-refresh" class="adm-btn adm-btn--secondary adm-btn--sm" type="button">
+					Muat ulang
+				</button>
+			</div>
+
+			<ul id="hero-list" class="adm-list" aria-live="polite"></ul>
+			<div class="adm-pagination">
+				<button id="hero-more" class="adm-btn adm-btn--secondary adm-btn--sm" type="button" hidden>
+					Muat lebih banyak
+				</button>
+			</div>
+		</section>
+
+		<aside id="hero-editor" class="adm-collection__aside">
+			<section class="adm-panel" aria-labelledby="hero-form-title">
+				<div class="adm-panel__head">
+					<div>
+						<a class="adm-editor-back" href="/admin/hero">Kembali</a>
+						<h2 id="hero-form-title" class="adm-panel__title">Slide baru</h2>
+					</div>
+				</div>
+				<form id="hero-form" class="admin-form" novalidate>
+					<input type="hidden" id="hero-id" />
+
+					<div class="adm-field">
+						<label for="hero-headline">Headline</label>
+						<input id="hero-headline" class="adm-input" type="text" required maxlength="160" />
+					</div>
+					<div class="adm-field">
+						<label for="hero-badge">Badge (opsional)</label>
+						<input id="hero-badge" class="adm-input" type="text" maxlength="60" />
+					</div>
+					<div class="adm-field">
+						<label for="hero-subheadline">Subheadline (opsional)</label>
+						<textarea id="hero-subheadline" class="adm-textarea" rows="2" maxlength="300"></textarea>
+					</div>
+
+					<p class="adm-section-title">Gambar latar</p>
+					<div class="adm-field">
+						<label for="hero-bg-url">URL gambar latar</label>
+						<input
+							id="hero-bg-url"
+							class="adm-input"
+							type="text"
+							maxlength="600"
+							placeholder="/media/… atau https://…"
+						/>
+					</div>
+					<div class="adm-field">
+						<label for="hero-bg-alt">Alt gambar latar</label>
+						<input id="hero-bg-alt" class="adm-input" type="text" maxlength="200" />
+					</div>
+
+					<p class="adm-section-title">Call to action</p>
+					<div class="adm-field">
+						<label for="hero-cta-text">Teks tombol</label>
+						<input id="hero-cta-text" class="adm-input" type="text" maxlength="80" />
+					</div>
+					<div class="adm-field">
+						<label for="hero-cta-link">Tautan tombol</label>
+						<input
+							id="hero-cta-link"
+							class="adm-input"
+							type="text"
+							maxlength="600"
+							placeholder="/products atau https://…"
+						/>
+					</div>
+
+					<p class="adm-section-title">Tampilan &amp; publikasi</p>
+					<div class="adm-field">
+						<label for="hero-order">Urutan tampil</label>
+						<input id="hero-order" class="adm-input" type="number" min="0" step="1" value="0" />
+					</div>
+					<div class="adm-check">
+						<input id="hero-active" type="checkbox" checked />
+						<label for="hero-active">Aktif ditampilkan</label>
+					</div>
+					<div class="adm-check">
+						<input id="hero-published" type="checkbox" />
+						<label for="hero-published">Terbitkan</label>
+					</div>
+					<div class="adm-field">
+						<label for="hero-published-at">Jadwal terbit (opsional)</label>
+						<input id="hero-published-at" class="adm-input" type="datetime-local" />
+					</div>
+
+					<div class="adm-editor-actions">
+						<button id="hero-submit" class="adm-btn" type="submit">Simpan</button>
+						<button id="hero-cancel" class="adm-btn adm-btn--secondary" type="button" hidden>
+							Batal edit
+						</button>
+					</div>
+				</form>
+			</section>
+		</aside>
+	</div>
+</AdminLayout>
+
+<script>
+	import {
+		apiJson,
+		describeApiError,
+		el,
+		fromDateTimeLocalValue,
+		requireEl,
+		showFeedback,
+		statusBadge,
+		toDateTimeLocalValue,
+	} from "../../../scripts/admin-ui.ts";
+
+	interface HeroItem {
+		id: string;
+		headline: string;
+		badge: string | null;
+		subheadline: string | null;
+		backgroundImageUrl: string | null;
+		backgroundImageAlt: string | null;
+		ctaText: string | null;
+		ctaLink: string | null;
+		displayOrder: number;
+		isActive: boolean;
+		isPublished: boolean;
+		publishedAt: string | null;
+	}
+
+	const feedback = requireEl("hero-feedback", HTMLElement);
+	const listEl = requireEl("hero-list", HTMLElement);
+	const moreButton = requireEl("hero-more", HTMLButtonElement);
+	const newButton = requireEl("hero-new", HTMLButtonElement);
+	const filterStatus = requireEl("hero-filter-status", HTMLSelectElement);
+	const refreshButton = requireEl("hero-refresh", HTMLButtonElement);
+
+	const form = requireEl("hero-form", HTMLFormElement);
+	const idInput = requireEl("hero-id", HTMLInputElement);
+	const headlineInput = requireEl("hero-headline", HTMLInputElement);
+	const badgeInput = requireEl("hero-badge", HTMLInputElement);
+	const subheadlineInput = requireEl("hero-subheadline", HTMLTextAreaElement);
+	const bgUrlInput = requireEl("hero-bg-url", HTMLInputElement);
+	const bgAltInput = requireEl("hero-bg-alt", HTMLInputElement);
+	const ctaTextInput = requireEl("hero-cta-text", HTMLInputElement);
+	const ctaLinkInput = requireEl("hero-cta-link", HTMLInputElement);
+	const orderInput = requireEl("hero-order", HTMLInputElement);
+	const activeInput = requireEl("hero-active", HTMLInputElement);
+	const publishedInput = requireEl("hero-published", HTMLInputElement);
+	const publishedAtInput = requireEl("hero-published-at", HTMLInputElement);
+	const submitButton = requireEl("hero-submit", HTMLButtonElement);
+	const cancelButton = requireEl("hero-cancel", HTMLButtonElement);
+	const formTitle = requireEl("hero-form-title", HTMLElement);
+	const workspace = requireEl("hero-workspace", HTMLElement);
+	const editor = requireEl("hero-editor", HTMLElement);
+
+	function showEditor(): void {
+		workspace.classList.add("is-editing");
+		editor.scrollIntoView({ behavior: "smooth", block: "start" });
+	}
+
+	function hideEditor(): void {
+		workspace.classList.remove("is-editing");
+	}
+
+	let items: HeroItem[] = [];
+	let nextOffset: number | null = null;
+	let loading = false;
+
+	function resetForm(): void {
+		form.reset();
+		idInput.value = "";
+		orderInput.value = "0";
+		activeInput.checked = true;
+		publishedInput.checked = false;
+		formTitle.textContent = "Slide baru";
+		cancelButton.hidden = true;
+		submitButton.textContent = "Simpan";
+	}
+
+	function fillForm(item: HeroItem): void {
+		idInput.value = item.id;
+		headlineInput.value = item.headline;
+		badgeInput.value = item.badge ?? "";
+		subheadlineInput.value = item.subheadline ?? "";
+		bgUrlInput.value = item.backgroundImageUrl ?? "";
+		bgAltInput.value = item.backgroundImageAlt ?? "";
+		ctaTextInput.value = item.ctaText ?? "";
+		ctaLinkInput.value = item.ctaLink ?? "";
+		orderInput.value = String(item.displayOrder);
+		activeInput.checked = item.isActive;
+		publishedInput.checked = item.isPublished;
+		publishedAtInput.value = toDateTimeLocalValue(item.publishedAt);
+		formTitle.textContent = "Edit slide";
+		cancelButton.hidden = false;
+		submitButton.textContent = "Simpan perubahan";
+	}
+
+	function renderList(): void {
+		listEl.textContent = "";
+		if (items.length === 0) {
+			listEl.append(
+				el("li", {}, [el("div", { class: "adm-empty", text: "Belum ada slide hero." })]),
+			);
+			return;
+		}
+		for (const item of items) {
+			const badges: Array<Node | string> = [
+				el("p", { class: "adm-list__title", text: item.headline }),
+				statusBadge(
+					item.isPublished ? "Terbit" : "Draft",
+					item.isPublished ? "published" : "draft",
+				),
+			];
+			if (!item.isActive) badges.push(statusBadge("Nonaktif", "muted"));
+			const titleRow = el("div", { class: "adm-list__title-row" }, badges);
+			const meta = el("p", {
+				class: "adm-list__meta",
+				text: `Urutan ${item.displayOrder}${item.badge ? ` · ${item.badge}` : ""}`,
+			});
+			const main = el("div", { class: "adm-list__main" }, [titleRow, meta]);
+			const actions = el("div", { class: "adm-list__actions" }, [
+				el("button", {
+					class: "adm-btn adm-btn--secondary adm-btn--sm",
+					text: "Edit",
+					attrs: { type: "button" },
+					on: { click: () => startEdit(item) },
+				}),
+				el("button", {
+					class: "adm-btn adm-btn--danger adm-btn--sm",
+					text: "Hapus",
+					attrs: { type: "button" },
+					on: { click: () => void removeItem(item) },
+				}),
+			]);
+			listEl.append(el("li", { class: "adm-list__row" }, [main, actions]));
+		}
+	}
+
+	async function loadList(reset: boolean): Promise<void> {
+		if (loading) return;
+		loading = true;
+		moreButton.disabled = true;
+		if (reset) {
+			nextOffset = null;
+			items = [];
+			listEl.textContent = "";
+			listEl.append(
+				el("li", {}, [el("div", { class: "adm-empty", text: "Memuat slide…" })]),
+			);
+		}
+		const params = new URLSearchParams();
+		params.set("limit", "20");
+		params.set("offset", reset ? "0" : String(nextOffset ?? 0));
+		if (filterStatus.value) params.set("status", filterStatus.value);
+		const result = await apiJson(`/api/admin/hero?${params.toString()}`);
+		loading = false;
+		moreButton.disabled = false;
+		if (!result.ok) {
+			showFeedback(feedback, describeApiError(result, "Gagal memuat slide."));
+			if (reset) {
+				listEl.textContent = "";
+				listEl.append(
+					el("li", {}, [el("div", { class: "adm-empty", text: "Daftar slide tidak tersedia." })]),
+				);
+			}
+			return;
+		}
+		const newItems = Array.isArray(result.payload?.items)
+			? (result.payload?.items as HeroItem[])
+			: [];
+		items = reset ? newItems : items.concat(newItems);
+		nextOffset =
+			typeof result.payload?.nextOffset === "number" ? result.payload.nextOffset : null;
+		moreButton.hidden = nextOffset === null;
+		renderList();
+	}
+
+	function startEdit(item: HeroItem): void {
+		showFeedback(feedback, "");
+		fillForm(item);
+		showEditor();
+	}
+
+	async function removeItem(item: HeroItem): Promise<void> {
+		if (!window.confirm(`Hapus slide "${item.headline}"?`)) return;
+		showFeedback(feedback, "");
+		const result = await apiJson(`/api/admin/hero/${item.id}`, { method: "DELETE" });
+		if (!result.ok) {
+			showFeedback(feedback, describeApiError(result, "Gagal menghapus slide."));
+			return;
+		}
+		if (idInput.value === item.id) resetForm();
+		showFeedback(feedback, "Slide dihapus.", "success");
+		await loadList(true);
+	}
+
+	form.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		showFeedback(feedback, "");
+		const id = idInput.value.trim();
+		const payload = {
+			headline: headlineInput.value,
+			badge: badgeInput.value,
+			subheadline: subheadlineInput.value,
+			backgroundImageUrl: bgUrlInput.value,
+			backgroundImageAlt: bgAltInput.value,
+			ctaText: ctaTextInput.value,
+			ctaLink: ctaLinkInput.value,
+			displayOrder: orderInput.value,
+			isActive: activeInput.checked,
+			isPublished: publishedInput.checked,
+			publishedAt: fromDateTimeLocalValue(publishedAtInput.value),
+		};
+		submitButton.disabled = true;
+		submitButton.textContent = "Menyimpan…";
+		const result = await apiJson(
+			id ? `/api/admin/hero/${id}` : "/api/admin/hero",
+			{ method: id ? "PUT" : "POST", body: JSON.stringify(payload) },
+		);
+		submitButton.disabled = false;
+		submitButton.textContent = id ? "Simpan perubahan" : "Simpan";
+		if (!result.ok) {
+			showFeedback(feedback, describeApiError(result, "Gagal menyimpan slide."));
+			return;
+		}
+		showFeedback(feedback, id ? "Slide diperbarui." : "Slide dibuat.", "success");
+		resetForm();
+		await loadList(true);
+	});
+
+	cancelButton.addEventListener("click", () => {
+		resetForm();
+		showFeedback(feedback, "");
+		hideEditor();
+	});
+	newButton.addEventListener("click", () => {
+		resetForm();
+		showFeedback(feedback, "");
+		showEditor();
+	});
+	refreshButton.addEventListener("click", () => void loadList(true));
+	filterStatus.addEventListener("change", () => void loadList(true));
+	moreButton.addEventListener("click", () => void loadList(false));
+
+	void loadList(true);
+</script>

@@ -1,0 +1,595 @@
+---
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+---
+
+<AdminLayout
+	title="Artikel"
+	active="posts"
+	description="Tulis dan kelola artikel editorial, status terbit, tag, penulis, dan SEO."
+>
+	<p id="post-feedback" class="adm-alert" role="status" hidden></p>
+
+	<div id="post-workspace" class="adm-collection adm-collection--editor">
+		<section class="adm-panel" aria-labelledby="post-list-title" hidden>
+			<div class="adm-panel__head">
+				<div>
+					<h2 id="post-list-title" class="adm-panel__title">Daftar artikel</h2>
+					<p class="adm-panel__sub">
+						Artikel tersimpan di PostgreSQL custom dan tampil di route publik
+						setelah artikel berstatus terbit.
+					</p>
+				</div>
+				<button id="post-new" class="adm-btn adm-btn--sm" type="button">
+					Tulis artikel
+				</button>
+			</div>
+
+			<div class="adm-toolbar">
+				<select id="post-filter-status" class="adm-select" aria-label="Filter status">
+					<option value="">Semua status</option>
+					<option value="published">Terbit</option>
+					<option value="draft">Draft</option>
+					<option value="archived">Arsip</option>
+				</select>
+				<input
+					id="post-search"
+					class="adm-input"
+					type="search"
+					placeholder="Cari judul, slug, atau ringkasan"
+					maxlength="100"
+					aria-label="Cari artikel"
+				/>
+				<button id="post-refresh" class="adm-btn adm-btn--secondary adm-btn--sm" type="button">
+					Terapkan
+				</button>
+			</div>
+
+			<ul id="post-list" class="adm-list" aria-live="polite"></ul>
+			<div class="adm-pagination">
+				<button id="post-more" class="adm-btn adm-btn--secondary adm-btn--sm" type="button" hidden>
+					Muat lebih banyak
+				</button>
+			</div>
+		</section>
+
+		<aside id="post-editor" class="adm-collection__aside">
+			<section class="adm-panel" aria-labelledby="post-form-title">
+				<div class="adm-panel__head">
+					<div>
+						<a class="adm-editor-back" href="/admin/posts">Kembali</a>
+						<h2 id="post-form-title" class="adm-panel__title">Artikel baru</h2>
+					</div>
+				</div>
+				<form id="post-form" class="admin-form" novalidate>
+					<input type="hidden" id="post-id" />
+
+					<div class="adm-field">
+						<label for="post-title">Judul</label>
+						<input id="post-title" class="adm-input" type="text" required maxlength="180" />
+					</div>
+					<div class="adm-field">
+						<label for="post-slug">Slug</label>
+						<input id="post-slug" class="adm-input" type="text" required maxlength="100" />
+					</div>
+					<div class="adm-field">
+						<label for="post-excerpt">Ringkasan</label>
+						<textarea id="post-excerpt" class="adm-textarea" rows="2" maxlength="600"></textarea>
+					</div>
+					<div class="adm-field">
+						<label for="post-body">Isi artikel</label>
+						<textarea
+							id="post-body"
+							class="adm-textarea"
+							rows="10"
+							placeholder="Satu baris satu paragraf. Awali dengan ## untuk H2 atau ### untuk H3."
+						></textarea>
+						<p id="post-body-hint" class="adm-hint">
+							Format Portable Text sederhana: satu baris = satu blok, “## ” = H2,
+							“### ” = H3.
+						</p>
+					</div>
+
+					<p class="adm-section-title">Publikasi</p>
+					<div class="adm-field">
+						<label for="post-status">Status</label>
+						<select id="post-status" class="adm-select">
+							<option value="draft">Draft</option>
+							<option value="published">Terbit</option>
+							<option value="archived">Arsip</option>
+						</select>
+					</div>
+					<div class="adm-field">
+						<label for="post-published-at">Jadwal terbit (opsional)</label>
+						<input id="post-published-at" class="adm-input" type="datetime-local" />
+						<p class="adm-hint">
+							Isi waktu mendatang untuk menjadwalkan artikel berstatus Terbit.
+						</p>
+					</div>
+
+					<p class="adm-section-title">Klasifikasi &amp; penulis</p>
+					<div class="adm-field">
+						<label for="post-category">Kategori artikel</label>
+						<select id="post-category" class="adm-select">
+							<option value="">Tanpa kategori</option>
+						</select>
+					</div>
+					<div class="adm-field">
+						<label for="post-author">Penulis</label>
+						<select id="post-author" class="adm-select">
+							<option value="">Tanpa penulis</option>
+						</select>
+					</div>
+					<div class="adm-field">
+						<label for="post-author-role">Peran/byline penulis</label>
+						<input id="post-author-role" class="adm-input" type="text" maxlength="100" />
+					</div>
+					<div class="adm-field">
+						<label for="post-tags">Tag (maks. 20)</label>
+						<select id="post-tags" class="adm-select" multiple size="5"></select>
+					</div>
+					<div class="adm-field">
+						<label for="post-related">Artikel terkait (maks. 10)</label>
+						<select id="post-related" class="adm-select" multiple size="5"></select>
+					</div>
+
+					<p class="adm-section-title">Gambar utama</p>
+					<div class="adm-field">
+						<label for="post-featured-url">URL gambar utama</label>
+						<input
+							id="post-featured-url"
+							class="adm-input"
+							type="text"
+							maxlength="500"
+							placeholder="/media/… atau https://…"
+						/>
+					</div>
+					<div class="adm-field">
+						<label for="post-featured-alt">Alt gambar utama</label>
+						<input id="post-featured-alt" class="adm-input" type="text" maxlength="200" />
+					</div>
+
+					<p class="adm-section-title">SEO</p>
+					<div class="adm-check">
+						<input id="post-noindex" type="checkbox" />
+						<label for="post-noindex">Noindex mesin pencari</label>
+					</div>
+					<div class="adm-field">
+						<label for="post-seo-title">Judul SEO</label>
+						<input id="post-seo-title" class="adm-input" type="text" maxlength="160" />
+					</div>
+					<div class="adm-field">
+						<label for="post-seo-description">Deskripsi SEO</label>
+						<textarea
+							id="post-seo-description"
+							class="adm-textarea"
+							rows="2"
+							maxlength="320"
+						></textarea>
+					</div>
+					<div class="adm-field">
+						<label for="post-canonical">URL kanonis</label>
+						<input id="post-canonical" class="adm-input" type="url" maxlength="500" />
+					</div>
+
+					<div class="adm-editor-actions">
+						<button id="post-submit" class="adm-btn" type="submit">Simpan</button>
+						<button id="post-cancel" class="adm-btn adm-btn--secondary" type="button" hidden>
+							Batal edit
+						</button>
+					</div>
+				</form>
+			</section>
+		</aside>
+	</div>
+</AdminLayout>
+
+<script>
+	import {
+		apiJson,
+		bindAutoSlug,
+		describeApiError,
+		el,
+		formatDateTime,
+		fromDateTimeLocalValue,
+		requireEl,
+		showFeedback,
+		statusBadge,
+		toDateTimeLocalValue,
+	} from "../../../scripts/admin-ui.ts";
+
+	interface PostSummary {
+		id: string;
+		title: string;
+		slug: string;
+		excerpt: string | null;
+		status: "draft" | "published" | "archived";
+		publishedAt: string | null;
+		categoryId: string | null;
+		categoryName: string | null;
+		authorId: string | null;
+		authorName: string | null;
+		featuredImageUrl: string | null;
+		updatedAt: string;
+	}
+
+	interface PostItem extends PostSummary {
+		authorRole: string | null;
+		featuredImageAlt: string | null;
+		seoTitle: string | null;
+		seoDescription: string | null;
+		canonicalUrl: string | null;
+		noindex: boolean;
+		bodyText: string | null;
+		bodyEditable: boolean;
+		tagIds: string[];
+		relatedPostIds: string[];
+	}
+
+	const feedback = requireEl("post-feedback", HTMLElement);
+	const listEl = requireEl("post-list", HTMLElement);
+	const moreButton = requireEl("post-more", HTMLButtonElement);
+	const newButton = requireEl("post-new", HTMLButtonElement);
+	const filterStatus = requireEl("post-filter-status", HTMLSelectElement);
+	const searchInput = requireEl("post-search", HTMLInputElement);
+	const refreshButton = requireEl("post-refresh", HTMLButtonElement);
+
+	const form = requireEl("post-form", HTMLFormElement);
+	const idInput = requireEl("post-id", HTMLInputElement);
+	const titleInput = requireEl("post-title", HTMLInputElement);
+	const slugInput = requireEl("post-slug", HTMLInputElement);
+	const excerptInput = requireEl("post-excerpt", HTMLTextAreaElement);
+	const bodyInput = requireEl("post-body", HTMLTextAreaElement);
+	const bodyHint = requireEl("post-body-hint", HTMLElement);
+	const statusInput = requireEl("post-status", HTMLSelectElement);
+	const publishedAtInput = requireEl("post-published-at", HTMLInputElement);
+	const categoryInput = requireEl("post-category", HTMLSelectElement);
+	const authorInput = requireEl("post-author", HTMLSelectElement);
+	const authorRoleInput = requireEl("post-author-role", HTMLInputElement);
+	const tagsInput = requireEl("post-tags", HTMLSelectElement);
+	const relatedInput = requireEl("post-related", HTMLSelectElement);
+	const featuredUrlInput = requireEl("post-featured-url", HTMLInputElement);
+	const featuredAltInput = requireEl("post-featured-alt", HTMLInputElement);
+	const noindexInput = requireEl("post-noindex", HTMLInputElement);
+	const seoTitleInput = requireEl("post-seo-title", HTMLInputElement);
+	const seoDescriptionInput = requireEl("post-seo-description", HTMLTextAreaElement);
+	const canonicalInput = requireEl("post-canonical", HTMLInputElement);
+	const submitButton = requireEl("post-submit", HTMLButtonElement);
+	const cancelButton = requireEl("post-cancel", HTMLButtonElement);
+	const formTitle = requireEl("post-form-title", HTMLElement);
+	const workspace = requireEl("post-workspace", HTMLElement);
+	const editor = requireEl("post-editor", HTMLElement);
+
+	function showEditor(): void {
+		workspace.classList.add("is-editing");
+		editor.scrollIntoView({ behavior: "smooth", block: "start" });
+	}
+
+	function hideEditor(): void {
+		workspace.classList.remove("is-editing");
+	}
+
+	bindAutoSlug(titleInput, slugInput);
+
+	let items: PostSummary[] = [];
+	let allPosts: PostSummary[] = [];
+	let allTags: Array<{ id: string; name: string }> = [];
+	let nextOffset: number | null = null;
+	let loading = false;
+	let optionsLoaded = false;
+	let bodyEditable = true;
+	let selectedTags: string[] = [];
+	let selectedRelated: string[] = [];
+
+	function populateSingleSelect(
+		select: HTMLSelectElement,
+		options: Array<{ value: string; label: string }>,
+		placeholder: string,
+	): void {
+		select.textContent = "";
+		select.append(el("option", { text: placeholder, attrs: { value: "" } }));
+		for (const option of options) {
+			select.append(el("option", { text: option.label, attrs: { value: option.value } }));
+		}
+	}
+
+	function populateMultiSelect(
+		select: HTMLSelectElement,
+		options: Array<{ value: string; label: string }>,
+		selected: string[],
+	): void {
+		select.textContent = "";
+		for (const option of options) {
+			const node = el("option", { text: option.label, attrs: { value: option.value } });
+			if (selected.includes(option.value)) node.selected = true;
+			select.append(node);
+		}
+	}
+
+	function refreshMultiSelects(): void {
+		const currentId = idInput.value.trim();
+		populateMultiSelect(
+			tagsInput,
+			allTags.map((tag) => ({ value: tag.id, label: tag.name })),
+			selectedTags,
+		);
+		populateMultiSelect(
+			relatedInput,
+			allPosts
+				.filter((post) => post.id !== currentId)
+				.map((post) => ({ value: post.id, label: `${post.title} (${post.slug})` })),
+			selectedRelated,
+		);
+	}
+
+	async function loadOptions(): Promise<void> {
+		const [categoriesResult, authorsResult, tagsResult, postsResult] = await Promise.all([
+			apiJson("/api/admin/categories?kind=post&limit=100"),
+			apiJson("/api/admin/authors?limit=100"),
+			apiJson("/api/admin/tags?limit=100"),
+			apiJson("/api/admin/posts?limit=50"),
+		]);
+		const categories = Array.isArray(categoriesResult.payload?.items)
+			? (categoriesResult.payload?.items as Array<{ id: string; name: string }>)
+			: [];
+		const authors = Array.isArray(authorsResult.payload?.items)
+			? (authorsResult.payload?.items as Array<{ id: string; displayName: string }>)
+			: [];
+		allTags = Array.isArray(tagsResult.payload?.items)
+			? (tagsResult.payload?.items as Array<{ id: string; name: string }>)
+			: [];
+		allPosts = Array.isArray(postsResult.payload?.items)
+			? (postsResult.payload?.items as PostSummary[])
+			: [];
+		populateSingleSelect(
+			categoryInput,
+			categories.map((item) => ({ value: item.id, label: item.name })),
+			"Tanpa kategori",
+		);
+		populateSingleSelect(
+			authorInput,
+			authors.map((item) => ({ value: item.id, label: item.displayName })),
+			"Tanpa penulis",
+		);
+		refreshMultiSelects();
+		optionsLoaded = true;
+	}
+
+	function resetForm(): void {
+		form.reset();
+		idInput.value = "";
+		slugInput.value = "";
+		slugInput.dispatchEvent(new Event("input"));
+		selectedTags = [];
+		selectedRelated = [];
+		refreshMultiSelects();
+		bodyInput.disabled = false;
+		bodyEditable = true;
+		bodyHint.textContent =
+			"Format Portable Text sederhana: satu baris = satu blok, “## ” = H2, “### ” = H3.";
+		formTitle.textContent = "Artikel baru";
+		cancelButton.hidden = true;
+		submitButton.textContent = "Simpan";
+	}
+
+	function fillForm(item: PostItem): void {
+		idInput.value = item.id;
+		titleInput.value = item.title;
+		slugInput.value = item.slug;
+		slugInput.dispatchEvent(new Event("input"));
+		excerptInput.value = item.excerpt ?? "";
+		bodyEditable = item.bodyEditable;
+		bodyInput.disabled = !item.bodyEditable;
+		bodyInput.value = item.bodyText ?? "";
+		bodyHint.textContent = item.bodyEditable
+			? "Format Portable Text sederhana: satu baris = satu blok, “## ” = H2, “### ” = H3."
+			: "Artikel ini memuat blok Portable Text lanjutan dan tidak dapat diubah dari editor teks ini.";
+		statusInput.value = item.status;
+		publishedAtInput.value = toDateTimeLocalValue(item.publishedAt);
+		categoryInput.value = item.categoryId ?? "";
+		authorInput.value = item.authorId ?? "";
+		authorRoleInput.value = item.authorRole ?? "";
+		featuredUrlInput.value = item.featuredImageUrl ?? "";
+		featuredAltInput.value = item.featuredImageAlt ?? "";
+		noindexInput.checked = item.noindex;
+		seoTitleInput.value = item.seoTitle ?? "";
+		seoDescriptionInput.value = item.seoDescription ?? "";
+		canonicalInput.value = item.canonicalUrl ?? "";
+		selectedTags = item.tagIds.slice();
+		selectedRelated = item.relatedPostIds.slice();
+		refreshMultiSelects();
+		formTitle.textContent = "Edit artikel";
+		cancelButton.hidden = false;
+		submitButton.textContent = "Simpan perubahan";
+	}
+
+	function statusMeta(status: PostSummary["status"]): {
+		label: string;
+		kind: "published" | "draft" | "archived";
+	} {
+		if (status === "published") return { label: "Terbit", kind: "published" };
+		if (status === "archived") return { label: "Arsip", kind: "archived" };
+		return { label: "Draft", kind: "draft" };
+	}
+
+	function renderList(): void {
+		listEl.textContent = "";
+		if (items.length === 0) {
+			listEl.append(
+				el("li", {}, [el("div", { class: "adm-empty", text: "Belum ada artikel yang cocok." })]),
+			);
+			return;
+		}
+		for (const item of items) {
+			const meta = statusMeta(item.status);
+			const metaParts = [
+				item.authorName ?? "Tanpa penulis",
+				item.categoryName ?? "Tanpa kategori",
+				formatDateTime(item.publishedAt),
+				`/${item.slug}`,
+			];
+			const titleRow = el("div", { class: "adm-list__title-row" }, [
+				el("p", { class: "adm-list__title", text: item.title }),
+				statusBadge(meta.label, meta.kind),
+			]);
+			const main = el("div", { class: "adm-list__main" }, [
+				titleRow,
+				el("p", { class: "adm-list__meta", text: metaParts.join(" · ") }),
+			]);
+			const actions = el("div", { class: "adm-list__actions" }, [
+				el("button", {
+					class: "adm-btn adm-btn--secondary adm-btn--sm",
+					text: "Edit",
+					attrs: { type: "button" },
+					on: { click: () => void startEdit(item.id) },
+				}),
+				el("button", {
+					class: "adm-btn adm-btn--danger adm-btn--sm",
+					text: "Hapus",
+					attrs: { type: "button" },
+					on: { click: () => void removeItem(item) },
+				}),
+			]);
+			listEl.append(el("li", { class: "adm-list__row" }, [main, actions]));
+		}
+	}
+
+	async function loadList(reset: boolean): Promise<void> {
+		if (loading) return;
+		loading = true;
+		moreButton.disabled = true;
+		if (reset) {
+			nextOffset = null;
+			items = [];
+			listEl.textContent = "";
+			listEl.append(
+				el("li", {}, [el("div", { class: "adm-empty", text: "Memuat artikel…" })]),
+			);
+		}
+		const params = new URLSearchParams();
+		params.set("limit", "20");
+		params.set("offset", reset ? "0" : String(nextOffset ?? 0));
+		if (filterStatus.value) params.set("status", filterStatus.value);
+		if (searchInput.value.trim()) params.set("q", searchInput.value.trim());
+
+		const result = await apiJson(`/api/admin/posts?${params.toString()}`);
+		loading = false;
+		moreButton.disabled = false;
+		if (!result.ok) {
+			showFeedback(feedback, describeApiError(result, "Gagal memuat artikel."));
+			if (reset) {
+				listEl.textContent = "";
+				listEl.append(
+					el("li", {}, [
+						el("div", { class: "adm-empty", text: "Daftar artikel tidak tersedia." }),
+					]),
+				);
+			}
+			return;
+		}
+		const newItems = Array.isArray(result.payload?.items)
+			? (result.payload?.items as PostSummary[])
+			: [];
+		items = reset ? newItems : items.concat(newItems);
+		nextOffset =
+			typeof result.payload?.nextOffset === "number" ? result.payload.nextOffset : null;
+		moreButton.hidden = nextOffset === null;
+		renderList();
+	}
+
+	async function startEdit(id: string): Promise<void> {
+		showFeedback(feedback, "");
+		const result = await apiJson(`/api/admin/posts/${id}`);
+		if (!result.ok) {
+			showFeedback(feedback, describeApiError(result, "Gagal memuat artikel."));
+			return;
+		}
+		const item = result.payload?.item as PostItem | undefined;
+		if (!item) {
+			showFeedback(feedback, "Artikel tidak ditemukan.");
+			return;
+		}
+		if (!optionsLoaded) await loadOptions();
+		fillForm(item);
+		showEditor();
+	}
+
+	async function removeItem(item: PostSummary): Promise<void> {
+		if (!window.confirm(`Hapus artikel "${item.title}"?`)) return;
+		showFeedback(feedback, "");
+		const result = await apiJson(`/api/admin/posts/${item.id}`, { method: "DELETE" });
+		if (!result.ok) {
+			showFeedback(feedback, describeApiError(result, "Gagal menghapus artikel."));
+			return;
+		}
+		if (idInput.value === item.id) resetForm();
+		showFeedback(feedback, "Artikel dihapus.", "success");
+		await Promise.all([loadList(true), loadOptions()]);
+	}
+
+	form.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		showFeedback(feedback, "");
+		const id = idInput.value.trim();
+		const payload: Record<string, unknown> = {
+			title: titleInput.value,
+			slug: slugInput.value,
+			excerpt: excerptInput.value,
+			status: statusInput.value,
+			publishedAt: fromDateTimeLocalValue(publishedAtInput.value),
+			categoryId: categoryInput.value || null,
+			authorId: authorInput.value || null,
+			authorRole: authorRoleInput.value,
+			tagIds: Array.from(tagsInput.selectedOptions).map((option) => option.value),
+			relatedPostIds: Array.from(relatedInput.selectedOptions).map(
+				(option) => option.value,
+			),
+			featuredImageUrl: featuredUrlInput.value,
+			featuredImageAlt: featuredAltInput.value,
+			noindex: noindexInput.checked,
+			seoTitle: seoTitleInput.value,
+			seoDescription: seoDescriptionInput.value,
+			canonicalUrl: canonicalInput.value,
+		};
+		if (bodyEditable) payload.body = bodyInput.value;
+		submitButton.disabled = true;
+		submitButton.textContent = "Menyimpan…";
+		const result = await apiJson(id ? `/api/admin/posts/${id}` : "/api/admin/posts", {
+			method: id ? "PUT" : "POST",
+			body: JSON.stringify(payload),
+		});
+		submitButton.disabled = false;
+		submitButton.textContent = id ? "Simpan perubahan" : "Simpan";
+		if (!result.ok) {
+			showFeedback(feedback, describeApiError(result, "Gagal menyimpan artikel."));
+			return;
+		}
+		showFeedback(feedback, id ? "Artikel diperbarui." : "Artikel dibuat.", "success");
+		resetForm();
+		await Promise.all([loadList(true), loadOptions()]);
+	});
+
+	cancelButton.addEventListener("click", () => {
+		resetForm();
+		showFeedback(feedback, "");
+		hideEditor();
+	});
+	newButton.addEventListener("click", () => {
+		resetForm();
+		showFeedback(feedback, "");
+		showEditor();
+	});
+	refreshButton.addEventListener("click", () => void loadList(true));
+	filterStatus.addEventListener("change", () => void loadList(true));
+	searchInput.addEventListener("keydown", (event) => {
+		if (event.key === "Enter") {
+			event.preventDefault();
+			void loadList(true);
+		}
+	});
+	moreButton.addEventListener("click", () => void loadList(false));
+
+	void Promise.all([loadOptions(), loadList(true)]);
+
+	const editId = window.location.pathname.split("/").filter(Boolean).pop();
+	if (editId) void startEdit(editId);
+</script>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-30 — Route editor terpisah untuk collection admin
+
+- Form tambah/edit artikel, hero, CCTV, kategori, brand, tag, dan penulis dipindahkan dari halaman list ke `/admin/<collection>/new` dan `/admin/<collection>/<id>`.
+- Halaman list tidak lagi memuat form tersembunyi; aksi edit membuka route editor dan setiap editor punya tombol `Kembali`.
+
 ## 2026-12-30 — Dashboard admin mengikuti referensi teal
 
 - Dashboard admin memakai latar biru muda, sidebar teal gelap, card statistik empat kolom, panel inventory donut, bar konten, dan panel trend.

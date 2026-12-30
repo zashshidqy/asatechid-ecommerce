@@ -16,7 +16,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 					<h2 id="brand-list-title" class="adm-panel__title">Daftar brand</h2>
 					<p class="adm-panel__sub">Brand dapat dikaitkan ke produk di formulir produk.</p>
 				</div>
-				<button id="brand-new" class="adm-btn adm-btn--sm" type="button">Tambah brand</button>
+				<a class="adm-btn adm-btn--sm" href="/admin/brands/new">Tambah brand</a>
 			</div>
 
 			<div class="adm-toolbar">
@@ -51,7 +51,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 			</div>
 		</section>
 
-		<aside id="brand-editor" class="adm-collection__aside">
+		<aside id="brand-editor" class="adm-collection__aside" hidden>
 			<section class="adm-panel" aria-labelledby="brand-form-title">
 				<div class="adm-panel__head">
 					<h2 id="brand-form-title" class="adm-panel__title">Brand baru</h2>
@@ -236,7 +236,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 					class: "adm-btn adm-btn--secondary adm-btn--sm",
 					text: "Edit",
 					attrs: { type: "button" },
-					on: { click: () => startEdit(item) },
+					on: { click: () => { window.location.href = "/admin/brands/" + item.id; } },
 				}),
 				el("button", {
 					class: "adm-btn adm-btn--danger adm-btn--sm",

@@ -19,9 +19,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 						setelah artikel berstatus terbit.
 					</p>
 				</div>
-				<button id="post-new" class="adm-btn adm-btn--sm" type="button">
-					Tulis artikel
-				</button>
+				<a class="adm-btn adm-btn--sm" href="/admin/posts/new">Tulis artikel</a>
 			</div>
 
 			<div class="adm-toolbar">
@@ -52,7 +50,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 			</div>
 		</section>
 
-		<aside id="post-editor" class="adm-collection__aside">
+		<aside id="post-editor" class="adm-collection__aside" hidden>
 			<section class="adm-panel" aria-labelledby="post-form-title">
 				<div class="adm-panel__head">
 					<h2 id="post-form-title" class="adm-panel__title">Artikel baru</h2>
@@ -437,7 +435,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 					class: "adm-btn adm-btn--secondary adm-btn--sm",
 					text: "Edit",
 					attrs: { type: "button" },
-					on: { click: () => void startEdit(item.id) },
+					on: { click: () => { window.location.href = "/admin/posts/" + item.id; } },
 				}),
 				el("button", {
 					class: "adm-btn adm-btn--danger adm-btn--sm",
