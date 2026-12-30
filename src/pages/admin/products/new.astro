@@ -363,7 +363,6 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 			attrs: { type: "text", placeholder: "Pilih gambar dari media", "aria-label": "Gambar produk", maxlength: "600", readonly: "true" },
 		});
 		urlInput.value = url;
-		bindMediaPicker(urlInput);
 		const altInput = el("input", {
 			class: "adm-input",
 			attrs: { type: "text", placeholder: "Teks alternatif", "aria-label": "Alt gambar", maxlength: "200" },
@@ -375,6 +374,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 			attrs: { type: "button" },
 		});
 		const row = el("div", { class: "adm-repeater__row" }, [urlInput, altInput, remove]);
+		bindMediaPicker(urlInput);
 		remove.addEventListener("click", () => row.remove());
 		return row;
 	}
