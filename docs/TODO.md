@@ -26,6 +26,12 @@ Status per 2026-12-30.
 - [x] EmDash dihapus: dependency `emdash`, `@emdash-cms/blocks`, React/`@astrojs/react`, `@astrojs/vercel`, AWS SDK, `ioredis`, plugin SEO Review EmDash, `src/live.config.ts`, `emdash-env.d.ts`, fallback legacy `[slug].astro`, dan `PortableBlock.astro` dihapus.
 - [x] Baseline header keamanan yang sebelumnya dipasang EmDash (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) ditambahkan ke middleware custom; terverifikasi pada respons `/` dan `/admin` build lokal.
 - [x] Perbaiki hero beranda: hanya slide pertama memakai `<h1 id="hero-title">`, slide lain `<h2>`, menghilangkan 3 `<h1>` dan ID duplikat yang ditemukan `audit:site` production.
+- [x] Homepage tetap memiliki tepat satu `<h1>` saat hero kosong/gagal dan query konten DB gagal; fallback hero menyediakan CTA katalog.
+- [x] Route resmi `/about` dibuat eksplisit, HTTP 200 tanpa DB, metadata canonical, dan state konten kosong tanpa klaim bisnis.
+- [x] `site-audit.mjs` menghapus asumsi wajib `/posts/welcome`; route legacy hanya diaudit bila dicantumkan lewat `SITE_AUDIT_LEGACY_ROUTES`.
+- [x] Middleware mengembalikan 404 eksplisit untuk `/_emdash/*`; redirect publik tidak pernah memproses prefix retired.
+- [x] Kode header publik tidak lagi memuat fallback selector runtime EmDash; importer, migration, dan fixture historis tetap dipertahankan.
+- [x] `audit:site` lulus pada dev server tanpa DB; route canonical, metadata, heading, sitemap, robots, internal links, dan security headers valid.
 - [x] Perbaiki `site-audit.mjs` agar mendukung sitemap urlset custom (bukan hanya sitemap index); audit production kini memeriksa seluruh URL sitemap dan canonical-nya.
 - [x] Perjelas UX upload Media admin: label + status file terpilih, validasi ekstensi/ukuran client-side, tombol Unggah nonaktif sampai file valid dipilih.
 - [x] Override transitive `css-select`/`css-what`/`domutils` menutup advisory runtime; `npm audit --omit=dev` = 0 vulnerability, sisa 4 moderate dev-only `drizzle-kit`/esbuild tanpa fix non-breaking.

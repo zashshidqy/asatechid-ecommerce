@@ -7,15 +7,6 @@
  */
 
 export function initSiteHeader(): void {
-	// EmDash's LiveSearch input has no label prop. Add an accessible name.
-	for (const input of document.querySelectorAll<HTMLInputElement>(
-		".emdash-live-search-input",
-	)) {
-		if (!input.getAttribute("aria-label")) {
-			input.setAttribute("aria-label", "Cari di situs");
-		}
-	}
-
 	// Close the mobile menu with Escape.
 	document.addEventListener("keydown", (event) => {
 		if (event.key !== "Escape") return;

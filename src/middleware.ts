@@ -25,8 +25,8 @@ import { checkSameOrigin } from "./lib/security/origin.ts";
  * role; the remaining admin shell pages allow any active staff role.
  *
  * Active custom redirects are resolved for public GET/HEAD requests before
- * rendering. System prefixes (`/admin`, `/api`, `/media`, `/_astro`,
- * `/_emdash`) are skipped, query strings are preserved, and lookup failures
+ * rendering. System prefixes (`/admin`, `/api`, `/media`, `/_astro`) are skipped,
+ * retired `/_emdash/*` paths return 404, query strings are preserved, and lookup failures
  * are ignored so a database hiccup never takes the public site down.
  */
 
@@ -115,6 +115,10 @@ function isAuthMutation(pathname: string): boolean {
 	return pathname === "/api/auth/login" || pathname === "/api/auth/logout";
 }
 
+function isRetiredRuntimePath(pathname: string): boolean {
+	return pathname === "/_emdash" || pathname.startsWith("/_emdash/");
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
 	const pathname = normalizePathname(context.url.pathname);
 	const nonce = randomBytes(16).toString("base64");
@@ -122,7 +126,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
 	let response: Response;
 
-	if (isCustomAdminApi(pathname) || isCustomAdminPage(pathname)) {
+	if (isRetiredRuntimePath(pathname)) {
+		response = new Response("Not Found", {
+			status: 404,
+			headers: {
+				"Content-Type": "text/plain; charset=utf-8",
+				"Cache-Control": "no-store",
+			},
+		});
+	} else if (isCustomAdminApi(pathname) || isCustomAdminPage(pathname)) {
 		let session = null;
 		try {
 			session = await readSessionFromCookies(context.cookies);

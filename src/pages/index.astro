@@ -22,18 +22,40 @@ import { resolveInquiryContact } from "../lib/inquiry/contact";
 import { resolveSiteOrigin } from "../utils/site-url";
 
 const custom = isDatabaseConfigured();
-const posts = custom ? (await listPublishedPosts({ limit: 3 })).items.map(postCardFromRow) : [];
-const allProducts = custom ? (await listPublishedProducts({ limit: 20 })).items.map(productCardFromRow) : [];
-const featuredProducts = custom ? (await listPublishedProducts({ limit: 5, featured: true })).items.map(productCardFromRow) : [];
+let posts: ReturnType<typeof postCardFromRow>[] = [];
+let allProducts: ReturnType<typeof productCardFromRow>[] = [];
+let featuredProducts: ReturnType<typeof productCardFromRow>[] = [];
+let categories: ReturnType<typeof termFromRow>[] = [];
+let brands: Awaited<ReturnType<typeof listPublishedBrands>>["items"] = [];
+let cctvPackages: Awaited<ReturnType<typeof listPublishedCctvPackages>> = [];
+let heroRows: Awaited<ReturnType<typeof listPublishedHeroSlides>> = [];
+if (custom) {
+	try {
+		const [postPage, productPage, featuredPage, categoryRows, brandPage, cctvRows, heroRowsResult] = await Promise.all([
+			listPublishedPosts({ limit: 3 }),
+			listPublishedProducts({ limit: 20 }),
+			listPublishedProducts({ limit: 5, featured: true }),
+			listPublishedProductCategories(),
+			listPublishedBrands({ limit: 10, offset: 0 }),
+			listPublishedCctvPackages(),
+			listPublishedHeroSlides(),
+		]);
+		posts = postPage.items.map(postCardFromRow);
+		allProducts = productPage.items.map(productCardFromRow);
+		featuredProducts = featuredPage.items.map(productCardFromRow);
+		categories = categoryRows.map(termFromRow);
+		brands = brandPage.items;
+		cctvPackages = cctvRows;
+		heroRows = heroRowsResult;
+	} catch {
+		console.error("Homepage: public content lookup failed.");
+	}
+}
 const newestProducts = allProducts.slice(0, 5);
 const newestIds = new Set(newestProducts.map((product) => product.id));
 const recommendedProducts = featuredProducts.filter((product) => !newestIds.has(product.id));
 const shownProductIds = new Set([...newestProducts.map((product) => product.id), ...recommendedProducts.map((product) => product.id)]);
 const remainingProducts = allProducts.filter((product) => !shownProductIds.has(product.id)).slice(0, 10);
-const categories = custom ? (await listPublishedProductCategories()).map(termFromRow) : [];
-const brands = custom ? (await listPublishedBrands({ limit: 10, offset: 0 })).items : [];
-const cctvPackages = custom ? await listPublishedCctvPackages() : [];
-const heroRows = custom ? await listPublishedHeroSlides() : [];
 const heroSlides = heroRows.map((slide) => ({ id: slide.id, data: { headline: slide.headline, badge: slide.badge, subheadline: slide.subheadline, background_image: slide.backgroundImageUrl, cta_text: slide.ctaText, cta_link: slide.ctaLink, display_order: slide.displayOrder, is_active: slide.isActive } })) as HeroSlide[];
 const settings = await loadPublicSiteSettings();
 const siteTitle = settings.title;
@@ -47,7 +69,7 @@ const packagesUrl = new URL("/#cctv-packages-title", siteOrigin).href;
 ---
 
 <Base title={siteTitle} description={siteTagline} mainClass="site-main--flush">
-	<HeroSection slides={heroSlides} />
+	<HeroSection slides={heroSlides} fallbackHeading={siteTitle} />
 
 	{
 		brands.length > 0 && (

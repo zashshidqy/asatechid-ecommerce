@@ -1,0 +1,59 @@
+---
+import Base from "../layouts/Base.astro";
+import Container from "../components/Container.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import EmptyState from "../components/EmptyState.astro";
+import { loadPublicSiteSettings } from "../lib/content/load-site-settings";
+import { buildPublicPageSeo } from "../lib/content/page-seo";
+import { renderPortableTextHtml } from "../lib/content/render-portable-text";
+import { isDatabaseConfigured } from "../lib/db/client";
+import { getPageBySlug, type PageRow } from "../lib/db/repositories/pages";
+import { resolveCustomPageRow } from "../lib/content/public-page";
+import { resolveSiteOrigin } from "../utils/site-url";
+
+const settings = await loadPublicSiteSettings();
+const siteOrigin = resolveSiteOrigin({ url: Astro.url, settingsUrl: settings.url });
+let page: PageRow | null = null;
+if (isDatabaseConfigured()) {
+	try {
+		const resolution = resolveCustomPageRow(await getPageBySlug("about"));
+		if (resolution.state === "visible") page = resolution.page;
+	} catch {
+		console.error("About page lookup: database unavailable.");
+	}
+}
+const seo = page
+	? buildPublicPageSeo(page, {
+			siteTitle: settings.title,
+			siteUrl: siteOrigin,
+			titleSeparator: settings.titleSeparator,
+			path: "/about",
+		})
+	: {
+		title: "Tentang",
+		pageTitle: "Tentang",
+		description: "Informasi tentang ASATECHID Commerce.",
+		canonical: `${siteOrigin}/about`,
+		robots: null,
+	};
+const html = page ? renderPortableTextHtml(page.body) : null;
+---
+
+<Base title={seo.title} pageTitle={seo.pageTitle} description={seo.description} canonical={seo.canonical} robots={seo.robots}>
+	<Container>
+		<Breadcrumbs items={[{ label: "Beranda", href: "/" }, { label: "Tentang" }]} />
+		<article class="content-page">
+			<header class="page-head content-page__head">
+				<p class="page-head__eyebrow">Informasi</p>
+				<h1>{page?.title ?? "Tentang ASATECHID Commerce"}</h1>
+			</header>
+			{html ? <div class="prose content-page__body" set:html={html} /> : <EmptyState title="Informasi belum tersedia" description="Konten resmi tentang ASATECHID Commerce belum dipublikasikan." />}
+		</article>
+	</Container>
+</Base>
+
+<style>
+	.content-page { max-width: 52rem; padding: clamp(var(--space-5), 4vw, var(--space-10)); background: var(--color-surface); border: 1px solid var(--color-border); border-top: 4px solid var(--color-accent); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+	.content-page__head { margin-bottom: var(--space-8); padding-bottom: var(--space-5); border-bottom: 1px solid var(--color-border); }
+	.content-page__body { max-width: 46rem; }
+</style>

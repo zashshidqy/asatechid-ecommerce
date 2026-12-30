@@ -16,6 +16,10 @@ const baseArg = args.find((arg) => arg.startsWith("--base="))?.split("=")[1]
 	?? (args.includes("--base") ? args[args.indexOf("--base") + 1] : undefined);
 const base = (baseArg ?? process.env.SITE_AUDIT_BASE ?? "http://localhost:4321").replace(/\/+$/, "");
 const production = args.includes("--production");
+const configuredLegacyRoutes = (process.env.SITE_AUDIT_LEGACY_ROUTES ?? "")
+	.split(",")
+	.map((path) => path.trim())
+	.filter((path) => path.startsWith("/"));
 
 const failures = [];
 const warnings = [];
@@ -332,6 +336,13 @@ const coreRoutes = [
 	["/tidak-ada-halaman", 404, true],
 ];
 
+// Legacy routes are optional. Check only routes explicitly configured by the
+// environment; retired routes must not become audit failures by assumption.
+for (const path of configuredLegacyRoutes) {
+	const page = await fetchPage(path);
+	if (page && page.response.status >= 400) warn(`${path}: configured legacy route returned ${page.response.status}`);
+}
+
 for (const [path, status, noindex] of coreRoutes) {
 	const page = await fetchPage(path);
 	if (page) auditPage(path, page, { status, noindex });
@@ -339,11 +350,6 @@ for (const [path, status, noindex] of coreRoutes) {
 await auditRobots();
 await auditInternalLinks();
 await auditAdminSurface();
-
-const redirect = await fetchPage("/posts/welcome");
-if (redirect && redirect.response.status !== 301) {
-	warn(`/posts/welcome: expected seeded 301, got ${redirect.response.status}`);
-}
 
 if (failures.length > 0) {
 	console.error(`\nFAIL (${failures.length})`);

@@ -1,5 +1,35 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-072 - Homepage dan `/about` harus aman tanpa PostgreSQL
+
+**Status:** diterima (2026-12-30)
+
+**Konteks:** Homepage sebelumnya dapat gagal saat query konten melempar dan tidak memiliki `<h1>` bila semua hero tidak aktif. `/about` bergantung pada catch-all page sehingga menjadi 404 tanpa DB.
+
+**Keputusan:** Tangkap kegagalan batch query homepage, render fallback hero dengan satu `<h1>`, dan sediakan `/about` eksplisit yang memakai konten DB bila tersedia atau state kosong non-fabrikasi.
+
+**Konsekuensi:** Situs tetap memiliki struktur metadata dan heading dasar saat DB belum tersedia; konten resmi tetap wajib diisi lewat admin.
+
+## ADR-073 - Audit route legacy bersifat konfiguratif
+
+**Status:** diterima (2026-12-30)
+
+**Konteks:** `scripts/site-audit.mjs` memaksa asumsi seed `/posts/welcome` walau route itu bukan route publik wajib.
+
+**Keputusan:** Hapus asumsi tersebut. Route legacy hanya diperiksa bila path dicantumkan dalam `SITE_AUDIT_LEGACY_ROUTES`.
+
+**Konsekuensi:** Audit tidak menghasilkan warning untuk route historis yang memang sudah dipensiunkan.
+
+## ADR-074 - Prefix `/_emdash/*` retired dan unavailable
+
+**Status:** diterima (2026-12-30)
+
+**Konteks:** Runtime custom tidak memakai route CMS lama, tetapi request prefix lama masih dapat mencapai resolver publik.
+
+**Keputusan:** Middleware mengembalikan 404 sebelum auth, redirect, atau rendering untuk `/_emdash` dan turunannya. Kode client publik tidak lagi mencari selector legacy.
+
+**Konsekuensi:** URL lama tidak dipulihkan. Importer, migration, test fixture, dan catatan historis tetap ada untuk kebutuhan migrasi/data.
+
 ## ADR-071 - Field gambar admin memilih dari Pustaka media
 
 **Status:** diterima (2026-12-30)

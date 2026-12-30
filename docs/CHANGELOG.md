@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-30 — Audit homepage, `/about`, dan route legacy
+
+- Homepage tetap merender tepat satu `<h1>` saat hero kosong atau query PostgreSQL gagal; fallback menyediakan tautan katalog.
+- `/about` menjadi route publik eksplisit dengan canonical, metadata, dan state kosong aman tanpa klaim bisnis.
+- `scripts/site-audit.mjs` tidak lagi mengasumsikan `/posts/welcome`; route legacy hanya diperiksa lewat `SITE_AUDIT_LEGACY_ROUTES`.
+- Middleware menolak `/_emdash/*` dengan HTTP 404; selector pencarian legacy dihapus dari client header.
+- `npm run audit:site` lulus pada dev server tanpa DB: semua route canonical 200, metadata lengkap, 1 h1 per halaman, canonical konsisten, sitemap/robots valid, security headers terpasang.
+
 ## 2026-12-30 — Pemilih gambar dari Pustaka media admin
 
 - Field gambar produk, artikel, brand, penulis, hero, CCTV, dan OG default kini memakai dialog `Pilih dari media`.

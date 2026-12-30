@@ -20,6 +20,8 @@ test("public redirect resolution only runs for GET/HEAD on eligible paths", () =
 	assert.equal(shouldResolvePublicRedirect("HEAD", "/produk-lama/"), true);
 	assert.equal(shouldResolvePublicRedirect("POST", "/produk-lama"), false);
 	assert.equal(shouldResolvePublicRedirect("GET", "/"), false);
+	assert.equal(shouldResolvePublicRedirect("GET", "/_emdash"), false);
+	assert.equal(shouldResolvePublicRedirect("GET", "/_emdash/legacy"), false);
 	for (const path of [
 		"/admin",
 		"/admin/login",

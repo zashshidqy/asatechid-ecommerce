@@ -17,9 +17,10 @@ export interface HeroSlide {
 
 interface Props {
 	slides: HeroSlide[];
+	fallbackHeading?: string;
 }
 
-const { slides } = Astro.props;
+const { slides, fallbackHeading = "ASATECHID Commerce" } = Astro.props;
 const imageUrl = (image: HeroSlide["data"]["background_image"]): string | null =>
 	typeof image === "string" ? image : image?.url ?? null;
 
@@ -29,7 +30,7 @@ const activeSlides = slides
 ---
 
 {
-	activeSlides.length > 0 && (
+		activeSlides.length > 0 ? (
 		<section class="hero-section" aria-labelledby="hero-title">
 			<div class="hero-slides" role="region" aria-label="Hero carousel" data-slide-count={activeSlides.length}>
 				{activeSlides.map((slide, index) => (
@@ -106,6 +107,16 @@ const activeSlides = slides
 					</div>
 				</nav>
 			)}
+		</section>
+	) : (
+		<section class="hero-section hero-section--fallback" aria-labelledby="hero-title">
+			<Container>
+				<div class="hero-slide__inner">
+					<h1 id="hero-title" class="hero-slide__headline">{fallbackHeading}</h1>
+					<p class="hero-slide__subheadline">Katalog produk dan pusat informasi teknologi.</p>
+					<a class="hero-slide__cta-link" href="/products">Lihat katalog produk</a>
+				</div>
+			</Container>
 		</section>
 	)
 }

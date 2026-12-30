@@ -355,7 +355,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	if (editId) {
 		void (async () => {
 			const result = await apiJson("/api/admin/brands/" + editId);
-			const item = result.payload?.item;
+			const item = result.payload?.item as BrandItem | undefined;
 			if (result.ok && item) startEdit(item);
 		})();
 	}

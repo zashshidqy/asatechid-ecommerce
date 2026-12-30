@@ -285,7 +285,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	if (editId) {
 		void (async () => {
 			const result = await apiJson("/api/admin/authors/" + editId);
-			const item = result.payload?.item;
+			const item = result.payload?.item as AuthorItem | undefined;
 			if (result.ok && item) startEdit(item);
 		})();
 	}

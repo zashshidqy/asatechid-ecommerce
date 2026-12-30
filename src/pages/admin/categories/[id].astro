@@ -341,7 +341,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	if (editId) {
 		void (async () => {
 			const result = await apiJson("/api/admin/categories/" + editId);
-			const item = result.payload?.item;
+			const item = result.payload?.item as CategoryItem | undefined;
 			if (result.ok && item) startEdit(item);
 		})();
 	}
