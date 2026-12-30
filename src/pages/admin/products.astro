@@ -19,9 +19,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 						setelah produk berstatus terbit.
 					</p>
 				</div>
-				<button id="product-new" class="adm-btn adm-btn--sm" type="button">
-					Tambah produk
-				</button>
+				<a class="adm-btn adm-btn--sm" href="/admin/products/new">Tambah produk</a>
 			</div>
 
 			<div class="adm-toolbar">
@@ -56,7 +54,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 			</div>
 		</section>
 
-		<aside id="product-editor" class="adm-collection__aside">
+		<aside id="product-editor" class="adm-collection__aside" hidden>
 			<section class="adm-panel" aria-labelledby="product-form-title">
 				<div class="adm-panel__head">
 					<h2 id="product-form-title" class="adm-panel__title">Produk baru</h2>
@@ -278,7 +276,6 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	const feedback = requireEl("product-feedback", HTMLElement);
 	const listEl = requireEl("product-list", HTMLElement);
 	const moreButton = requireEl("product-more", HTMLButtonElement);
-	const newButton = requireEl("product-new", HTMLButtonElement);
 	const filterStatus = requireEl("product-filter-status", HTMLSelectElement);
 	const searchInput = requireEl("product-search", HTMLInputElement);
 	const refreshButton = requireEl("product-refresh", HTMLButtonElement);
@@ -315,18 +312,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	const submitButton = requireEl("product-submit", HTMLButtonElement);
 	const cancelButton = requireEl("product-cancel", HTMLButtonElement);
 	const formTitle = requireEl("product-form-title", HTMLElement);
-	const workspace = requireEl("product-workspace", HTMLElement);
-	const editor = requireEl("product-editor", HTMLElement);
 
-	function showEditor(): void {
-		workspace.classList.add("is-editing");
-		editor.scrollIntoView({ behavior: "smooth", block: "start" });
-		nameInput.focus({ preventScroll: true });
-	}
-
-	function hideEditor(): void {
-		workspace.classList.remove("is-editing");
-	}
 
 	bindAutoSlug(nameInput, slugInput);
 
@@ -633,7 +619,6 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 		}
 		if (!optionsLoaded) await loadOptions();
 		fillForm(item);
-		showEditor();
 	}
 
 	async function removeItem(item: ProductSummary): Promise<void> {
@@ -735,12 +720,6 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 	cancelButton.addEventListener("click", () => {
 		resetForm();
 		showFeedback(feedback, "");
-		hideEditor();
-	});
-	newButton.addEventListener("click", () => {
-		resetForm();
-		showFeedback(feedback, "");
-		showEditor();
 	});
 	refreshButton.addEventListener("click", () => void loadList(true));
 	filterStatus.addEventListener("change", () => void loadList(true));

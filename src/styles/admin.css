@@ -1089,6 +1089,35 @@ body.adm-body .admin-muted {
 	gap: 1rem;
 }
 
+.adm-editor-back {
+	display: inline-flex;
+	align-items: center;
+	margin-bottom: 0.55rem;
+	color: #315f70;
+	font-size: 0.8rem;
+	font-weight: 650;
+	text-decoration: none;
+}
+
+.adm-editor-back:hover {
+	color: #17384a;
+	text-decoration: underline;
+}
+
+.adm-collection--editor {
+	display: block;
+}
+
+.adm-collection--editor > .adm-collection__aside {
+	position: static;
+	width: min(100%, 980px);
+	margin-inline: auto;
+}
+
+.adm-collection--editor .adm-panel {
+	padding: clamp(1.4rem, 3vw, 2.5rem);
+}
+
 .adm-toolbar {
 	display: flex;
 	flex-wrap: wrap;
