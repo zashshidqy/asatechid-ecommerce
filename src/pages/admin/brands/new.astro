@@ -122,6 +122,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 <script>
 	import {
 		apiJson,
+		bindMediaPicker,
 		bindAutoSlug,
 		describeApiError,
 		el,
@@ -155,6 +156,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	const slugInput = requireEl("brand-slug", HTMLInputElement);
 	const descriptionInput = requireEl("brand-description", HTMLTextAreaElement);
 	const logoUrlInput = requireEl("brand-logo-url", HTMLInputElement);
+	bindMediaPicker(logoUrlInput);
 	const logoAltInput = requireEl("brand-logo-alt", HTMLInputElement);
 	const websiteInput = requireEl("brand-website", HTMLInputElement);
 	const publishedAtInput = requireEl("brand-published-at", HTMLInputElement);

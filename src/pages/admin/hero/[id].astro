@@ -132,6 +132,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 <script>
 	import {
 		apiJson,
+		bindMediaPicker,
 		describeApiError,
 		el,
 		fromDateTimeLocalValue,
@@ -168,6 +169,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	const badgeInput = requireEl("hero-badge", HTMLInputElement);
 	const subheadlineInput = requireEl("hero-subheadline", HTMLTextAreaElement);
 	const bgUrlInput = requireEl("hero-bg-url", HTMLInputElement);
+	bindMediaPicker(bgUrlInput);
 	const bgAltInput = requireEl("hero-bg-alt", HTMLInputElement);
 	const ctaTextInput = requireEl("hero-cta-text", HTMLInputElement);
 	const ctaLinkInput = requireEl("hero-cta-link", HTMLInputElement);

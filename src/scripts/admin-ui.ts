@@ -105,6 +105,54 @@ export function describeApiError(result: ApiResult, fallback: string): string {
 }
 
 /** Fills a slug field from a source field only while the user has not edited it. */
+export function bindMediaPicker(input: HTMLInputElement): void {
+	input.readOnly = true;
+	input.placeholder = "Pilih gambar dari media";
+	input.setAttribute("aria-readonly", "true");
+	const button = document.createElement("button");
+	button.type = "button";
+	button.className = "adm-btn adm-btn--secondary adm-btn--sm";
+	button.textContent = "Pilih dari media";
+	button.addEventListener("click", async () => {
+		const result = await apiJson("/api/admin/media?limit=100&offset=0");
+		if (!result.ok) {
+			window.alert(describeApiError(result, "Gagal memuat media."));
+			return;
+		}
+		const items = Array.isArray(result.payload?.items)
+			? (result.payload.items as Array<{ name: string; url: string }>)
+			: [];
+		const dialog = document.createElement("dialog");
+		dialog.className = "adm-media-picker";
+		const title = el("h2", { class: "adm-panel__title", text: "Pilih media" });
+		const grid = el("div", { class: "adm-media-picker__grid" });
+		if (items.length === 0) grid.append(el("p", { text: "Belum ada media." }));
+		for (const item of items) {
+			const option = el("button", {
+				class: "adm-media-picker__item",
+				attrs: { type: "button", title: item.name },
+			}, [
+				el("img", { attrs: { src: item.url, alt: item.name, loading: "lazy" } }),
+				el("span", { text: item.name }),
+			]);
+			option.addEventListener("click", () => {
+				input.value = item.url;
+				input.dispatchEvent(new Event("input", { bubbles: true }));
+				dialog.close();
+				dialog.remove();
+			});
+			grid.append(option);
+		}
+		const close = el("button", { class: "adm-btn adm-btn--secondary", text: "Tutup", attrs: { type: "button" } });
+		close.addEventListener("click", () => { dialog.close(); dialog.remove(); });
+		dialog.append(title, grid, close);
+		document.body.append(dialog);
+		dialog.addEventListener("close", () => dialog.remove(), { once: true });
+		dialog.showModal();
+	});
+	input.insertAdjacentElement("afterend", button);
+}
+
 export function bindAutoSlug(
 	source: HTMLInputElement | null,
 	target: HTMLInputElement | null,

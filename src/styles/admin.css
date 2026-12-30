@@ -1089,6 +1089,62 @@ body.adm-body .admin-muted {
 	gap: 1rem;
 }
 
+.adm-media-picker {
+	width: min(92vw, 58rem);
+	max-height: 86vh;
+	padding: 1.25rem;
+	border: 1px solid #8dbec8;
+	border-radius: 0.75rem;
+	background: #f8fdfe;
+	color: #17384a;
+}
+
+.adm-media-picker::backdrop {
+	background: rgba(11, 48, 63, 0.58);
+}
+
+.adm-media-picker__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+	gap: 0.75rem;
+	max-height: 65vh;
+	overflow: auto;
+	margin: 1rem 0;
+}
+
+.adm-media-picker__item {
+	display: grid;
+	gap: 0.35rem;
+	padding: 0.45rem;
+	color: #17384a;
+	background: #fff;
+	border: 1px solid #c5dce1;
+	border-radius: 0.5rem;
+	cursor: pointer;
+	text-align: left;
+}
+
+.adm-media-picker__item:hover,
+.adm-media-picker__item:focus-visible {
+	border-color: #245c70;
+	box-shadow: 0 0 0 2px #b9e0e2;
+}
+
+.adm-media-picker__item img {
+	width: 100%;
+	height: 6rem;
+	object-fit: cover;
+	border-radius: 0.3rem;
+	background: #e8f3f5;
+}
+
+.adm-media-picker__item span {
+	overflow: hidden;
+	font-size: 0.72rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .adm-editor-back {
 	display: inline-flex;
 	align-items: center;

@@ -98,6 +98,8 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 				</form>
 			</section>
 		<script>
+			import { bindMediaPicker } from "../../scripts/admin-ui.ts";
+
 			interface SettingsItem {
 				id: string;
 				title: string;
@@ -126,6 +128,9 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 			const submitButton = document.getElementById("settings-submit");
 			const reloadButton = document.getElementById("settings-reload");
 			const logoutButton = document.getElementById("admin-logout");
+
+			const ogImageInput = inputById("settings-og-image");
+			if (ogImageInput) bindMediaPicker(ogImageInput);
 
 			const fields = {
 				title: {

@@ -93,6 +93,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 <script>
 	import {
 		apiJson,
+		bindMediaPicker,
 		bindAutoSlug,
 		describeApiError,
 		el,
@@ -117,6 +118,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	const slugInput = requireEl("author-slug", HTMLInputElement);
 	const bioInput = requireEl("author-bio", HTMLTextAreaElement);
 	const avatarInput = requireEl("author-avatar", HTMLInputElement);
+	bindMediaPicker(avatarInput);
 	const submitButton = requireEl("author-submit", HTMLButtonElement);
 	const cancelButton = requireEl("author-cancel", HTMLButtonElement);
 	const formTitle = requireEl("author-form-title", HTMLElement);

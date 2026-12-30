@@ -186,6 +186,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 <script>
 	import {
 		apiJson,
+		bindMediaPicker,
 		bindAutoSlug,
 		describeApiError,
 		el,
@@ -247,6 +248,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 	const tagsInput = requireEl("post-tags", HTMLSelectElement);
 	const relatedInput = requireEl("post-related", HTMLSelectElement);
 	const featuredUrlInput = requireEl("post-featured-url", HTMLInputElement);
+	bindMediaPicker(featuredUrlInput);
 	const featuredAltInput = requireEl("post-featured-alt", HTMLInputElement);
 	const noindexInput = requireEl("post-noindex", HTMLInputElement);
 	const seoTitleInput = requireEl("post-seo-title", HTMLInputElement);

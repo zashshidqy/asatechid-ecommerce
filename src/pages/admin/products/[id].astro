@@ -230,6 +230,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 <script>
 	import {
 		apiJson,
+		bindMediaPicker,
 		bindAutoSlug,
 		describeApiError,
 		el,
@@ -362,6 +363,7 @@ import AdminLayout from "../../../components/admin/AdminLayout.astro";
 			attrs: { type: "text", placeholder: "/media/… atau https://…", "aria-label": "URL gambar", maxlength: "600" },
 		});
 		urlInput.value = url;
+		bindMediaPicker(urlInput);
 		const altInput = el("input", {
 			class: "adm-input",
 			attrs: { type: "text", placeholder: "Teks alternatif", "aria-label": "Alt gambar", maxlength: "200" },

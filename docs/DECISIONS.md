@@ -1,5 +1,15 @@
 # Technical Decisions (ADR ringkas)
 
+## ADR-071 - Field gambar admin memilih dari Pustaka media
+
+**Status:** diterima (2026-12-30)
+
+**Konteks:** URL gambar manual rawan salah dan tidak konsisten dengan media persisten server.
+
+**Keputusan:** Semua field gambar admin memakai dialog yang membaca `/api/admin/media` dan mengisi URL media terpilih. Input URL dibuat read-only; unggah tetap dilakukan lewat `/admin/media`.
+
+**Konsekuensi:** Pengguna harus mengunggah gambar terlebih dahulu ke Pustaka media. URL eksternal tidak lagi dapat dimasukkan dari form admin.
+
 ## ADR-070 - Semua collection editor memakai route page terpisah
 
 **Status:** diterima (2026-12-30)

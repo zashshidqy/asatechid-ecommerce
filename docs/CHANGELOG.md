@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-30 — Pemilih gambar dari Pustaka media admin
+
+- Field gambar produk, artikel, brand, penulis, hero, CCTV, dan OG default kini memakai dialog `Pilih dari media`.
+- Input URL gambar dikunci agar gambar hanya dipilih dari media library yang sudah diunggah.
+
 ## 2026-12-30 — Route editor terpisah untuk collection admin
 
 - Form tambah/edit artikel, hero, CCTV, kategori, brand, tag, dan penulis dipindahkan dari halaman list ke `/admin/<collection>/new` dan `/admin/<collection>/<id>`.
